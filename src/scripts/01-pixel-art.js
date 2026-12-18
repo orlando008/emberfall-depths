@@ -207,7 +207,7 @@ function prepareArt(){
   // Give each room wall sconces where space allows, without changing sight or pathing.
   for(const r of rooms){
     const row=[];
-    for(let x=r.x;x<r.x+r.w;x++) if(isWall(x,r.y-1))row.push(idx(x,r.y-1));
+    for(let x=r.x;x<r.x+r.w;x++) if(map[idx(x,r.y-1)]===WALL)row.push(idx(x,r.y-1));
     for(const k of [row[0],row.at(-1)])if(k!=null&&![...lamps].some(l=>Math.abs(l-k)<3))lamps.add(k);
     const mid=row.filter(k=>!lamps.has(k)&&isWall(k%W,(k/W|0)-1));
     if(mid.length>=2)flags.add(mid[mid.length>>1]);
@@ -257,7 +257,7 @@ function stone(tx,ty){
       dot(u,y+j,r(2)?theme.leaf[3]:theme.leaf[2]);
     }
   }
-  if(map[k]!==WALL){
+  if(!wallTile(map[k])){
     box(0,0,32,32,'#25283c');
     const base=['#484b60','#42475c','#42495c','#3c4258','#45495e','#3f455a'][r(6)];
     box(0,0,31,31,base);
@@ -306,7 +306,19 @@ function stone(tx,ty){
     }
     box(0,0,32,32,theme.floor+'44');
     const room = rooms.find(room => Math.abs(tx-room.cx) <= 1 && Math.abs(ty-room.cy) <= 1);
-    if (room && (room === rooms[0] || (room.w >= 5 && room.h >= 5 && room.cx % 2))) {
+    if (room?.vault) {
+      // One jade-and-gold mosaic spanning the whole vault.
+      box(0,0,32,32,'#003e42a6');
+      const dx = tx-room.cx, dy = ty-room.cy;
+      for (let y=0; y<32; y++) for (let x=0; x<32; x++) {
+        const a = Math.abs(dx*32+x-15.5), b = Math.abs(dy*32+y-15.5);
+        const edge = Math.max(a,b), diamond = a+b;
+        if (edge === 44.5 || diamond === 36) dot(x,y,'#c59653');
+        else if (edge === 42.5 || diamond === 33 || diamond === 39) dot(x,y,'#438480');
+        else if (edge < 42 && diamond % 16 === 0) dot(x,y,'#88d9b32e');
+        if (Math.min(a,b) + Math.abs(edge-36) < 4) dot(x,y,'#7ae3c2');
+      }
+    } else if (room && (room === rooms[0] || (room.w >= 5 && room.h >= 5 && room.cx % 2))) {
       compass(box, tx-room.cx, ty-room.cy, r);
     }
     // Ferns grow into the corners, leaving the walking line clear.
@@ -403,5 +415,5 @@ function stone(tx,ty){
       box(15,15,2,4,'#eca650');
     }
   }
-  return tiles[k]={img:c,raised:map[k]===WALL&&!isWall(tx,ty+1)&&isWall(tx,ty-1)}
+  return tiles[k]={img:c,raised:wallTile(map[k])&&!isWall(tx,ty+1)&&isWall(tx,ty-1)}
 }

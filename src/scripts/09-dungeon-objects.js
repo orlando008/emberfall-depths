@@ -129,3 +129,124 @@ function drawTreasure(now) {
     ctx.restore();
   }
 }
+
+// Oak staves and iron hoops.
+const barrel = sprite([
+  '....hnnhhhhhhnn....',
+  '..nhhYYhhnhhhnhnn..',
+  '.hnommmnmmmmnmmnon.',
+  '.nmmnomonoomommmom.',
+  '.nhnmmmmnmmmnmmnno.',
+  '.noyhhhnhhhnhhnnmo.',
+  '.bcscbbbbbbbbbbaaa.',
+  '.aasccbbcbcbcbbaad.',
+  '.ddaaaaaabaaaaaddd.',
+  'mnhhnonhonononomomm',
+  'onhnmonhomononmmomm',
+  'onhnmonnomononomomm',
+  'onhnmonnomononommmm',
+  'mnhnmonnomononomomm',
+  '.ddaaaaaaaaaaaaddd.',
+  '.bcssccccbbbbbbbaa.',
+  '.aabbabbbbbbbaaaad.',
+  '.momnmonnomoonmmmm.',
+  '..mommoonomnommmm..',
+  '...mmmmmmmmmmmmm...'
+], {}, 26).img;
+
+const basin = sprite([
+  '.......oyYYYyo.......',
+  '......ocsiiscco......',
+  '......ycbccbbay......',
+  '.......babbbad.......',
+  '.......cbyyyba.......',
+  '......bctttttab......',
+  '......ccsssscbb......',
+  '.......bbcbbaa.......',
+  '........abaab........',
+  '........cbbaa........',
+  '....bbcccsccbbbaa....',
+  '..bscaaabbbbbaaaabb..',
+  '.ccbaddddddddddddabc.',
+  'bsbaadddddddddddddaab',
+  'cbbadddddddddddddabaa',
+  'acccbbbbaaaaabbbbbbba',
+  '.absccsscccccbbbbbaa.',
+  '..aabbyyoyyyoyybbaa..',
+  '...daabbbayabbbaad...',
+  '.....daaaaaaaaad.....',
+  '....abccccbbbbbaa....',
+  '...daabbbbbbbbaaad...'
+], {}, 24).img;
+
+function drawFountain(x, y, k, now) {
+  const flowing = map[k] === FOUNTAIN;
+  const t = vis[k] ? now : 0;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(T / 24, T / 24);
+  rect(3, 21, 18, 2, '#08081895');
+  ctx.drawImage(basin, 0, 0);
+  if (flowing) {
+    const pulse = Math.sin(t / 330);
+    if (vis[k]) glow(12, 11, 19, '#19f5fd', .37 + .06 * pulse);
+    rect(5, 13, 14, 3, '#187ca6');
+    rect(4, 14, 16, 2, '#10baca');
+    rect(7, 16, 10, 1, '#63fff5');
+    rect(8, 6, 8, 1, '#84fff9');
+    for (const u of [8, 11, 14]) {
+      rect(u, 7, 2, 8, '#17b6da');
+      rect(u, 7, 1, 8, '#65f5ff');
+      rect(u, 7 + (Math.floor(t / 63) + u) % 7, 1, 2, '#e3ffff');
+      rect(u + Math.round(pulse), 15, 2, 1, '#c7fffa');
+    }
+    for (const offset of [0, 4, 8, 12]) {
+      const phase = (t / 680 + offset / 16) % 1;
+      rect(5 + offset, 14 - Math.round(3 * Math.sin(phase * Math.PI)), 1, 1, '#bcfffe');
+    }
+    glow(12, 3, 7, '#11fbeb', .7);
+    diamond(12, 3, 4, '#13abae');
+    diamond(12, 3, 2.5, '#b4ffff');
+    if (vis[k] && t % 2300 < 260) spark(12, 3, 3, '#e5fffc');
+  }
+  ctx.restore();
+}
+
+function drawBarrel(x, y, k) {
+  if (map[k] === BARREL) {
+    rect(x + T * .2, y + T * .83, T * .62, T * .1, '#0a051887');
+    ctx.drawImage(barrel, x, y, T, T);
+    return;
+  }
+  const r = rng(k);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(T / 24, T / 24);
+  for (let i = 0; i < 8; i++) {
+    const u = 3 + r(15), v = 10 + r(11), w = 2 + r(4);
+    rect(u, v, w, 2, '#261829');
+    rect(u, v, w, 1, i % 3 ? '#955531' : '#777889');
+  }
+  ctx.restore();
+}
+
+// A hairline of amber light widens near the player.
+const fault = [15, 16, 16, 15, 14, 13, 12, 13, 14, 15, 16, 17, 16, 15, 15, 14, 13, 12, 13, 13, 14, 15];
+function drawCrack(x, y, k, now) {
+  const near = Math.hypot(k % W - player.x, (k / W | 0) - player.y) <= 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(T / 32, T / 32);
+  const pulse = .5 + .5 * Math.sin(now / 400);
+  glow(15, 15, 13, '#ff8624', (near ? .43 : .18) + .16 * pulse);
+  for (let i = 0; i < fault.length; i++) {
+    rect(fault[i] - 1, i + 5, 4, 1, '#19111f');
+    rect(fault[i], i + 5, near ? 2 : 1, 1, i > 6 && i < 16 ? '#ffdd70' : '#db692a');
+  }
+  for (let i = 0; i < 7; i++) {
+    rect(11 - i, 10 + (i >> 1), 2, 1, '#cb712c');
+    rect(18 + i, 16 - (i >> 1), 2, 1, '#ffb64c');
+  }
+  if (near || pulse > .85) spark(16, 15, 2 + Math.round(pulse * 2), '#ffde75');
+  ctx.restore();
+}

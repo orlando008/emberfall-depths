@@ -35,7 +35,7 @@ cv.addEventListener('mousedown', e => {
   if (tx === player.x && ty === player.y) { if (map[idx(tx, ty)] === STAIRS) descend(); return; }
   const dx = tx - player.x, dy = ty - player.y;
   if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && monsterAt(tx, ty)) { travel = []; if (playerMove(dx, dy)) endTurn(); return; }
-  if (seen[idx(tx, ty)] && !isWall(tx, ty)) { travel = findPath(tx, ty); travelT = 0; }
+  if (seen[idx(tx, ty)] && targetable(tx, ty)) { travel = findPath(tx, ty); travelT = 0; }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 

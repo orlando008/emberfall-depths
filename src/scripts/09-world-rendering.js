@@ -91,10 +91,13 @@ function drawWorld(now){
   ctx.drawImage(t.img,sx,sy-T/2,T,T*1.5);
   if(map[k]===DOOR || map[k]===OPEN_DOOR || map[k]===CHEST || map[k]===EMPTY_CHEST){
     const fx=openings.get(k);
-    const progress=canOpen(map[k])?0:fx?clamp((now-fx.start)/270,0,1):1;
+    const progress=interactive(map[k])?0:fx?clamp((now-fx.start)/270,0,1):1;
     if(map[k]===DOOR || map[k]===OPEN_DOOR)drawGate(sx,sy,k,progress);
     else drawChest(sx,sy,k,now,progress);
   }
+  if(map[k]===BARREL || map[k]===SPLINTERS)drawBarrel(sx,sy,k);
+  if(map[k]===FOUNTAIN || map[k]===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
+  if(map[k]===CRACKED_WALL && vis[k])drawCrack(sx,sy,k,now);
   if(trapFound.has(k))icon('trap',sx+T/2,sy+T*.68,T);
   const a=vis[k]?Math.min(.68,Math.pow(Math.hypot(x-player.rx,y-player.ry)/8.6,2)*.8):.78;
   if(a>.005){
@@ -124,7 +127,7 @@ function drawWorld(now){
  for(const [x,y,k] of lights)sconce(x,y,k+now/100);
  if(pointer&&state==='play'&&!buttons.some(b=>inside(b,pointer.x,pointer.y))){
   const x=Math.floor((camX+pointer.x)/T),y=Math.floor((camY+pointer.y)/T);
-  if(!isWall(x,y)&&seen[idx(x,y)]){
+  if(targetable(x,y)&&seen[idx(x,y)]){
    const c=vis[idx(x,y)]&&monsterAt(x,y)?'#ff655d':gold;
    rect(x*T-camX,y*T-camY,T,T,c+'1c');
    for(let a of [0,1])for(let b of [0,1]){

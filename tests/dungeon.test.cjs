@@ -103,6 +103,9 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       genLevel();
       assert.ok(map.includes(DOOR));
       assert.ok(map.includes(CHEST));
+      assert.ok(map.includes(BARREL));
+      assert.equal(map.filter(t => t === FOUNTAIN).length, 1);
+      assert.equal(map.filter(t => t === CRACKED_WALL).length, 1);
       assert.equal(map[idx(player.x, player.y)], FLOOR);
       for (const m of monsters) assert.equal(map[idx(m.x, m.y)], FLOOR);
       for (const k of traps) assert.equal(map[k], FLOOR);
@@ -113,6 +116,15 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       const end = rooms.at(-1);
       if (depth === MAXD) assert.ok(monsterAt(end.cx, end.cy).boss);
       else assert.equal(map[idx(end.cx, end.cy)], STAIRS);
+      // A player at full health must be able to skip both optional features.
+      const reachable = new Set([idx(player.x, player.y)]);
+      for (const k of reachable) {
+        for (const d of [1, -1, W, -W]) {
+          if (!wallTile(map[k + d]) && map[k + d] !== FOUNTAIN) reachable.add(k + d);
+        }
+      }
+      assert.ok(reachable.has(idx(end.cx, end.cy)));
+      assert.equal(reachable.size, map.filter(t => !wallTile(t) && t !== FOUNTAIN).length);
       // Explore all cardinal paths, opening every obstacle using real movement.
       monsters = []; traps.clear();
       const queue = new Set([idx(player.x, player.y)]);
@@ -121,15 +133,94 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
           player.x = k % W; player.y = k / W | 0;
           const n = idx(player.x + dx, player.y + dy);
           if (queue.has(n) || map[n] === WALL) continue;
-          if (canOpen(map[n])) assert.ok(playerMove(dx, dy));
+          if (map[n] === CRACKED_WALL) computeFOV();
+          if (map[n] === FOUNTAIN) player.hp--;
+          if (interactive(map[n])) assert.ok(playerMove(dx, dy));
           assert.ok(playerMove(dx, dy));
           assert.equal(idx(player.x, player.y), n);
           queue.add(n);
         }
       }
+      assert.equal(queue.size, reachable.size + 11); // fountain, entrance and 3x3 vault
       assert.equal(queue.size, map.filter(tile => tile !== WALL).length);
       assert.ok(queue.has(idx(end.cx, end.cy)));
       assert.equal(items.length, 0);
     }
+  `);
+});
+
+test('barrels break once and never award gold again', () => {
+  game()(`
+    for (const roll of [.1, .9]) {
+      hall(BARREL);
+      Math.random = () => roll;
+      player.gold = 0;
+      assert.equal(findPath(5, 5).length, 0);
+      assert.equal(canStep(5, 5, -1, 0), false);
+      travel = findPath(4, 5);
+      travelT = 0;
+      update(.05);
+      assert.equal(map[idx(4, 5)], SPLINTERS);
+      assert.equal(player.x, 3);
+      const reward = player.gold;
+      assert.equal(reward > 0, roll < .35);
+      for (const dx of [1, -1, 1]) assert.ok(playerMove(dx, 0));
+      assert.equal(player.gold, reward);
+    }
+  `);
+});
+
+test('a full-health visit saves the fountain and the turn, healing is capped and single-use', () => {
+  game()(`
+    for (const missing of [2, 20]) {
+      hall(FOUNTAIN);
+      player.hp = player.maxhp;
+      const before = turn;
+      travel = findPath(4, 5);
+      travelT = 0;
+      update(.05);
+      assert.equal(turn, before);
+      assert.equal(map[idx(4, 5)], FOUNTAIN);
+      player.hp -= missing;
+      assert.ok(playerMove(1, 0));
+      endTurn();
+      assert.equal(turn, before + 1);
+      assert.equal(player.x, 3);
+      assert.equal(player.hp, Math.min(player.maxhp, player.maxhp - missing + 9));
+      assert.equal(map[idx(4, 5)], DRY_FOUNTAIN);
+      player.hp = 1;
+      assert.ok(playerMove(1, 0));
+      assert.equal(player.hp, 1);
+    }
+  `);
+});
+
+test('the vault stays sealed through mapping and opens only from the marked wall', () => {
+  game()(`
+    const k = map.indexOf(CRACKED_WALL), x = k % W, y = k / W | 0;
+    const [dx, dy] = DIRS.find(([a, b]) => !isWall(x - a, y - b));
+    const cx = x + 2 * dx, cy = y + 2 * dy;
+    player.scrollMap = 1;
+    useItem(2);
+    assert.equal(seen[idx(cx, cy)], 0);
+    assert.equal(map[idx(cx, cy)], WALL);
+    assert.ok(!itemAt(cx, cy));
+    player.x = x - dx; player.y = y - dy;
+    monsters = [];
+    computeFOV(); computeDist();
+    assert.equal(vis[k], 1);
+    assert.equal(vis[idx(cx, cy)], 0);
+    assert.equal(dist[k], -1);
+    assert.equal(findPath(cx, cy).length, 0);
+    travel = findPath(x, y);
+    update(.05);
+    assert.equal(turn, 1);
+    assert.equal(map[k], FLOOR);
+    assert.equal(map[idx(cx, cy)], CHEST);
+    assert.equal(vis[idx(cx, cy)], 1);
+    assert.equal(rooms.filter(r => r.vault).length, 1);
+    const count = items.length;
+    assert.ok(playerMove(dx, dy));
+    assert.equal(items.length, count);
   `);
 });
