@@ -1,3 +1,4 @@
+'use strict';
 // ================= Audio =================
 let AC = null;
 function sfx(type) {

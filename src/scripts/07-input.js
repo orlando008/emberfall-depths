@@ -1,3 +1,4 @@
+'use strict';
 // ================= Input =================
 const KEYS = { ArrowUp:[0,-1], KeyW:[0,-1], Numpad8:[0,-1], KeyK:[0,-1], ArrowDown:[0,1], KeyS:[0,1], Numpad2:[0,1], KeyJ:[0,1],
   ArrowLeft:[-1,0], KeyA:[-1,0], Numpad4:[-1,0], KeyH:[-1,0], ArrowRight:[1,0], KeyD:[1,0], Numpad6:[1,0], KeyL:[1,0],

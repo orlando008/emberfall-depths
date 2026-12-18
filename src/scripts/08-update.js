@@ -1,3 +1,4 @@
+'use strict';
 // ================= Update =================
 function update(dt) {
   const lerp = Math.min(1, dt * 16);

@@ -1,3 +1,4 @@
+'use strict';
 // ================= FOV & pathing =================
 function computeFOV() {
   vis.fill(0);

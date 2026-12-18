@@ -1,3 +1,4 @@
+'use strict';
 function panel(x,y,w,h,hot=false){
  x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
  const layer=(m,c,d)=>{

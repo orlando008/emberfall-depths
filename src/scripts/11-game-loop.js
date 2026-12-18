@@ -1,3 +1,4 @@
+'use strict';
 // ================= Loop =================
 let lastT = performance.now();
 function frame(now) {

@@ -1,3 +1,4 @@
+'use strict';
 // ================= Setup =================
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');

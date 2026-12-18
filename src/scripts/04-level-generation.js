@@ -1,3 +1,4 @@
+'use strict';
 // ================= Level generation =================
 function corridor(a, b) {
   const cH = (x1, x2, y) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (map[idx(x, y)] === WALL) map[idx(x, y)] = FLOOR; };

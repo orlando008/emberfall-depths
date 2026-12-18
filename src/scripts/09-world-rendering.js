@@ -1,3 +1,4 @@
+'use strict';
 // ================= Render =================
 const cover=new Image(),cavern=new Image();
 cover.src = 'assets/title-cover.png';

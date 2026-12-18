@@ -1,3 +1,4 @@
+'use strict';
 // ================= Game flow =================
 function newGame() {
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];

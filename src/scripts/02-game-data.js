@@ -1,3 +1,4 @@
+'use strict';
 // ================= Data =================
 const W = 56, H = 36, FLOOR = 0, WALL = 1, STAIRS = 2, MAXD = 10;
 const MON = {

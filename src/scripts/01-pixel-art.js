@@ -1,3 +1,4 @@
+'use strict';
 function cnv(w,h=w) {const c=document.createElement('canvas'); c.width=w;c.height=h;return c}
 const paint={
  k:'#0b0918',d:'#232039',a:'#3d415e',b:'#666f91',c:'#a7b9d3',s:'#dbe9f6',w:'#fffef1',
