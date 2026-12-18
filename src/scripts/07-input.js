@@ -1,0 +1,40 @@
+// ================= Input =================
+const KEYS = { ArrowUp:[0,-1], KeyW:[0,-1], Numpad8:[0,-1], KeyK:[0,-1], ArrowDown:[0,1], KeyS:[0,1], Numpad2:[0,1], KeyJ:[0,1],
+  ArrowLeft:[-1,0], KeyA:[-1,0], Numpad4:[-1,0], KeyH:[-1,0], ArrowRight:[1,0], KeyD:[1,0], Numpad6:[1,0], KeyL:[1,0],
+  KeyQ:[-1,-1], Numpad7:[-1,-1], KeyE:[1,-1], Numpad9:[1,-1], KeyZ:[-1,1], Numpad1:[-1,1], KeyC:[1,1], Numpad3:[1,1] };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM') { muted = !muted; addMsg(muted ? 'Sound off.' : 'Sound on.', '#888'); return; }
+  if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); newGame(); } return; }
+  if (state === 'dead' || state === 'win') { if (e.code === 'KeyR' || e.code === 'Enter') { e.preventDefault(); newGame(); } return; }
+  const now = performance.now();
+  if (e.repeat && now - lastKey < 110) { e.preventDefault(); return; }
+  travel = [];
+  let acted = false, handled = true;
+  if (KEYS[e.code]) acted = playerMove(KEYS[e.code][0], KEYS[e.code][1]);
+  else if (e.code === 'Space' || e.code === 'Period' && !e.shiftKey || e.code === 'Numpad5') { acted = true; }
+  else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === '>') { descend(); }
+  else if (e.code === 'Digit1') acted = useItem(1);
+  else if (e.code === 'Digit2') acted = useItem(2);
+  else if (e.code === 'Digit3') acted = useItem(3);
+  else handled = false;
+  if (handled) { e.preventDefault(); lastKey = now; }
+  if (acted && state === 'play') endTurn();
+});
+cv.addEventListener('mousedown', e => {
+  if (AC && AC.state === 'suspended') AC.resume();
+  if (state !== 'play') {
+    if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))newGame();
+    return
+  }
+  const b=buttons.find(b=>inside(b,e.clientX,e.clientY));
+  if(b){action(b.code);return}
+  if (state !== 'play') return;
+  const tx = Math.floor((e.clientX + camX) / T), ty = Math.floor((e.clientY + camY) / T);
+  if (!inb(tx, ty)) return;
+  if (tx === player.x && ty === player.y) { if (map[idx(tx, ty)] === STAIRS) descend(); return; }
+  const dx = tx - player.x, dy = ty - player.y;
+  if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && monsterAt(tx, ty)) { travel = []; if (playerMove(dx, dy)) endTurn(); return; }
+  if (seen[idx(tx, ty)] && !solid(tx, ty)) { travel = findPath(tx, ty); travelT = 0; }
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+

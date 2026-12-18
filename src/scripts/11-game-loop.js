@@ -1,0 +1,32 @@
+// ================= Loop =================
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (state === 'title') drawTitle(now);
+  else {
+    update(dt);
+    ctx.fillStyle = '#07060b'; ctx.fillRect(0, 0, VW, VH);
+    drawWorld(now); drawHUD(now);
+    if (state === 'dead' || state === 'win') drawEnd(now);
+  }
+  requestAnimationFrame(frame);
+}
+// ================= Keep run across page reloads =================
+const hot = window.claude && window.claude.hot;
+if (hot) hot.snapshot(() => state === 'play' ? { state, depth, turn, summons, player,
+  map: Array.from(map), seen: Array.from(seen), torches: [...torches], traps: [...traps], trapFound: [...trapFound],
+  monsters, items, rooms } : {});
+function boot(d) {
+  try {
+    if (d && d.state === 'play' && d.map) {
+      depth = d.depth; turn = d.turn; summons = d.summons; player = d.player; rooms = d.rooms;
+      map = Uint8Array.from(d.map); seen = Uint8Array.from(d.seen); vis = new Uint8Array(W * H);
+      torches = new Set(d.torches); traps = new Set(d.traps); trapFound = new Set(d.trapFound);
+      monsters = d.monsters; items = d.items; travel = []; log = []; state = 'play';
+      computeFOV(); computeDist(); addMsg('Run restored.', '#888');
+    }
+  } catch (e) { state = 'title'; }
+  requestAnimationFrame(frame);
+}
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
