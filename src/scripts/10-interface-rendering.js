@@ -52,7 +52,7 @@ function mini(x,y,ms,compact,now){
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
  for(let j=0;j<W*H;j++){
    if(!seen[j])continue;
-   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,map[j]===WALL?'#2d344c':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
+   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,map[j]===WALL?'#2d344c':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
  }
  for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:'#ffc353');
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
@@ -144,7 +144,7 @@ function drawHUD(now){
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack','Move into enemy'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
+   const lines=[['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / open','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
    const left=VW-pad-298,top=y-226;
    panel(left,top,298,215);buttons.push({x:left,y:top,w:298,h:215,code:'help'});
    lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
@@ -203,10 +203,10 @@ function drawTitle(now){
  if(portrait){
    type('Descend ten floors. Slay the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
    type('Claim the Emerald Amulet.',x,y+bh*.95+23,cyan,16,'center',serif,true,VW*.94);
-   type('Tap to move  ·  Step into enemies to attack',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
+   type('Tap to move, attack or open doors and chests',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
  }else{
    type('Descend ten floors. Slay the Lich. Claim the Emerald Amulet.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
-   type('Enter or click to begin    ·    WASD or arrows to move    ·    Step into enemies to attack',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
+   type('Enter or click to begin    ·    WASD or arrows to move    ·    Move into enemies, doors or chests',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  if(best)type(best>MAXD?'◆  Amulet claimed  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
 }

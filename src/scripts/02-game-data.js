@@ -1,6 +1,7 @@
 'use strict';
 // ================= Data =================
 const W = 56, H = 36, FLOOR = 0, WALL = 1, STAIRS = 2, MAXD = 10;
+const DOOR = 3, OPEN_DOOR = 4, CHEST = 5, EMPTY_CHEST = 6;
 const MON = {
   rat:      { name:'Rat',      hp:6,   atk:3,  def:0, xp:3,   minD:1, maxD:3 },
   bat:      { name:'Bat',      hp:5,   atk:3,  def:0, xp:4,   minD:1, maxD:4, erratic:true },
@@ -22,9 +23,12 @@ try { best = parseInt(localStorage.getItem('emberfall_best') || '0', 10) || 0; }
 
 const idx = (x, y) => y * W + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
-const solid = (x, y) => !inb(x, y) || map[idx(x, y)] === WALL;
-function canStep(x, y, dx, dy) {
-  if (solid(x + dx, y + dy)) return false;
+const isWall = (x, y) => !inb(x, y) || map[idx(x, y)] === WALL;
+const canOpen = tile => tile === DOOR || tile === CHEST;
+const solid = (x, y) => isWall(x, y) || canOpen(map[idx(x, y)]);
+function canStep(x, y, dx, dy, allowOpen = false) {
+  const tx = x + dx, ty = y + dy;
+  if (allowOpen ? isWall(tx, ty) : solid(tx, ty)) return false;
   if (dx && dy && (solid(x + dx, y) || solid(x, y + dy))) return false;
   return true;
 }

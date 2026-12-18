@@ -8,6 +8,7 @@ function sfx(type) {
     const S = { hit:[260,90,'square',.08,.06], crit:[520,120,'square',.12,.08], hurt:[140,50,'sawtooth',.14,.09],
       miss:[400,300,'triangle',.06,.04], pick:[660,1000,'square',.09,.05], step:[90,70,'triangle',.03,.03],
       level:[440,880,'square',.35,.07], stairs:[300,120,'triangle',.4,.08], die:[200,40,'sawtooth',.7,.1],
+      door:[155,48,'triangle',.31,.12], chest:[720,1460,'sine',.29,.08],
       magic:[300,1200,'sine',.3,.08], kill:[300,60,'square',.15,.07] }[type];
     if (!S) return;
     const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
@@ -18,6 +19,8 @@ function sfx(type) {
 }
 
 // ================= Messages & FX =================
+// Animation is transient. The map holds the persistent opened/closed state.
+const openings = new Map();
 function addMsg(text, color) { log.push({ text, color: color || '#ccc', time: performance.now() }); if (log.length > 60) log.shift(); }
 function floatT(x, y, txt, col) { floats.push({ x, y, txt, col, life: 1 }); }
 function burst(x, y, col, n) {

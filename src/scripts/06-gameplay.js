@@ -55,8 +55,8 @@ function attack(a, d) {
     if (d.hp <= 0) kill(d);
   }
 }
-function pickup() {
-  const it = itemAt(player.x, player.y); if (!it) return;
+function pickup(it = itemAt(player.x, player.y)) {
+  if (!it) return;
   items.splice(items.indexOf(it), 1); sfx('pick');
   switch (it.kind) {
     case 'gold': player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
@@ -92,12 +92,26 @@ function onEnter() {
 }
 function playerMove(dx, dy) {
   const nx = player.x + dx, ny = player.y + dy;
+  if (!canStep(player.x, player.y, dx, dy, true)) return false;
   const m = monsterAt(nx, ny);
   if (m) {
-    if (dx && dy && (solid(player.x + dx, player.y) || solid(player.x, player.y + dy))) return false;
     attack(player, m); return true;
   }
-  if (!canStep(player.x, player.y, dx, dy)) return false;
+  const k = idx(nx, ny);
+  if (canOpen(map[k])) {
+    const chest = map[k] === CHEST;
+    const loot = chest ? itemAt(nx, ny) : null;
+    map[k] = chest ? EMPTY_CHEST : OPEN_DOOR;
+    openings.set(k, { start: performance.now(), loot: loot?.kind });
+    sfx(chest ? 'chest' : 'door');
+    if (chest) {
+      burst(nx, ny, '#ffd57a', 12);
+      pickup(loot);
+    } else {
+      addMsg('You slide the door open.', '#e2c398');
+    }
+    return true;
+  }
   player.x = nx; player.y = ny; sfx('step');
   onEnter();
   return true;

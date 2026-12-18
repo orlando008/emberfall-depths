@@ -1,6 +1,8 @@
 'use strict';
 // ================= Update =================
 function update(dt) {
+  const now = performance.now();
+  for (const [k, fx] of openings) if (now - fx.start > 900) openings.delete(k);
   const lerp = Math.min(1, dt * 16);
   const ents = player ? [player, ...(monsters || [])] : [];
   for (const e of ents) {
