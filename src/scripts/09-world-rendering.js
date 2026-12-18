@@ -125,7 +125,7 @@ function drawWorld(now){
  }
  ctx.globalCompositeOperation='source-over';
  for(const [x,y,k] of lights)sconce(x,y,k+now/100);
- if(pointer&&state==='play'&&!buttons.some(b=>inside(b,pointer.x,pointer.y))){
+ if(pointer&&!gearOpen&&state==='play'&&!buttons.some(b=>inside(b,pointer.x,pointer.y))){
   const x=Math.floor((camX+pointer.x)/T),y=Math.floor((camY+pointer.y)/T);
   if(targetable(x,y)&&seen[idx(x,y)]){
    const c=vis[idx(x,y)]&&monsterAt(x,y)?'#ff655d':gold;
@@ -140,13 +140,24 @@ function drawWorld(now){
  for(const it of items){
   if(!it.seen || map[idx(it.x,it.y)]===CHEST)continue;
   const k=idx(it.x,it.y),u=(it.x+.5)*T-camX,v=(it.y+.5)*T-camY;
-  const col=({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1'})[it.kind]||'#98dfff';
+  const gear=isGear(it);
+  const col=gear?quality(it).color:({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1'})[it.kind]||'#98dfff';
   if(!vis[k])ctx.globalAlpha=.39;
   else{
-   glow(u,v,T*(it.kind==='amulet'?1.3:.62),col,.3+Math.sin(k+now/310)*.09);
+   const rarity=it.rarity??0;
+   glow(u,v,T*(it.kind==='amulet'?1.3:.62+rarity*.07),col,.3+rarity*.08+Math.sin(k+now/310)*.09);
+   if(gear && rarity>=2){
+    const height=T*(.55+rarity*.16);
+    rect(u-T*.17,v-height,T*.34,height,grad(v-height,height,col+'00',col+'74'));
+    for(let j=0;j<rarity;j++){
+      const t=(now/1250+j/rarity+k*.17)%1;
+      diamond(u+T*.25*Math.sin(k+j*5+t*2),v-t*height,2+Math.sin(t*Math.PI)*2,col);
+    }
+   }
    if((now/1700+k*.3)%1<.23)spark(u+T*.24,v-T*.27,4,col);
   }
   drawSprite(SPR[it.kind],{rx:it.x,ry:it.y},it.kind==='amulet'?1.12:.87,Math.sin(now/310+k)*T*.04);
+  if(gear)rankGems(it,u,v+T*.35,Math.max(4,T*.15));
   ctx.globalAlpha=1;
  }
  for(const m of monsters){

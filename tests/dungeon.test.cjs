@@ -12,7 +12,7 @@ function game() {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-equipment', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -222,5 +222,105 @@ test('the vault stays sealed through mapping and opens only from the marked wall
     const count = items.length;
     assert.ok(playerMove(dx, dy));
     assert.equal(items.length, count);
+  `);
+});
+
+test('the starting chest is a colored upgrade and all generated equipment has a stable rarity', () => {
+  game()(`
+    for (let run = 0; run < 20; run++) {
+      newGame();
+      const r = rooms[0];
+      const gift = items.find(it => it.x >= r.x && it.x < r.x + r.w && it.y >= r.y &&
+        it.y < r.y + r.h && map[idx(it.x, it.y)] === CHEST);
+      assert.ok(gift && isGear(gift) && gift.rarity >= 1);
+      assert.ok(gearPower(gift) > gearPower(equipped(gift.kind)));
+      for (depth = 1; depth <= MAXD; depth++) {
+        genLevel();
+        for (const it of items.filter(isGear)) {
+          assert.ok(Number.isInteger(it.rarity) && RARITIES[it.rarity]);
+          assert.ok(it.tier > 0 && gearName(it));
+          const saved = JSON.parse(JSON.stringify(it));
+          assert.equal(gearPower(it), gearPower(saved));
+          assert.equal(quality(it), quality(saved));
+        }
+      }
+    }
+  `);
+});
+
+test('deeper floors favor better gear, and chests keep the higher of two rolls', () => {
+  game()(`
+    for (const floor of [1, 4, 7, 10]) {
+      const counts = [0, 0, 0, 0, 0];
+      for (let i = 0; i < 100; i++) {
+        Math.random = () => (i + .5) / 100;
+        counts[rollRarity(floor, false)]++;
+      }
+      assert.deepEqual(counts, RARITY_ODDS[Math.floor((floor-1)/3)]);
+    }
+    const rolls = [.1, .99, .99, .1];
+    Math.random = () => rolls.shift();
+    assert.equal(rollRarity(10, true), 4);
+    assert.equal(rollRarity(10, true), 4);
+    assert.equal(rolls.length, 0);
+  `);
+});
+
+test('weapons and armor upgrade by effective power, including lower base tiers', () => {
+  game()(`
+    function take(kind, tier, rarity) {
+      const it = {kind, tier, rarity};
+      items.push(it);
+      pickup(it);
+      assert.ok(!items.includes(it));
+    }
+    assert.equal(pAtk(), 5);
+    assert.equal(pDef(), 0);
+    take('weapon', 2, 0);  // Common Short Sword, 4
+    take('weapon', 1, 3);  // Epic Dagger, 5
+    assert.equal(player.wpn, 1);
+    assert.equal(pAtk(), 8);
+    take('weapon', 2, 1);  // Equal power
+    take('weapon', 2, 0);  // Weaker
+    assert.equal(player.wpnRarity, 3);
+    assert.equal(player.gold, 23);
+    take('weapon', 3, 0);  // Stronger, even at Common
+    assert.equal(pAtk(), 9);
+    assert.equal(player.wpnRarity, 0);
+    take('armor', 1, 4);
+    take('armor', 2, 0);
+    assert.equal(player.arm, 1);
+    assert.equal(pDef(), 5);
+    assert.equal(player.gold, 33);
+    assert.equal(pAtk(), 9);
+    depth++;
+    genLevel();
+    assert.equal(pDef(), 5);
+    newGame();
+    assert.equal(pDef(), 0);
+    assert.equal(pAtk(), 5);
+    assert.equal(gearNotice, null);
+  `);
+});
+
+test('combat applies rarity to both sides of a hit and legacy gear stays Common', () => {
+  game()(`
+    hall(CHEST);
+    delete player.wpnRarity;
+    delete player.armRarity;
+    assert.equal(pAtk(), 5);
+    assert.equal(pDef(), 0);
+    items.push({kind:'weapon', tier:2, x:4, y:5});
+    assert.ok(playerMove(1, 0));
+    assert.equal(pAtk(), 7);
+    assert.equal(player.wpnRarity, 0);
+    player.wpnRarity = 2;
+    player.arm = 1; player.armRarity = 3;
+    const orc = spawn('orc', 4, 5);
+    Math.random = () => .4; // No miss, crit or damage variation.
+    attack(player, orc);
+    assert.equal(orc.hp, orc.maxhp - (4 + 2 + 3 - orc.def));
+    attack(orc, player);
+    assert.equal(player.hp, player.maxhp - (orc.atk - 1 - 3));
   `);
 });

@@ -124,7 +124,7 @@ function drawTreasure(now) {
     const y = ((k / W | 0) + .5 - .93 * Math.sqrt(t)) * T - camY;
     ctx.save();
     ctx.globalAlpha = Math.min(1, (1 - t) * 4);
-    glow(x, y, T * .55, '#ffc144', .49);
+    glow(x, y, T * .55, fx.color || '#ffc144', .49);
     icon(fx.loot, x, y, Math.round(T * Math.min(.83, t * 5)));
     ctx.restore();
   }

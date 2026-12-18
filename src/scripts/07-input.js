@@ -7,6 +7,16 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') { muted = !muted; addMsg(muted ? 'Sound off.' : 'Sound on.', '#888'); return; }
   if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); newGame(); } return; }
   if (state === 'dead' || state === 'win') { if (e.code === 'KeyR' || e.code === 'Enter') { e.preventDefault(); newGame(); } return; }
+  if (e.code === 'KeyG' || gearOpen) {
+    if (e.code === 'KeyG' || e.code === 'Escape') {
+      if (!e.repeat) {
+        gearOpen = !gearOpen;
+        travel = []; help = false; gearNotice = null;
+      }
+      e.preventDefault();
+    } else if (KEYS[e.code] || e.code === 'Space') e.preventDefault();
+    return;
+  }
   const now = performance.now();
   if (e.repeat && now - lastKey < 110) { e.preventDefault(); return; }
   travel = [];
@@ -27,6 +37,7 @@ cv.addEventListener('mousedown', e => {
     if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))newGame();
     return
   }
+  if (gearOpen) { gearOpen = false; return; }
   const b=buttons.find(b=>inside(b,e.clientX,e.clientY));
   if(b){action(b.code);return}
   if (state !== 'play') return;

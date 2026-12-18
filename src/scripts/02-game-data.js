@@ -41,6 +41,4 @@ function canStep(x, y, dx, dy, allowInteraction = false) {
 }
 const monsterAt = (x, y) => monsters.find(m => m.x === x && m.y === y);
 const itemAt = (x, y) => items.find(i => i.x === x && i.y === y);
-const pAtk = () => player.baseAtk + WEAPONS[player.wpn].a;
-const pDef = () => player.baseDef + ARMORS[player.arm].d;
 

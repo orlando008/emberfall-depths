@@ -1,9 +1,10 @@
 'use strict';
 // ================= Game flow =================
 function newGame() {
+  gearNotice = null; gearOpen = false;
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
   player = { x: 0, y: 0, rx: 0, ry: 0, hp: 30, maxhp: 30, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
-    wpn: 1, arm: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
+    wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
   state = 'play';
   addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
@@ -63,18 +64,10 @@ function pickup(it = itemAt(player.x, player.y)) {
     case 'potion': player.potions++; addMsg('You find a healing potion. [1] to drink.', '#ff8a9a'); break;
     case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. [2] to read.', '#7ac0ff'); break;
     case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. [3] to read.', '#d890ff'); break;
-    case 'weapon': {
-      const w = WEAPONS[it.tier];
-      if (it.tier > player.wpn) { player.wpn = it.tier; addMsg(`You wield the ${w.n} (+${w.a} ATK).`, '#9fe'); floatT(player.x, player.y, w.n, '#9fe'); }
-      else { const g = 5 * it.tier * depth; player.gold += g; addMsg(`A ${w.n}. You salvage it for ${g} gold.`, '#aaa'); }
+    case 'weapon':
+    case 'armor':
+      collectGear(it);
       break;
-    }
-    case 'armor': {
-      const a = ARMORS[it.tier];
-      if (it.tier > player.arm) { player.arm = it.tier; addMsg(`You don the ${a.n} (+${a.d} DEF).`, '#9fe'); floatT(player.x, player.y, a.n, '#9fe'); }
-      else { const g = 5 * it.tier * depth; player.gold += g; addMsg(`${a.n}. You salvage it for ${g} gold.`, '#aaa'); }
-      break;
-    }
     case 'amulet': win(); break;
   }
 }
@@ -146,7 +139,7 @@ function interact(x, y) {
     case CHEST: {
       const loot = itemAt(x, y);
       map[k] = EMPTY_CHEST;
-      openings.set(k, {start: performance.now(), loot: loot?.kind});
+      openings.set(k, {start: performance.now(), loot: loot?.kind, color: loot && isGear(loot) ? quality(loot).color : null});
       sfx('chest'); burst(x, y, '#ffd57a', 12);
       pickup(loot);
       break;

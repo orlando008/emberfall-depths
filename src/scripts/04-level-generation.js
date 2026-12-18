@@ -142,12 +142,13 @@ function genLevel() {
     const p = chest || freeIn(pick(rooms)); if (!p) continue;
     if (chest) map[idx(p.x, p.y)] = CHEST;
     const r = Math.random(); let it;
-    if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
+    // Let the player try a colored upgrade in the very first room.
+    if (depth === 1 && i === 0 && chest) it = makeGear(r < .5 ? 'weapon' : 'armor', true, true);
+    else if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
     else if (r < 0.54) it = { kind: 'potion' };
     else if (r < 0.66) it = { kind: 'scrollMap' };
     else if (r < 0.77) it = { kind: 'scrollTele' };
-    else if (r < 0.89) it = { kind: 'weapon', tier: clamp(Math.floor(depth / 2) + R(0, 1), 1, WEAPONS.length - 1) };
-    else it = { kind: 'armor', tier: clamp(Math.floor(depth / 2.2) + R(0, 1), 1, ARMORS.length - 1) };
+    else it = makeGear(r < 0.89 ? 'weapon' : 'armor', !!chest);
     it.x = p.x; it.y = p.y; it.seen = false; items.push(it);
   }
   const nt = Math.floor(depth * 0.9);
