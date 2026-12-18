@@ -14,7 +14,7 @@ function update(dt) {
   floats = floats.filter(f => f.life > 0);
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 6; p.life -= dt; }
   parts = parts.filter(p => p.life > 0);
-  if (state === 'play' && travel.length) {
+  if (state === 'play' && !menu && travel.length) {
     travelT -= dt;
     if (travelT <= 0) {
       travelT = 0.075;

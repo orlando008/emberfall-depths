@@ -25,7 +25,7 @@ function heroPanel(x,y,w,compact){
  const height = compact ? 83 : 136;
  const touchHeight = compact && VH>=510 ? 111 : height;
  buttons.push({x,y,w,h:touchHeight,code:'KeyG'});
- panel(x,y,w,height,gearOpen||hover(x,y,w,touchHeight));
+ panel(x,y,w,height,menu==='pack'||hover(x,y,w,touchHeight));
  if(!tiny){
   rect(x+13,y+12,56,56,'#876441');rect(x+14,y+13,54,54,'#10101f');
   glow(x+41,y+41,27,'#ae4123',.67);
@@ -58,7 +58,7 @@ function mini(x,y,ms,compact,now){
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
  for(let j=0;j<W*H;j++){
    if(!seen[j])continue;
-   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,wallTile(map[j])?'#2d344c':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
+   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
  }
  for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:isGear(it)&&map[idx(it.x,it.y)]!==CHEST?quality(it).color:'#ffc353');
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
@@ -129,10 +129,11 @@ function drawHUD(now){
  heroPanel(pad,pad,small?Math.min(276,mx-pad-8):276,small);
  mini(mx+10,pad+36,ms,small,now);
  const onStairs=map[idx(player.x,player.y)]===STAIRS;
- const s=small?Math.min(54,Math.floor((VW-74)/4)-6):66,gap=small?6:10;
- const n=small||onStairs?4:3,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap-(small?50:0))/2);
+ const s=small?Math.min(54,Math.floor((VW-130)/4)):66,gap=small?6:10;
+ const n=small||onStairs?4:3,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap)/2);
  for(let i=0;i<n;i++)slot(sx+i*(s+gap),sy,s,i,small,onStairs);
  if(small){
+  packButton(sx-48,sy+(s-42)/2,true);
   sound(sx+n*(s+gap),sy+(s-42)/2,42);
   messages(pad,sy-8,Math.min(480,VW-pad*2),VH<460?1:2,true);
   if(VH>=510){
@@ -148,22 +149,20 @@ function drawHUD(now){
  }else{
   messages(pad,VH-pad,Math.min(452,sx-pad*2),5,false);
   const x=VW-pad-165,y=VH-pad-42;
+  packButton(x-115,y,false);
   buttons.push({x,y,w:114,h:42,code:'help'});
   panel(x,y,114,42,help||hover(x,y,114,42));
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Equipment','G / click hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
+   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
    const left=VW-pad-298,top=y-250;
    panel(left,top,298,239);buttons.push({x:left,y:top,w:298,h:239,code:'help'});
    lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
   }
  }
- if(state==='play'){
-   if(gearOpen)drawGearCard(small);
-   else drawGearNotice(now,small,mx);
- }
- cv.style.cursor=gearOpen||buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
+ if(state==='play'&&!menu)drawGearNotice(now,small,mx);
+ cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
 }
 function mainButton(x,y,w,h,name,now){
  const hot=hover(x-w/2,y-h/2,w,h);

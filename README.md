@@ -15,7 +15,7 @@ Move with WASD or the arrow keys, or click or tap a destination. Move into an ob
 
 ## Equipment rarity
 
-Press **G** or tap the hero panel or pickup banner to inspect equipped gear. The panel shows the item’s base stat, rarity bonus and total power. Inspecting gear costs no turns.
+Open the backpack with **I** or **G**, or tap the pack button, hero panel or pickup banner. Inventory and trade actions cost no turns. Press **Esc** or use the close button to resume.
 
 | Rarity | Diamonds | Color | Weapon ATK or armor DEF bonus |
 | --- | --- | --- | --- |
@@ -27,12 +27,26 @@ Press **G** or tap the hero panel or pickup banner to inspect equipped gear. The
 
 The starting chest contains at least Uncommon gear. Deeper floors improve the odds of higher rarities, with Legendary available from depth 4. Equipment in chests takes the better of two rolls. Each item keeps its original roll.
 
-Stronger gear equips automatically. Equal or weaker finds turn into gold, with rarer items worth more. For example, an Epic Dagger gives 5 ATK and beats a Common Short Sword with 4 ATK.
+Stronger gear equips automatically. Your old equipment and any weaker or equal finds stay in the backpack. The number in parentheses compares a find with your equipped item. For example, an Epic Dagger gives 5 ATK and beats a Common Short Sword with 4 ATK.
+
+- **Equip** swaps a spare with your current weapon or armor.
+- **Salvage** shows the gold value and asks you to confirm before destroying a spare. The value depends on the item's base tier, rarity and the depth where you acquired it.
+- **Trade** by moving into Copper, the fox with the floating coin. Look in the starting room first. Each floor has a fresh selection of potions, scrolls, a weapon and armor. Switch between the shop and your pack to salvage gear without leaving.
+
+## Leveling up
+
+Each level grants 6 maximum HP and heals 35% of your new maximum, rounded up. Even levels also add 1 attack. Choose an upgrade with **1**, **2** or **3**, or tap its card. Monsters wait until you finish all pending choices.
+
+- **Might** adds 1 attack.
+- **Guard** adds 1 defense.
+- The third choice varies. **Vitality** adds 8 maximum HP and heals 8 HP, **Keen edge** raises critical hit chance by 8 percentage points, and **Soul harvest** restores 1 additional HP per kill.
+
+Your backpack, gold and upgrades carry between floors and reset on a new run.
 
 ## Project layout
 
 - `index.html` contains the page shell and loads the game scripts in dependency order.
-- `src/styles/game.css` contains the canvas and page styling.
+- `src/styles/` contains canvas, page and menu styles.
 - `src/scripts/` contains the game code, split by responsibility. The numbered filenames document load order; these are classic scripts so existing shared top-level state remains available between files.
 - `assets/` contains the two title and dungeon background images that were previously embedded in the JavaScript.
 
@@ -40,7 +54,7 @@ Stronger gear equips automatically. Equal or weaker finds turn into gold, with r
 
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
-3. Game data, equipment rarity and stat calculations
+3. Game data, gear, merchant stock and level-up choices
 4. Audio and combat effects
 5. Procedural level generation
 6. Field of view and pathfinding
@@ -48,11 +62,11 @@ Stronger gear equips automatically. Equal or weaker finds turn into gold, with r
 8. Keyboard and pointer input
 9. Per-frame state updates
 10. Dungeon object sprites and animations, then world rendering
-11. Equipment display, HUD, title screen, and end screen
+11. Equipment display, HUD, native dialogs, title screen and end screen
 12. Animation loop and run restoration
 
 There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices and connectivity across all ten depths. Playing requires only a browser.

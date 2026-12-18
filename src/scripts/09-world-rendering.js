@@ -95,6 +95,7 @@ function drawWorld(now){
     if(map[k]===DOOR || map[k]===OPEN_DOOR)drawGate(sx,sy,k,progress);
     else drawChest(sx,sy,k,now,progress);
   }
+  if(map[k]===MERCHANT)drawMerchant(sx,sy,k,now);
   if(map[k]===BARREL || map[k]===SPLINTERS)drawBarrel(sx,sy,k);
   if(map[k]===FOUNTAIN || map[k]===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
   if(map[k]===CRACKED_WALL && vis[k])drawCrack(sx,sy,k,now);
@@ -125,7 +126,7 @@ function drawWorld(now){
  }
  ctx.globalCompositeOperation='source-over';
  for(const [x,y,k] of lights)sconce(x,y,k+now/100);
- if(pointer&&!gearOpen&&state==='play'&&!buttons.some(b=>inside(b,pointer.x,pointer.y))){
+ if(pointer&&!menu&&state==='play'&&!buttons.some(b=>inside(b,pointer.x,pointer.y))){
   const x=Math.floor((camX+pointer.x)/T),y=Math.floor((camY+pointer.y)/T);
   if(targetable(x,y)&&seen[idx(x,y)]){
    const c=vis[idx(x,y)]&&monsterAt(x,y)?'#ff655d':gold;

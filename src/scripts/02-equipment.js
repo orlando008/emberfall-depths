@@ -42,8 +42,8 @@ function makeGear(kind, chest, starting = false) {
 
 function equipped(kind) {
   return kind === 'weapon'
-    ? {kind, tier: player.wpn, rarity: player.wpnRarity ?? 0}
-    : {kind, tier: player.arm, rarity: player.armRarity ?? 0};
+    ? {kind, tier: player.wpn, rarity: player.wpnRarity ?? 0, found: player.wpnFound ?? 1}
+    : {kind, tier: player.arm, rarity: player.armRarity ?? 0, found: player.armFound ?? 1};
 }
 const gearName = it => (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier].n;
 const gearBase = it => it.kind === 'weapon' ? WEAPONS[it.tier].a : ARMORS[it.tier].d;
@@ -51,34 +51,57 @@ const gearPower = it => gearBase(it) + quality(it).bonus;
 const pAtk = () => player.baseAtk + gearPower(equipped('weapon'));
 const pDef = () => player.baseDef + gearPower(equipped('armor'));
 
-let gearNotice = null, gearOpen = false;
+let gearNotice = null;
+const gearTitle = it => quality(it).name + ' ' + gearName(it);
+const gearStat = it => it.kind === 'weapon' ? 'ATK' : 'DEF';
+// Lock the salvage value to the depth of acquisition, even after swapping.
+const salvageValue = it => (5 * it.tier + 3 * quality(it).bonus) * it.found;
+
+function wear(it) {
+  const slot = it.kind === 'weapon' ? 'wpn' : 'arm';
+  player[slot] = it.tier;
+  player[slot + 'Rarity'] = it.rarity;
+  player[slot + 'Found'] = it.found;
+}
+
 function collectGear(it) {
+  const item = {kind: it.kind, tier: it.tier, rarity: it.rarity ?? 0, found: depth};
   const current = equipped(it.kind);
-  const diff = gearPower(it) - gearPower(current);
-  const weapon = it.kind === 'weapon';
-  const rank = quality(it);
-  const title = rank.name + ' ' + gearName(it);
-  let detail;
+  const diff = gearPower(item) - gearPower(current);
+  const title = gearTitle(item), rank = quality(item);
+  let detail = 'Added to pack';
   if (diff > 0) {
-    const before = weapon ? pAtk() : pDef();
-    if (weapon) {
-      player.wpn = it.tier;
-      player.wpnRarity = it.rarity ?? 0;
-    } else {
-      player.arm = it.tier;
-      player.armRarity = it.rarity ?? 0;
-    }
-    const stat = weapon ? 'ATK' : 'DEF';
-    detail = `Equipped  ·  ${stat} ${before} → ${before + diff}`;
-    floatT(player.x, player.y, '+' + diff + ' ' + stat, rank.color);
+    const before = it.kind === 'weapon' ? pAtk() : pDef();
+    if (current.tier) player.pack.unshift(current);
+    wear(item);
+    detail = `Equipped  ·  ${gearStat(it)} ${before} → ${before + diff}`;
+    floatT(player.x, player.y, '+' + diff + ' ' + gearStat(it), rank.color);
     burst(player.x, player.y, rank.color, 5 + 3 * rank.bonus);
   } else {
-    // Retain the existing gear on a tie. Common salvage keeps its old price.
-    const value = (5 * it.tier + 3 * rank.bonus) * depth;
-    player.gold += value;
-    detail = `Salvaged  ·  +${value} gold`;
-    floatT(player.x, player.y, '+' + value + 'g', '#ffd56b');
+    player.pack.unshift(item);
   }
-  gearNotice = {it, title, detail, start: performance.now()};
+  gearNotice = {it: item, title, detail, start: performance.now()};
   addMsg(title + ' · ' + detail, rank.color);
+  return detail;
+}
+
+function equipFromPack(item) {
+  const i = player.pack.indexOf(item);
+  if (i < 0 || menu !== 'pack') return;
+  const old = equipped(item.kind);
+  if (old.tier) player.pack[i] = old;
+  else player.pack.splice(i, 1);
+  wear(item);
+  addMsg('Equipped ' + gearTitle(item) + '.', quality(item).color);
+  sfx('pick');
+}
+
+function salvage(item) {
+  const i = player.pack.indexOf(item);
+  if (i < 0 || menu !== 'pack') return;
+  player.pack.splice(i, 1);
+  const price = salvageValue(item);
+  player.gold += price;
+  addMsg(`Salvaged ${gearTitle(item)} for ${price} gold.`, '#ffd56b');
+  sfx('pick');
 }

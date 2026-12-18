@@ -6,13 +6,16 @@
 <meta name="claude:search" content="A browser dungeon crawler roguelike with pixel-art sprites. The player explores ten procedurally generated torch-lit dungeon floors, fights rats, goblins, skeletons and a Lich boss in turn-based combat, collects potions, scrolls, weapons and armor, and claims an amulet. Top-down retro look similar to Rogue, Nethack or Shattered Pixel Dungeon.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="src/styles/game.css">
+<link rel="stylesheet" href="src/styles/menus.css">
 </head>
 <body>
-<canvas id="c" aria-label="Emberfall Depths. Enter to start. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press G to inspect equipment."></canvas>
+<canvas id="c" aria-label="Emberfall Depths. Enter to start. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
+<dialog id="menu" aria-labelledby="menuTitle"></dialog>
 <script src="src/scripts/00-setup.js"></script>
 <script src="src/scripts/01-pixel-art.js"></script>
 <script src="src/scripts/02-game-data.js"></script>
 <script src="src/scripts/02-equipment.js"></script>
+<script src="src/scripts/02-progression.js"></script>
 <script src="src/scripts/03-audio-and-effects.js"></script>
 <script src="src/scripts/04-level-generation.js"></script>
 <script src="src/scripts/05-visibility-and-pathing.js"></script>
@@ -23,6 +26,7 @@
 <script src="src/scripts/09-world-rendering.js"></script>
 <script src="src/scripts/10-equipment-rendering.js"></script>
 <script src="src/scripts/10-interface-rendering.js"></script>
+<script src="src/scripts/10-menus.js"></script>
 <script src="src/scripts/11-game-loop.js"></script>
 </body>
 </html>

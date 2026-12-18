@@ -54,6 +54,7 @@ function edgeSpot(r) {
       const dx = x === r.x ? -1 : x === r.x + r.w - 1 ? 1 : 0;
       const dy = y === r.y ? -1 : y === r.y + r.h - 1 ? 1 : 0;
       if (!dx && !dy) continue;
+      if (map[idx(x + dx, y)] === CRACKED_WALL || map[idx(x, y + dy)] === CRACKED_WALL) continue;
       if (dx && !isWall(x + dx, y)) continue;
       if (dy && !isWall(x, y + dy)) continue;
       spots.push({x, y});
@@ -154,6 +155,7 @@ function genLevel() {
   const nt = Math.floor(depth * 0.9);
   for (let i = 0; i < nt; i++) { const p = freeIn(pick(others)); if (p && map[idx(p.x, p.y)] === FLOOR) traps.add(idx(p.x, p.y)); }
   placeProps();
+  placeMerchant();
   computeFOV(); computeDist();
 }
 

@@ -36,34 +36,32 @@ function drawGearNotice(now, small, mx) {
   gearIcon(it, x + 35, y + 33, 46);
   type(title, x + 70, y + 23, quality(it).color, 16, 'left', serif, true, w - 85);
   type(detail, x + 70, y + 44, milk, 13, 'left', sans, true, w - 142);
-  type('Gear ›', x + w - 15, y + 44, gold, 13, 'right', sans);
+  type('Pack ›', x + w - 15, y + 44, gold, 13, 'right', sans);
   ctx.restore();
 }
 
-function drawGearCard(small) {
-  rect(0, 0, VW, VH, '#040715ac');
-  ctx.save();
-  const scale = Math.min(1, (VW - 20) / 372, (VH - 16) / 312);
-  ctx.translate(Math.round(VW/2), Math.round(VH/2));
-  ctx.scale(scale, scale);
-  panel(-186, -156, 372, 312);
-  type('EQUIPMENT', 0, -128, gold, 21, 'center', serif);
-  for (const side of [-1, 1]) {
-    rect(side * 91, -129, side * 60, 1, '#977247');
-    diamond(side * 91, -129, 5, gold);
-  }
-  for (const [kind, stat, y] of [['weapon', 'ATK', -65], ['armor', 'DEF', 19]]) {
-    const it = equipped(kind), rank = quality(it);
-    rect(-166, y - 39, 332, 78, '#090e20');
-    rect(-166, y - 39, 3, 78, rank.color);
-    gearIcon(it, -122, y, 60);
-    type(rank.name.toUpperCase(), -79, y - 21, rank.color, 12, 'left', mono);
-    type(gearName(it), -79, y, milk, 19, 'left', serif);
-    type('+' + gearPower(it) + ' ' + stat, 153, y, rank.color, 16, 'right');
-    type(gearBase(it) + ' base  +  ' + rank.bonus + ' rarity bonus', -79, y + 22, mutedInk, 13, 'left', sans);
-  }
-  type('Stronger gear equips automatically.', 0, 78, milk, 14, 'center', sans);
-  type('Equal or weaker gear turns into gold.', 0, 97, mutedInk, 13, 'center', sans, false);
-  type(small ? 'Tap to close' : 'Click or press G to close', 0, 129, gold, 14, 'center', sans);
-  ctx.restore();
+SPR.pack = sprite([
+  '.....hnnnnh.....',
+  '....ho....on....',
+  '...nhyyyyyyhn...',
+  '..nhonhnnnnoon..',
+  '..hoyyoooooyoh..',
+  '..hnnnoooomnon..',
+  '.mohhhnnnnnnnom.',
+  '.mommoyyyyomoom.',
+  'noyoooykkyoooyon',
+  'hnhmmoyYYyomohnh',
+  'onooyooooooyoono',
+  'onooyhhhhhnyoomo',
+  'omomyooooooyommo',
+  'mmomyooooooyommm',
+  '..mmmmmmmmmmmm..'
+], {}, 20);
+function packButton(x, y, small) {
+  const w = small ? 42 : 106;
+  const hot = hover(x, y, w, 42);
+  buttons.push({x, y, w, h:42, code:'KeyI'});
+  panel(x, y, w, 42, hot);
+  icon('pack', x+21, y+21, 31);
+  if (!small) type('Pack  I', x+67, y+22, milk, 14, 'center', sans);
 }

@@ -250,3 +250,39 @@ function drawCrack(x, y, k, now) {
   if (near || pulse > .85) spark(16, 15, 2 + Math.round(pulse * 2), '#ffde75');
   ctx.restore();
 }
+
+// Copper, the traveling fox merchant, behind a brass-trimmed counter.
+SPR.merchant = sprite([
+  '.....yYyyyo..........',
+  '..om..mttttgg..mo....',
+  '..oHmgtTTTtttgmHo....',
+  '..oyHmtTTtttgmHyo....',
+  '..ooymggyygggmyoo....',
+  '...moyyyYYyyyoom.....',
+  '...oHyyoyyyoyyHo.....',
+  '..oHyhkkhnhkkhyHo....',
+  '.oohhnskiihksnhhoo...',
+  '..mhiihhkkhhiihm.....',
+  '...mnhiiwwiihnm..o...',
+  '....gtmiihhmtg..yYo..',
+  '...tTttmyymtTtghoyo..',
+  '..gtTtggyoggttgoyYo..',
+  '..gghhggmmgghhgmmom..',
+  '.yYoiioYYYYoiioYyoyo.',
+  '.hnhhhhhhhhhhhhhhhho.',
+  '.mmmmmmmmmmmmmmmmmmm.',
+  '..ynmgggggggggggmny..',
+  '..yomttttYYtttttmoy..',
+  '..nomtttywwyttttmon..',
+  '..nomgtttYYttttgmon..',
+  '..momgggggggggggmom..',
+  '..mmmmmmmmmmmmmmmmm..'
+], {}, 26);
+function drawMerchant(x, y, k, now) {
+  const cx = x + T/2;
+  if (vis[k]) glow(cx, y + T*.36, T*.9, '#ffad41', .33);
+  icon('merchant', cx, y + T*.45, T*1.12);
+  const cy = y - T*.22 + (vis[k] ? Math.sin(now/300)*T*.045 : 0);
+  glow(cx, cy, T*.44, '#ffb744', .4);
+  icon('coin', cx, cy, T*.43);
+}

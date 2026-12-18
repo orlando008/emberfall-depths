@@ -1,9 +1,10 @@
 'use strict';
 // ================= Game flow =================
 function newGame() {
-  gearNotice = null; gearOpen = false;
+  closeMenu(); gearNotice = null;
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
   player = { x: 0, y: 0, rx: 0, ry: 0, hp: 30, maxhp: 30, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
+    pack: [], choices: [], critBonus: 0, drain: 0,
     wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
   state = 'play';
@@ -19,7 +20,9 @@ function gainXP(n) {
   while (player.xp >= player.next) {
     player.xp -= player.next; player.lvl++; player.next = Math.round(player.next * 1.35 + 6);
     player.maxhp += 6; player.hp = Math.min(player.maxhp, player.hp + Math.ceil(player.maxhp * 0.35));
-    player.baseAtk += 1; if (player.lvl % 2 === 0) player.baseDef += 1;
+    if (player.lvl % 2 === 0) player.baseAtk++;
+    player.choices.push({level: player.lvl, extra: pick(['vigor', 'precision', 'drain'])});
+    openMenu('level');
     addMsg(`You reach level ${player.lvl}!`, '#ffd24a'); floatT(player.x, player.y - 0.4, 'LEVEL UP', '#ffd24a'); sfx('level');
   }
 }
@@ -27,6 +30,11 @@ function kill(m) {
   monsters.splice(monsters.indexOf(m), 1); player.kills++;
   burst(m.x, m.y, m.boss ? '#a060ff' : '#c8c0d8', m.boss ? 40 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
+  if (player.drain && player.hp < player.maxhp) {
+    const restored = Math.min(player.drain, player.maxhp - player.hp);
+    player.hp += restored;
+    floatT(player.x, player.y, '+' + restored, '#75f5ab');
+  }
   gainXP(m.xp);
   if (m.boss) { items.push({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
   if (itemAt(m.x, m.y)) return;
@@ -43,7 +51,7 @@ function attack(a, d) {
   }
   const atk = isP ? pAtk() : a.atk, def = d === player ? pDef() : d.def;
   let dmg = Math.max(1, atk - def + R(-1, 2));
-  const crit = Math.random() < 0.08; if (crit) dmg *= 2;
+  const crit = Math.random() < (isP ? (8 + player.critBonus) / 100 : 0.08); if (crit) dmg *= 2;
   d.hp -= dmg; d.flash = 1;
   if (d === player) {
     shake = Math.min(14, 4 + dmg); sfx('hurt');
@@ -122,6 +130,9 @@ function breakObstacle(x, y) {
 function interact(x, y) {
   const k = idx(x, y);
   switch (map[k]) {
+    case MERCHANT:
+      openMenu('trade');
+      return false; // Browsing never advances the dungeon.
     case BARREL:
     case CRACKED_WALL:
       breakObstacle(x, y);
@@ -198,6 +209,9 @@ function monstersAct() {
   }
 }
 function endTurn() {
+  // A killing blow can award multiple choices. Resolve them before the
+  // monsters respond, then finish this one turn exactly once.
+  if (player.choices.length) { player.deferredTurn = true; return; }
   turn++;
   if (++player.regen >= Math.max(3, 12 - player.lvl)) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
   computeFOV(); computeDist();

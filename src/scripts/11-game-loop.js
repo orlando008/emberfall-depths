@@ -11,13 +11,14 @@ function frame(now) {
     drawWorld(now); drawHUD(now);
     if (state === 'dead' || state === 'win') drawEnd(now);
   }
+  syncMenu();
   requestAnimationFrame(frame);
 }
 // ================= Keep run across page reloads =================
 const hot = window.claude && window.claude.hot;
 if (hot) hot.snapshot(() => state === 'play' ? { state, depth, turn, summons, player,
   map: Array.from(map), seen: Array.from(seen), torches: [...torches], traps: [...traps], trapFound: [...trapFound],
-  monsters, items, rooms } : {});
+  monsters, items, rooms, stock } : {});
 function boot(d) {
   try {
     if (d && d.state === 'play' && d.map) {
@@ -25,9 +26,15 @@ function boot(d) {
       map = Uint8Array.from(d.map); seen = Uint8Array.from(d.seen); vis = new Uint8Array(W * H);
       torches = new Set(d.torches); traps = new Set(d.traps); trapFound = new Set(d.trapFound);
       monsters = d.monsters; items = d.items; travel = []; log = []; state = 'play';
+      player.pack ??= []; player.choices ??= [];
+      player.critBonus ??= 0; player.drain ??= 0;
+      stock = d.stock ?? [];
+      closeMenu();
+      if (player.choices.length) openMenu('level');
       openings.clear(); computeFOV(); computeDist(); addMsg('Run restored.', '#888');
     }
   } catch (e) { state = 'title'; }
+  syncMenu();
   requestAnimationFrame(frame);
 }
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
