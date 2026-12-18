@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [ROADMAP.md](ROADMAP.md) for the planned development phases.
 
 ## Project layout
 
