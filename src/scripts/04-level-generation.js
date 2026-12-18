@@ -1,0 +1,65 @@
+'use strict';
+// ================= Level generation =================
+function corridor(a, b) {
+  const cH = (x1, x2, y) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (map[idx(x, y)] === WALL) map[idx(x, y)] = FLOOR; };
+  const cV = (y1, y2, x) => { for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) if (map[idx(x, y)] === WALL) map[idx(x, y)] = FLOOR; };
+  if (Math.random() < 0.5) { cH(a.cx, b.cx, a.cy); cV(a.cy, b.cy, b.cx); }
+  else { cV(a.cy, b.cy, a.cx); cH(a.cx, b.cx, b.cy); }
+}
+function freeIn(r) {
+  for (let t = 0; t < 60; t++) {
+    const x = R(r.x, r.x + r.w - 1), y = R(r.y, r.y + r.h - 1);
+    if (map[idx(x, y)] === FLOOR && !monsterAt(x, y) && !itemAt(x, y) && !(x === player.x && y === player.y)) return { x, y };
+  }
+  return null;
+}
+function spawn(type, x, y) {
+  const b = MON[type], over = Math.max(0, depth - b.minD);
+  const m = { type, x, y, rx: x, ry: y, name: b.name, maxhp: Math.round(b.hp * (1 + 0.12 * over)),
+    atk: Math.round(b.atk * (1 + 0.06 * over)), def: b.def + Math.floor(over / 3), xp: b.xp,
+    slow: !!b.slow, erratic: !!b.erratic, boss: !!b.boss, aware: 0, flash: 0, bt: 0, bx: 0, by: 0, ph: Math.random() * 6 };
+  m.hp = m.maxhp; monsters.push(m); return m;
+}
+function genLevel() {
+  map = new Uint8Array(W * H).fill(WALL); seen = new Uint8Array(W * H); vis = new Uint8Array(W * H);
+  monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
+  rooms = [];
+  const target = 9 + Math.min(5, Math.floor(depth / 2));
+  for (let t = 0; t < 500 && rooms.length < target; t++) {
+    const w = R(4, 9), h = R(3, 7), x = R(1, W - w - 2), y = R(2, H - h - 2);
+    if (rooms.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y)) continue;
+    rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
+  }
+  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) map[idx(x, y)] = FLOOR;
+  rooms.sort((a, b) => a.cx - b.cx);
+  for (let i = 1; i < rooms.length; i++) corridor(rooms[i - 1], rooms[i]);
+  for (let i = 0; i < 3; i++) { const a = pick(rooms), b = pick(rooms); if (a !== b) corridor(a, b); }
+  // torches on wall faces
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    if (map[idx(x, y)] === WALL && !solid(x, y + 1) && Math.random() < 0.07 && !torches.has(idx(x - 1, y)) && !torches.has(idx(x - 2, y))) torches.add(idx(x, y));
+  }
+  const start = rooms[0], end = rooms[rooms.length - 1];
+  player.x = start.cx; player.y = start.cy; player.rx = player.x; player.ry = player.y;
+  if (depth < MAXD) map[idx(end.cx, end.cy)] = STAIRS;
+  else { spawn('lich', end.cx, end.cy); }
+  const others = rooms.slice(1);
+  const nm = 4 + Math.floor(depth * 1.6);
+  const pool = Object.keys(MON).filter(k => !MON[k].boss && MON[k].minD <= depth && MON[k].maxD >= depth);
+  for (let i = 0; i < nm; i++) { const p = freeIn(pick(others)); if (p) spawn(pick(pool), p.x, p.y); }
+  const ni = 6 + R(0, 3);
+  for (let i = 0; i < ni; i++) {
+    const p = freeIn(pick(rooms)); if (!p) continue;
+    const r = Math.random(); let it;
+    if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
+    else if (r < 0.54) it = { kind: 'potion' };
+    else if (r < 0.66) it = { kind: 'scrollMap' };
+    else if (r < 0.77) it = { kind: 'scrollTele' };
+    else if (r < 0.89) it = { kind: 'weapon', tier: clamp(Math.floor(depth / 2) + R(0, 1), 1, WEAPONS.length - 1) };
+    else it = { kind: 'armor', tier: clamp(Math.floor(depth / 2.2) + R(0, 1), 1, ARMORS.length - 1) };
+    it.x = p.x; it.y = p.y; it.seen = false; items.push(it);
+  }
+  const nt = Math.floor(depth * 0.9);
+  for (let i = 0; i < nt; i++) { const p = freeIn(pick(others)); if (p && map[idx(p.x, p.y)] === FLOOR) traps.add(idx(p.x, p.y)); }
+  computeFOV(); computeDist();
+}
+

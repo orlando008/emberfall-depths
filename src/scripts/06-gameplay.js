@@ -1,0 +1,183 @@
+'use strict';
+// ================= Game flow =================
+function newGame() {
+  help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
+  player = { x: 0, y: 0, rx: 0, ry: 0, hp: 30, maxhp: 30, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
+    wpn: 1, arm: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
+  genLevel();
+  state = 'play';
+  addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
+}
+function descend() {
+  if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
+  depth++; sfx('stairs'); genLevel();
+  addMsg(depth === MAXD ? 'Depth 10. A cold presence waits in the dark...' : `You descend to depth ${depth}.`, depth === MAXD ? '#c9b8ff' : '#ffd24a');
+}
+function gainXP(n) {
+  player.xp += n;
+  while (player.xp >= player.next) {
+    player.xp -= player.next; player.lvl++; player.next = Math.round(player.next * 1.35 + 6);
+    player.maxhp += 6; player.hp = Math.min(player.maxhp, player.hp + Math.ceil(player.maxhp * 0.35));
+    player.baseAtk += 1; if (player.lvl % 2 === 0) player.baseDef += 1;
+    addMsg(`You reach level ${player.lvl}!`, '#ffd24a'); floatT(player.x, player.y - 0.4, 'LEVEL UP', '#ffd24a'); sfx('level');
+  }
+}
+function kill(m) {
+  monsters.splice(monsters.indexOf(m), 1); player.kills++;
+  burst(m.x, m.y, m.boss ? '#a060ff' : '#c8c0d8', m.boss ? 40 : 12); sfx('kill');
+  addMsg(`The ${m.name} is slain.`, '#f9a');
+  gainXP(m.xp);
+  if (m.boss) { items.push({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
+  if (itemAt(m.x, m.y)) return;
+  const r = Math.random();
+  if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
+  else if (r < 0.41) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
+}
+function attack(a, d) {
+  const isP = a === player;
+  a.bx = Math.sign(d.x - a.x); a.by = Math.sign(d.y - a.y); a.bt = 1;
+  if (Math.random() > (isP ? 0.9 : 0.8)) {
+    floatT(d.x, d.y, 'miss', '#aaa'); sfx('miss');
+    addMsg(isP ? `You miss the ${d.name}.` : `The ${a.name} misses you.`, '#888'); return;
+  }
+  const atk = isP ? pAtk() : a.atk, def = d === player ? pDef() : d.def;
+  let dmg = Math.max(1, atk - def + R(-1, 2));
+  const crit = Math.random() < 0.08; if (crit) dmg *= 2;
+  d.hp -= dmg; d.flash = 1;
+  if (d === player) {
+    shake = Math.min(14, 4 + dmg); sfx('hurt');
+    floatT(d.x, d.y, String(dmg), '#ff5050');
+    addMsg(`The ${a.name} ${crit ? 'savagely ' : ''}hits you for ${dmg}.`, '#f77');
+  } else {
+    sfx(crit ? 'crit' : 'hit');
+    floatT(d.x, d.y, (crit ? '!' : '') + dmg, crit ? '#ffd24a' : '#ffffff');
+    addMsg(`You ${crit ? 'CRIT' : 'hit'} the ${d.name} for ${dmg}.`, crit ? '#ffd24a' : '#ddd');
+    if (d.hp <= 0) kill(d);
+  }
+}
+function pickup() {
+  const it = itemAt(player.x, player.y); if (!it) return;
+  items.splice(items.indexOf(it), 1); sfx('pick');
+  switch (it.kind) {
+    case 'gold': player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
+    case 'potion': player.potions++; addMsg('You find a healing potion. [1] to drink.', '#ff8a9a'); break;
+    case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. [2] to read.', '#7ac0ff'); break;
+    case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. [3] to read.', '#d890ff'); break;
+    case 'weapon': {
+      const w = WEAPONS[it.tier];
+      if (it.tier > player.wpn) { player.wpn = it.tier; addMsg(`You wield the ${w.n} (+${w.a} ATK).`, '#9fe'); floatT(player.x, player.y, w.n, '#9fe'); }
+      else { const g = 5 * it.tier * depth; player.gold += g; addMsg(`A ${w.n}. You salvage it for ${g} gold.`, '#aaa'); }
+      break;
+    }
+    case 'armor': {
+      const a = ARMORS[it.tier];
+      if (it.tier > player.arm) { player.arm = it.tier; addMsg(`You don the ${a.n} (+${a.d} DEF).`, '#9fe'); floatT(player.x, player.y, a.n, '#9fe'); }
+      else { const g = 5 * it.tier * depth; player.gold += g; addMsg(`${a.n}. You salvage it for ${g} gold.`, '#aaa'); }
+      break;
+    }
+    case 'amulet': win(); break;
+  }
+}
+function onEnter() {
+  pickup();
+  if (state !== 'play') return;
+  const k = idx(player.x, player.y);
+  if (traps.has(k)) {
+    traps.delete(k); trapFound.add(k);
+    const dmg = R(2, 4) + depth; player.hp -= dmg; player.flash = 1; shake = 8; sfx('hurt');
+    floatT(player.x, player.y, String(dmg), '#ff5050');
+    addMsg(`Spikes shoot from the floor! You take ${dmg} damage.`, '#f77');
+  }
+  if (map[k] === STAIRS) addMsg('Stairs lead down. Press [Enter] to descend.', '#ffd24a');
+}
+function playerMove(dx, dy) {
+  const nx = player.x + dx, ny = player.y + dy;
+  const m = monsterAt(nx, ny);
+  if (m) {
+    if (dx && dy && (solid(player.x + dx, player.y) || solid(player.x, player.y + dy))) return false;
+    attack(player, m); return true;
+  }
+  if (!canStep(player.x, player.y, dx, dy)) return false;
+  player.x = nx; player.y = ny; sfx('step');
+  onEnter();
+  return true;
+}
+function randomStep(m) {
+  const opts = DIRS.filter(([dx, dy]) => canStep(m.x, m.y, dx, dy) && !monsterAt(m.x + dx, m.y + dy) && !(m.x + dx === player.x && m.y + dy === player.y));
+  if (opts.length) { const [dx, dy] = pick(opts); m.x += dx; m.y += dy; }
+}
+function monstersAct() {
+  for (const m of monsters.slice()) {
+    if (player.hp <= 0 || state !== 'play') return;
+    if (m.hp <= 0) continue;
+    if (vis[idx(m.x, m.y)]) m.aware = 20; else if (m.aware > 0) m.aware--;
+    if (m.slow && turn % 2) continue;
+    const dx = Math.sign(player.x - m.x), dy = Math.sign(player.y - m.y);
+    const adj = Math.max(Math.abs(player.x - m.x), Math.abs(player.y - m.y)) === 1 && canStep(m.x, m.y, dx, dy);
+    if (m.aware > 0) {
+      if (m.boss && turn % 7 === 0 && summons < 4) {
+        const spots = DIRS.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !solid(x, y) && !monsterAt(x, y) && !(x === player.x && y === player.y));
+        if (spots.length) { const [sx, sy] = pick(spots); const s = spawn('skeleton', sx, sy); s.aware = 20; summons++; burst(sx, sy, '#40ff90', 10); sfx('magic'); addMsg('The Lich raises a skeleton!', '#c9b8ff'); }
+      }
+      if (adj) { attack(m, player); continue; }
+      if (m.erratic && Math.random() < 0.4) { randomStep(m); continue; }
+      let bd = dist[idx(m.x, m.y)]; if (bd < 0) bd = 999;
+      let best = null;
+      for (const [ddx, ddy] of DIRS) {
+        const nx = m.x + ddx, ny = m.y + ddy;
+        if (!canStep(m.x, m.y, ddx, ddy) || monsterAt(nx, ny) || (nx === player.x && ny === player.y)) continue;
+        const nd = dist[idx(nx, ny)];
+        if (nd >= 0 && nd < bd) { bd = nd; best = [nx, ny]; }
+      }
+      if (best) { m.x = best[0]; m.y = best[1]; }
+    } else if (Math.random() < 0.3) randomStep(m);
+  }
+}
+function endTurn() {
+  turn++;
+  if (++player.regen >= Math.max(3, 12 - player.lvl)) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
+  computeFOV(); computeDist();
+  monstersAct();
+  if (player.hp <= 0 && state === 'play') die();
+}
+function die() {
+  state = 'dead'; player.hp = 0; travel = []; sfx('die'); burst(player.x, player.y, '#ff5050', 24);
+  addMsg('You have fallen...', '#f55');
+  if (depth > best) { best = depth; try { localStorage.setItem('emberfall_best', String(best)); } catch (e) {} }
+}
+function win() {
+  state = 'win'; travel = []; sfx('level');
+  best = MAXD + 1; try { localStorage.setItem('emberfall_best', String(best)); } catch (e) {}
+}
+function useItem(n) {
+  if (n === 1) {
+    if (!player.potions) { addMsg('You have no potions.', '#888'); return false; }
+    if (player.hp >= player.maxhp) { addMsg('You are already at full health.', '#888'); return false; }
+    player.potions--; const h = Math.max(15, Math.round(player.maxhp * 0.45));
+    player.hp = Math.min(player.maxhp, player.hp + h); sfx('magic'); burst(player.x, player.y, '#ff8a9a', 10);
+    floatT(player.x, player.y, '+' + h, '#7f7'); addMsg(`You drink a potion and recover ${h} HP.`, '#7f7'); return true;
+  }
+  if (n === 2) {
+    if (!player.scrollMap) { addMsg('You have no Scrolls of Mapping.', '#888'); return false; }
+    player.scrollMap--; sfx('magic');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (map[idx(x, y)] !== WALL) { seen[idx(x, y)] = 1; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy)) seen[idx(x + dx, y + dy)] = 1; }
+    }
+    for (const it of items) it.seen = true;
+    addMsg('The scroll reveals the layout of this floor.', '#7ac0ff'); return true;
+  }
+  if (n === 3) {
+    if (!player.scrollTele) { addMsg('You have no Scrolls of Teleport.', '#888'); return false; }
+    player.scrollTele--; sfx('magic'); burst(player.x, player.y, '#d890ff', 16);
+    for (let t = 0; t < 400; t++) {
+      const x = R(1, W - 2), y = R(1, H - 2);
+      if (map[idx(x, y)] === FLOOR && !monsterAt(x, y) && Math.hypot(x - player.x, y - player.y) > 12) {
+        player.x = x; player.y = y; player.rx = x; player.ry = y; break;
+      }
+    }
+    burst(player.x, player.y, '#d890ff', 16); addMsg('The world twists around you!', '#d890ff');
+    onEnter(); return true;
+  }
+  return false;
+}
+

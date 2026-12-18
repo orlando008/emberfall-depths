@@ -1,0 +1,227 @@
+'use strict';
+function panel(x,y,w,h,hot=false){
+ x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
+ const layer=(m,c,d)=>{
+  rect(x+m+d,y+m,w-2*(d+m),h-2*m,c);
+  rect(x+m,y+m+d,w-2*m,h-2*(d+m),c)
+ };
+ layer(-2,'#020411cc',6);layer(0,hot?'#ffe39a':'#ac7e4a',5);layer(1,'#362132',5);
+ layer(3,'#62503f',3);layer(4,hot?grad(y,h,'#4a3534','#231823'):grad(y,h,'#192438fa','#0b101ffc'),3);
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+  ctx.save();ctx.translate(x+w*i,y+h*j);ctx.scale(1-i*2,1-j*2);
+  rect(5,0,10,2,'#d99d56');rect(0,5,2,10,'#c1884d');
+  rect(2,2,5,5,'#8e562d');rect(3,3,3,3,'#ffe4a1');
+  rect(7,2,3,1,'#84502c');rect(2,7,1,3,'#84502c');ctx.restore()
+ }
+}
+function bar(x,y,w,frac,hp){
+ const a=hp?'#ff6267':'#51e6cd',b=hp?'#ad203d':'#138790';
+ rect(x-1,y-1,w+2,12,'#495066');rect(x,y,w,10,'#060a16');
+ const v=Math.round((w-2)*clamp(frac,0,1));rect(x+1,y+1,v,8,grad(y,9,a,b));rect(x+1,y+1,v,1,hp?'#ffb192':'#bafff3');
+ for(let i=1;i<5;i++)rect(x+Math.round(i*w/5),y,1,10,'#06091766');
+}
+function heroPanel(x,y,w,compact){
+ const p=player,tiny=w<240;
+ panel(x,y,w,compact?83:136);
+ if(!tiny){
+  rect(x+13,y+12,56,56,'#876441');rect(x+14,y+13,54,54,'#10101f');
+  glow(x+41,y+41,27,'#ae4123',.67);
+  ctx.drawImage(SPR.player.img,1,1,19,17,x+15,y+14,52,47);
+  rect(x+14,y+56,54,14,'#311829');type('LV '+p.lvl,x+41,y+63,gold,12,'center');
+ }
+ const u=x+(tiny?13:82),v=x+w-15;
+ [['heart','HP',p.hp,p.maxhp],['star','XP',p.xp,p.next]].forEach(([ico,title,value,max],j)=>{
+   const top=y+19+j*31;
+   icon(ico,u+7,top,18);type(title,u+21,top,j?cyan:'#ffa5a7',12);
+   type(value+' / '+max,v,top,milk,13,'right');bar(u,top+10,v-u,value/max,!j)
+ });
+ if(compact)return;
+ rect(x+14,y+79,w-28,1,'#445067');
+ icon('weapon',x+25,y+95,24);type('ATK '+pAtk(),x+43,y+96,milk,13);
+ icon('armor',x+25,y+117,24);type('DEF '+pDef(),x+43,y+118,milk,13);
+ type(WEAPONS[p.wpn].n,x+103,y+96,mutedInk,13,'left',sans,true,79);
+ type(ARMORS[p.arm].n,x+103,y+118,mutedInk,13,'left',sans,true,79);
+ icon('coin',v-55,y+95,18);icon('skull',v-55,y+117,18);
+ type(p.gold,v,y+96,gold,14,'right');type(p.kills,v,y+118,milk,14,'right')
+}
+function mini(x,y,ms,compact,now){
+ const w=W*ms,h=H*ms;
+ panel(x-10,y-36,w+20,h+46);
+ type('DEPTH '+String(depth).padStart(2,'0'),x+3,y-17,gold,compact?12:15);
+ type(compact?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
+ rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
+ for(let j=0;j<W*H;j++){
+   if(!seen[j])continue;
+   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,map[j]===WALL?'#2d344c':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
+ }
+ for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:'#ffc353');
+ for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
+ const px=x+(player.x+.5)*ms,py=y+(player.y+.5)*ms;
+ glow(px,py,12+2*Math.sin(now/210),'#33ffd6',.83);diamond(px,py,7,'#07474d');diamond(px,py,5,'#fff');
+}
+let help=false;
+function action(code){
+ if(code==='help'){help=!help;return}
+ if(code==='KeyM'&&state==='title'){muted=!muted;return}
+ window.dispatchEvent(new KeyboardEvent('keydown',{code}))
+}
+function slot(x,y,s,j,small,onStairs){
+ const key=['Digit1','Digit2','Digit3',onStairs?'Enter':'Space'][j];
+ const name=['potion','scrollMap','scrollTele'][j],count=[player.potions,player.scrollMap,player.scrollTele][j];
+ const hot=hover(x,y,s,s);
+ buttons.push({x,y,w:s,h:s,code:key});
+ panel(x,y,s,s,hot||j===3&&onStairs);
+ if(j<3){
+  if(count)glow(x+s/2,y+s/2,s*.46,['#ff515b','#3f96f8','#c657ff'][j],.35);
+  ctx.globalAlpha=count?1:.5;icon(name,x+s*.49,y+s*.47,s*.83);ctx.globalAlpha=1;
+  type(j+1,x+8,y+11,gold,12);
+  type(count,x+s-8,y+s-12,count?'#ffffff':mutedInk,15,'right')
+ }else{
+  type(onStairs?'↓':'Ⅱ',x+s/2,y+s*.4,gold,small?18:24,'center',serif);
+  type(onStairs?'Down':'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
+ }
+}
+function sound(x,y,s){
+ const hot=hover(x,y,s,s);
+ buttons.push({x,y,w:s,h:s,code:'KeyM'});panel(x,y,s,s,hot);
+ ctx.save();ctx.translate(x+s/2,y+s/2);ctx.scale(s/42,s/42);
+ const c=muted?mutedInk:gold;rect(-10,-4,5,8,c);
+ for(let j=0;j<6;j++)rect(-6+j,-4-j,1,8+j*2,c);
+ ctx.strokeStyle=c;ctx.lineWidth=2;
+ if(muted){ctx.beginPath();ctx.moveTo(3,-4);ctx.lineTo(10,4);ctx.moveTo(3,4);ctx.lineTo(10,-4);ctx.stroke()}
+ else for(let r of [6,10]){ctx.beginPath();ctx.arc(-1,0,r,-.9,.9);ctx.stroke()}
+ ctx.restore()
+}
+function messages(x,y,w,rows,small){
+ const lines=log.slice(-rows),lh=small?17:21,size=small?12:14;
+ if(!lines.length)return;
+ const txt=[];
+ ctx.font='bold '+size+'px '+sans;
+ for(const l of lines){
+  let line='';
+  const content=small?l.text.replace('You enter the Emberfall Depths. Find the Amulet on depth 10.','Find the Emerald Amulet on depth 10.'):l.text;
+  for(const word of content.split(' ')){
+   if(line&&ctx.measureText(line+' '+word).width>w-40){txt.push([line,l]);line=''}
+   line+=(line?' ':'')+word
+  }
+  txt.push([line,l]);
+ }
+ const show=txt.slice(-rows),h=show.length*lh+20;
+ panel(x,y-h,w,h);
+ show.forEach(([v,l],j)=>{
+  const u=y-h+20+lh*j;
+  ctx.globalAlpha=l===lines.at(-1)?1:.68;
+  if(l===lines.at(-1)&&(!j||show[j-1][1]!==l))diamond(x+15,u,5,gold);
+  type(v,x+27,u,l.color==='#888'?mutedInk:l.color,size,'left',sans,l===lines.at(-1),w-38);
+ });
+ ctx.globalAlpha=1
+}
+function drawHUD(now){
+ buttons=[];
+ const small=VW<830||VH<560,pad=small?8:18,ms=small?2:VW>1400?4:3;
+ const mw=ms*W+20,mx=VW-pad-mw;
+ heroPanel(pad,pad,small?Math.min(276,mx-pad-8):276,small);
+ mini(mx+10,pad+36,ms,small,now);
+ const onStairs=map[idx(player.x,player.y)]===STAIRS;
+ const s=small?Math.min(54,Math.floor((VW-74)/4)-6):66,gap=small?6:10;
+ const n=small||onStairs?4:3,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap-(small?50:0))/2);
+ for(let i=0;i<n;i++)slot(sx+i*(s+gap),sy,s,i,small,onStairs);
+ if(small){
+  sound(sx+n*(s+gap),sy+(s-42)/2,42);
+  messages(pad,sy-8,Math.min(480,VW-pad*2),VH<460?1:2,true);
+  if(VH>=510){
+   const w=Math.min(276,mx-pad-8);
+   rect(pad+3,pad+85,w-6,26,'#050918bf');let a=pad+3;
+   for(const [ico,val] of [['weapon',pAtk()],['armor',pDef()],['coin',player.gold],['skull',player.kills]]){
+    icon(ico,a+9,pad+99,20);type(val,a+21,pad+100,milk,12);a+=w/4
+   }
+  }
+ }else{
+  messages(pad,VH-pad,Math.min(452,sx-pad*2),5,false);
+  const x=VW-pad-165,y=VH-pad-42;
+  buttons.push({x,y,w:114,h:42,code:'help'});
+  panel(x,y,114,42,help||hover(x,y,114,42));
+  type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
+  sound(x+123,y,42);
+  if(help){
+   const lines=[['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack','Move into enemy'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
+   const left=VW-pad-298,top=y-226;
+   panel(left,top,298,215);buttons.push({x:left,y:top,w:298,h:215,code:'help'});
+   lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
+  }
+ }
+ cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
+}
+function mainButton(x,y,w,h,name,now){
+ const hot=hover(x-w/2,y-h/2,w,h);
+ ctx.save();ctx.translate(Math.round(x-w/2),Math.round(y-h/2));
+ glow(w/2,h/2,w*.54,'#ee5215',hot?.5:.23+.06*Math.sin(now/340));
+ panel(0,0,w,h,true);
+ rect(5,5,w-10,h-10,grad(4,h-8,hot?'#d35522':'#9f361f','#752017','#40111a'));
+ rect(6,6,w-12,2,'#ec8746');rect(6,h-8,w-12,1,'#932e1e');
+ for(let u of [21,w-21]){diamond(u,h/2,9,'#f4a853');diamond(u,h/2,5,'#ffe9a6')}
+ type(name,w/2,h/2+2,'#fff1c6',Math.round(h*.4),'center',serif,true,w-68);ctx.restore()
+}
+function drawTitle(now){
+ buttons=[];cv.style.cursor='pointer';
+ const x=VW/2,portrait=VW/VH<.85;
+ rect(0,0,VW,VH,'#050711');
+ const ratio=1672/941,h=Math.min(VH,VW*(portrait?1.55:1.41)/ratio,portrait?VH*.70:VH),w=h*ratio;
+ const top=portrait?(VH-h)*.31:Math.max(0,(VH-h)*.29);
+ if(cavern.naturalWidth){
+   const hh=Math.min(VH,VW*.9);
+   if(hh>=VH)ctx.drawImage(cavern,0,0,VW,VH);
+   else {
+    ctx.drawImage(cavern,0,0,VW,hh);
+    rect(0,hh*.67,VW,hh*.33,grad(hh*.67,hh*.33,'#05071100','#050711'));
+    ctx.save();ctx.translate(0,VH);ctx.scale(1,-1);ctx.drawImage(cavern,0,0,VW,hh);
+    rect(0,hh*.67,VW,hh*.33,grad(hh*.67,hh*.33,'#05071100','#050711'));ctx.restore()
+   }
+ }
+ if(cover.naturalWidth){
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(cover,x-w/2,top,w,h);ctx.imageSmoothingEnabled=false;
+  if(w<VW){
+   for(let a of [-1,1]){
+    const px=x+a*w/2,g=ctx.createLinearGradient(px,0,px-a*w*.09,0);
+    g.addColorStop(0,'#040610');g.addColorStop(1,'#04061000');rect(px,0,-a*w*.09,h,g)
+   }
+   rect(0,0,x-w/2,h,'#040610');rect(x+w/2,0,x-w/2,h,'#040610');
+  }
+  if(top>0){
+    rect(0,0,VW,top,grad(0,top,'#05071100','#050711'));
+    rect(0,top,VW,h*.06,grad(top,h*.06,'#050711','#05071100'))
+  }
+ }else type('EMBERFALL DEPTHS',x,VH*.28,gold,44,'center',serif,true,VW*.92);
+ const fade=top+h*.70;
+ rect(0,fade,VW,VH-fade,grad(fade,h*.30,'#03040c00','#05050ec9','#050711'));
+ cinders(now,Math.round(VW/12));
+ const bh=Math.min(60,VH*.077,VW*.145),bw=Math.min(312,bh*5.45);
+ const y=portrait?Math.min(VH*.75,top+h*.97+bh*.5):Math.min(VH*.803,top+h*.89);
+ mainButton(x,y,bw,bh,'BEGIN DESCENT',now);
+ const miniSize=clamp(VH*.019,11,16);
+ if(portrait){
+   type('Descend ten floors. Slay the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
+   type('Claim the Emerald Amulet.',x,y+bh*.95+23,cyan,16,'center',serif,true,VW*.94);
+   type('Tap to move  ·  Step into enemies to attack',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
+ }else{
+   type('Descend ten floors. Slay the Lich. Claim the Emerald Amulet.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
+   type('Enter or click to begin    ·    WASD or arrows to move    ·    Step into enemies to attack',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
+ }
+ if(best)type(best>MAXD?'◆  Amulet claimed  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
+}
+function drawEnd(now){
+ buttons=[];cv.style.cursor='pointer';
+ const won=state==='win',x=VW/2,y=VH/2,accent=won?cyan:'#ff9174';
+ rect(0,0,VW,VH,'#030510b8');ctx.save();ctx.translate(x,y);
+ const sc=Math.min(1,(VW-26)/484,(VH-30)/360);ctx.scale(sc,sc);
+ buttons.push({code:'replay',x:x-132*sc,y:y+74*sc,w:264*sc,h:52*sc});
+ cv.style.cursor=pointer&&inside(buttons[0],pointer.x,pointer.y)?'pointer':'default';
+ panel(-242,-180,484,360);glow(0,-111,85,won?'#11e598':'#dd2a14',.4);icon(won?'amulet':'skull',0,-111,91);
+ type(won?'VICTORY':'YOU HAVE FALLEN',0,-41,accent,34,'center',serif);
+ type(won?'The Emerald Amulet is yours. The Depths fall silent.':'Slain on depth '+depth+'.',0,0,milk,17,'center',serif);
+ type('Level '+player.lvl+'   ·   '+player.kills+' kills   ·   '+player.gold+' gold   ·   '+turn+' turns',0,40,mutedInk,15,'center',sans);
+ mainButton(0,100,264,52,'PLAY AGAIN',now);type('R  /  Enter  /  Click',0,149,gold,13,'center');
+ ctx.restore()
+}
+
