@@ -20,10 +20,98 @@ function spawn(type, x, y) {
     slow: !!b.slow, erratic: !!b.erratic, boss: !!b.boss, aware: 0, flash: 0, bt: 0, bx: 0, by: 0, ph: Math.random() * 6 };
   m.hp = m.maxhp; monsters.push(m); return m;
 }
+// Fit gates to single-tile passages just outside rooms. Keep junctions clear.
+function placeDoors() {
+  for (const r of rooms) {
+    const candidates = [];
+    function check(x, y, dx, dy) {
+      if (isWall(x, y) || isWall(x + dx, y + dy)) return;
+      if (!isWall(x + dy, y + dx) || !isWall(x - dy, y - dx)) return;
+      for (let d = 0; d <= 2; d++) {
+        if (map[idx(x + d * dx, y + d * dy)] === DOOR) return;
+      }
+      candidates.push(idx(x, y));
+    }
+    for (let x = r.x; x < r.x + r.w; x++) {
+      check(x, r.y - 1, 0, -1);
+      check(x, r.y + r.h, 0, 1);
+    }
+    for (let y = r.y; y < r.y + r.h; y++) {
+      check(r.x - 1, y, -1, 0);
+      check(r.x + r.w, y, 1, 0);
+    }
+    if (candidates.length) map[pick(candidates)] = DOOR;
+  }
+}
+
+// Reserve wall space for objects without obstructing a room entrance.
+function edgeSpot(r) {
+  const spots = [];
+  for (let y = r.y; y < r.y + r.h; y++) {
+    for (let x = r.x; x < r.x + r.w; x++) {
+      if (map[idx(x, y)] !== FLOOR || monsterAt(x, y) || itemAt(x, y) || traps.has(idx(x, y))) continue;
+      if (x === player.x && y === player.y) continue;
+      const dx = x === r.x ? -1 : x === r.x + r.w - 1 ? 1 : 0;
+      const dy = y === r.y ? -1 : y === r.y + r.h - 1 ? 1 : 0;
+      if (!dx && !dy) continue;
+      if (dx && !isWall(x + dx, y)) continue;
+      if (dy && !isWall(x, y + dy)) continue;
+      spots.push({x, y});
+    }
+  }
+  return spots.length ? pick(spots) : null;
+}
+// Reserve solid rock for a 3x3 vault with a one-tile wall around it.
+// Only the cracked stone exists yet, so mapping and teleport cannot bypass it.
+function placeVault() {
+  const choices = [];
+  function check(x, y, dx, dy) {
+    if (map[idx(x - dx, y - dy)] !== FLOOR) return;
+    for (let d = 0; d <= 4; d++) for (let side = -2; side <= 2; side++) {
+      const tx = x + dx * d + dy * side, ty = y + dy * d + dx * side;
+      if (!inb(tx, ty) || map[idx(tx, ty)] !== WALL) return;
+    }
+    choices.push(idx(x, y));
+  }
+  for (const r of rooms) {
+    for (let x = r.x + 1; x < r.x + r.w - 1; x++) {
+      check(x, r.y - 1, 0, -1);
+      check(x, r.y + r.h, 0, 1);
+    }
+    for (let y = r.y + 1; y < r.y + r.h - 1; y++) {
+      check(r.x - 1, y, -1, 0);
+      check(r.x + r.w, y, 1, 0);
+    }
+    if (depth === 1 && choices.length) break;
+  }
+  if (!choices.length) return;
+  // Favor a clue in view on the first floor, even on narrow screens.
+  const nearby = depth === 1 ? choices.filter(k => Math.abs(k % W - player.x) <= 4) : [];
+  const k = pick(nearby.length ? nearby : choices);
+  map[k] = CRACKED_WALL;
+  torches.delete(k);
+}
+
+function placeProps() {
+  const candidates = rooms.slice(1, -1);
+  while (candidates.length) {
+    const [room] = candidates.splice(R(0, candidates.length - 1), 1);
+    const spot = edgeSpot(room);
+    if (!spot) continue;
+    map[idx(spot.x, spot.y)] = FOUNTAIN;
+    break;
+  }
+  for (let i = 0; i < rooms.length; i += 2) {
+    const spot = edgeSpot(rooms[i]);
+    if (spot) map[idx(spot.x, spot.y)] = BARREL;
+  }
+  placeVault();
+}
+
 function genLevel() {
   map = new Uint8Array(W * H).fill(WALL); seen = new Uint8Array(W * H); vis = new Uint8Array(W * H);
   monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
-  rooms = [];
+  rooms = []; openings.clear();
   const target = 9 + Math.min(5, Math.floor(depth / 2));
   for (let t = 0; t < 500 && rooms.length < target; t++) {
     const w = R(4, 9), h = R(3, 7), x = R(1, W - w - 2), y = R(2, H - h - 2);
@@ -36,19 +124,23 @@ function genLevel() {
   for (let i = 0; i < 3; i++) { const a = pick(rooms), b = pick(rooms); if (a !== b) corridor(a, b); }
   // torches on wall faces
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    if (map[idx(x, y)] === WALL && !solid(x, y + 1) && Math.random() < 0.07 && !torches.has(idx(x - 1, y)) && !torches.has(idx(x - 2, y))) torches.add(idx(x, y));
+    if (map[idx(x, y)] === WALL && !isWall(x, y + 1) && Math.random() < 0.07 && !torches.has(idx(x - 1, y)) && !torches.has(idx(x - 2, y))) torches.add(idx(x, y));
   }
   const start = rooms[0], end = rooms[rooms.length - 1];
   player.x = start.cx; player.y = start.cy; player.rx = player.x; player.ry = player.y;
   if (depth < MAXD) map[idx(end.cx, end.cy)] = STAIRS;
   else { spawn('lich', end.cx, end.cy); }
+  placeDoors();
   const others = rooms.slice(1);
   const nm = 4 + Math.floor(depth * 1.6);
   const pool = Object.keys(MON).filter(k => !MON[k].boss && MON[k].minD <= depth && MON[k].maxD >= depth);
   for (let i = 0; i < nm; i++) { const p = freeIn(pick(others)); if (p) spawn(pick(pool), p.x, p.y); }
   const ni = 6 + R(0, 3);
+  const chestRooms = [depth === 1 ? start : rooms[1], rooms[rooms.length >> 1], end];
   for (let i = 0; i < ni; i++) {
-    const p = freeIn(pick(rooms)); if (!p) continue;
+    const chest = i < chestRooms.length && edgeSpot(chestRooms[i]);
+    const p = chest || freeIn(pick(rooms)); if (!p) continue;
+    if (chest) map[idx(p.x, p.y)] = CHEST;
     const r = Math.random(); let it;
     if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
     else if (r < 0.54) it = { kind: 'potion' };
@@ -60,6 +152,7 @@ function genLevel() {
   }
   const nt = Math.floor(depth * 0.9);
   for (let i = 0; i < nt; i++) { const p = freeIn(pick(others)); if (p && map[idx(p.x, p.y)] === FLOOR) traps.add(idx(p.x, p.y)); }
+  placeProps();
   computeFOV(); computeDist();
 }
 

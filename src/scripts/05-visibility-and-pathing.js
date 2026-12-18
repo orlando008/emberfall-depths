@@ -10,7 +10,7 @@ function computeFOV() {
       const tx = Math.floor(x), ty = Math.floor(y);
       if (!inb(tx, ty)) break;
       const k = idx(tx, ty); vis[k] = 1; seen[k] = 1;
-      if (map[k] === WALL) break;
+      if (wallTile(map[k]) || map[k] === DOOR) break;
       x += dx; y += dy;
     }
   }
@@ -39,7 +39,8 @@ function findPath(tx, ty) {
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) continue;
       const n = idx(nx, ny);
-      if (prev[n] !== -1 || !seen[n] || !canStep(x, y, dx, dy)) continue;
+      // An interactive object can end a route, never be a waypoint.
+      if (prev[n] !== -1 || !seen[n] || !canStep(x, y, dx, dy, n === t)) continue;
       prev[n] = c; q.push(n);
     }
   }

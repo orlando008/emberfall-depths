@@ -25,7 +25,7 @@ function boot(d) {
       map = Uint8Array.from(d.map); seen = Uint8Array.from(d.seen); vis = new Uint8Array(W * H);
       torches = new Set(d.torches); traps = new Set(d.traps); trapFound = new Set(d.trapFound);
       monsters = d.monsters; items = d.items; travel = []; log = []; state = 'play';
-      computeFOV(); computeDist(); addMsg('Run restored.', '#888');
+      openings.clear(); computeFOV(); computeDist(); addMsg('Run restored.', '#888');
     }
   } catch (e) { state = 'title'; }
   requestAnimationFrame(frame);

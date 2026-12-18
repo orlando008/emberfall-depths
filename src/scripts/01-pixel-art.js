@@ -207,10 +207,28 @@ function prepareArt(){
   // Give each room wall sconces where space allows, without changing sight or pathing.
   for(const r of rooms){
     const row=[];
-    for(let x=r.x;x<r.x+r.w;x++) if(solid(x,r.y-1))row.push(idx(x,r.y-1));
+    for(let x=r.x;x<r.x+r.w;x++) if(map[idx(x,r.y-1)]===WALL)row.push(idx(x,r.y-1));
     for(const k of [row[0],row.at(-1)])if(k!=null&&![...lamps].some(l=>Math.abs(l-k)<3))lamps.add(k);
-    const mid=row.filter(k=>!lamps.has(k)&&solid(k%W,(k/W|0)-1));
+    const mid=row.filter(k=>!lamps.has(k)&&isWall(k%W,(k/W|0)-1));
     if(mid.length>=2)flags.add(mid[mid.length>>1]);
+  }
+}
+// Engrave the compass into the cached tiles so fog hides it tile by tile.
+function compass(box, dx, dy, r) {
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const a = Math.abs(dx * 32 + x - 15.5), b = Math.abs(dy * 32 + y - 15.5);
+    const u = Math.max(a, b), v = Math.min(a, b);
+    const radius = Math.round(Math.hypot(u, v));
+    const spoke = Math.floor(Math.min(u + 3 * v, 1.85 * u + 1.2 * (u - v)));
+    let color;
+    if (radius === 35 || radius === 30 || spoke === 41) color = '#15182b91';
+    else if (radius === 34 || radius === 31 || spoke === 40) color = '#c9996180';
+    else if (spoke < 40) {
+      const sameSide = (dx * 32 + x < 16) === (dy * 32 + y < 16);
+      color = (a < b) === sameSide ? '#ac865136' : '#18193264';
+    }
+    if (radius < 10) color = radius === 9 ? '#c999617a' : '#191a315c';
+    if (color && r(14)) box(x, y, 1, 1, color);
   }
 }
 function stone(tx,ty){
@@ -239,7 +257,7 @@ function stone(tx,ty){
       dot(u,y+j,r(2)?theme.leaf[3]:theme.leaf[2]);
     }
   }
-  if(map[k]!==WALL){
+  if(!wallTile(map[k])){
     box(0,0,32,32,'#25283c');
     const base=['#484b60','#42475c','#42495c','#3c4258','#45495e','#3f455a'][r(6)];
     box(0,0,31,31,base);
@@ -256,7 +274,7 @@ function stone(tx,ty){
         if(!r(5))dx=-dx;
       }
     }
-    const N=solid(tx,ty-1),S=solid(tx,ty+1),A=solid(tx-1,ty),B=solid(tx+1,ty);
+    const N=isWall(tx,ty-1),S=isWall(tx,ty+1),A=isWall(tx-1,ty),B=isWall(tx+1,ty);
     for(let i=0;i<8;i++){
       const col=i<2?'#04071848':'#04071a1a';
       if(N)box(0,i,32,1,col);
@@ -287,6 +305,41 @@ function stone(tx,ty){
       }
     }
     box(0,0,32,32,theme.floor+'44');
+    const room = rooms.find(room => Math.abs(tx-room.cx) <= 1 && Math.abs(ty-room.cy) <= 1);
+    if (room?.vault) {
+      // One jade-and-gold mosaic spanning the whole vault.
+      box(0,0,32,32,'#003e42a6');
+      const dx = tx-room.cx, dy = ty-room.cy;
+      for (let y=0; y<32; y++) for (let x=0; x<32; x++) {
+        const a = Math.abs(dx*32+x-15.5), b = Math.abs(dy*32+y-15.5);
+        const edge = Math.max(a,b), diamond = a+b;
+        if (edge === 44.5 || diamond === 36) dot(x,y,'#c59653');
+        else if (edge === 42.5 || diamond === 33 || diamond === 39) dot(x,y,'#438480');
+        else if (edge < 42 && diamond % 16 === 0) dot(x,y,'#88d9b32e');
+        if (Math.min(a,b) + Math.abs(edge-36) < 4) dot(x,y,'#7ae3c2');
+      }
+    } else if (room && (room === rooms[0] || (room.w >= 5 && room.h >= 5 && room.cx % 2))) {
+      compass(box, tx-room.cx, ty-room.cy, r);
+    }
+    // Ferns grow into the corners, leaving the walking line clear.
+    if ((N || S) && (A || B) && map[k] === FLOOR) {
+      g.save();
+      if (B) { g.translate(32,0); g.scale(-1,1); }
+      if (S) { g.translate(0,64); g.scale(1,-1); }
+      for (let j=0; j<24; j++) {
+        const x=r(17), y=r(17-x);
+        box(x,y,3,3,theme.leaf[0]);
+        box(x,y,2,2,theme.leaf[1+r(2)]);
+        if (!r(3)) dot(x,y,theme.leaf[3]);
+      }
+      for (let i=0; i<3; i++) {
+        const x=3+r(10), y=3+r(9);
+        box(x,y,3,3,'#14162a');
+        box(x,y,2,2,theme.banner);
+        dot(x,y,'#ffb267');
+      }
+      g.restore();
+    }
     if(map[k]===STAIRS){
       box(2,3,28,26,'#110e21');box(3,3,26,1,'#ffc669');
       for(let i=0;i<5;i++){
@@ -296,9 +349,9 @@ function stone(tx,ty){
       box(22,5,4,4,'#ffe588');
     }
   } else {
-    const face=!solid(tx,ty+1),raised=face&&solid(tx,ty-1);
+    const face=!isWall(tx,ty+1),raised=face&&isWall(tx,ty-1);
     const topY=raised?-12:0;
-    const pillar=face&&(solid(tx-1,ty+1)||solid(tx+1,ty+1));
+    const pillar=face&&(isWall(tx-1,ty+1)||isWall(tx+1,ty+1));
     box(0,topY,32,32-topY,grout);
     if(face){
       for(let j=0;j<3;j++){
@@ -315,23 +368,23 @@ function stone(tx,ty){
       block(0,topY,33,4-topY,true);
       box(0,2,32,2,'#242037');box(0,1,32,1,light);
     }else{
-      const vertical=!solid(tx-1,ty)||!solid(tx+1,ty);
+      const vertical=!isWall(tx-1,ty)||!isWall(tx+1,ty);
       if(vertical){
         block(0,0,8,32);block(8,0,17,32,true);block(25,0,7,32);
         box(7,0,1,31,light);box(25,0,1,31,'#616b82');
-        box(!solid(tx-1,ty)?29:0,0,3,32,edge);
+        box(!isWall(tx-1,ty)?29:0,0,3,32,edge);
       }else{
         block(0,0,32,9,true);block(0,9,32,15,true);block(0,24,32,8);
         box(0,8,32,1,'#8994a5');box(0,23,32,1,grout);
         box(0,26,32,6,'#0a091961');
       }
-      if(!vertical&&solid(tx,ty-1)&&(!solid(tx+1,ty-1)||!solid(tx-1,ty-1))){
+      if(!vertical&&isWall(tx,ty-1)&&(!isWall(tx+1,ty-1)||!isWall(tx-1,ty-1))){
         box(1,1,30,30,edge);block(2,2,29,29,true);box(6,6,20,20,grout);block(7,7,19,19,true);
         box(12,12,8,8,grout);box(13,13,6,6,'#766054');box(14,14,4,2,'#aa8561');
       }
     }
     if(!face){
-      const L=!solid(tx-1,ty),R=!solid(tx+1,ty),U=!solid(tx,ty-1);
+      const L=!isWall(tx-1,ty),R=!isWall(tx+1,ty),U=!isWall(tx,ty-1);
       if(L||R){
         for(const side of [L?0:-1,R?1:-1])if(side>=0){
           g.save();if(side){g.translate(32,0);g.scale(-1,1)}
@@ -362,5 +415,5 @@ function stone(tx,ty){
       box(15,15,2,4,'#eca650');
     }
   }
-  return tiles[k]={img:c,raised:map[k]===WALL&&!solid(tx,ty+1)&&solid(tx,ty-1)}
+  return tiles[k]={img:c,raised:wallTile(map[k])&&!isWall(tx,ty+1)&&isWall(tx,ty-1)}
 }

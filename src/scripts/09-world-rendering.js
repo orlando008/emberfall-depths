@@ -89,6 +89,15 @@ function drawWorld(now){
   const k=idx(x,y);if(!seen[k])continue;
   const sx=x*T-camX,sy=y*T-camY,t=tiles[k]||stone(x,y);
   ctx.drawImage(t.img,sx,sy-T/2,T,T*1.5);
+  if(map[k]===DOOR || map[k]===OPEN_DOOR || map[k]===CHEST || map[k]===EMPTY_CHEST){
+    const fx=openings.get(k);
+    const progress=interactive(map[k])?0:fx?clamp((now-fx.start)/270,0,1):1;
+    if(map[k]===DOOR || map[k]===OPEN_DOOR)drawGate(sx,sy,k,progress);
+    else drawChest(sx,sy,k,now,progress);
+  }
+  if(map[k]===BARREL || map[k]===SPLINTERS)drawBarrel(sx,sy,k);
+  if(map[k]===FOUNTAIN || map[k]===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
+  if(map[k]===CRACKED_WALL && vis[k])drawCrack(sx,sy,k,now);
   if(trapFound.has(k))icon('trap',sx+T/2,sy+T*.68,T);
   const a=vis[k]?Math.min(.68,Math.pow(Math.hypot(x-player.rx,y-player.ry)/8.6,2)*.8):.78;
   if(a>.005){
@@ -118,7 +127,7 @@ function drawWorld(now){
  for(const [x,y,k] of lights)sconce(x,y,k+now/100);
  if(pointer&&state==='play'&&!buttons.some(b=>inside(b,pointer.x,pointer.y))){
   const x=Math.floor((camX+pointer.x)/T),y=Math.floor((camY+pointer.y)/T);
-  if(!solid(x,y)&&seen[idx(x,y)]){
+  if(targetable(x,y)&&seen[idx(x,y)]){
    const c=vis[idx(x,y)]&&monsterAt(x,y)?'#ff655d':gold;
    rect(x*T-camX,y*T-camY,T,T,c+'1c');
    for(let a of [0,1])for(let b of [0,1]){
@@ -129,7 +138,7 @@ function drawWorld(now){
  }
  for(const k of travel)diamond((k%W+.5)*T-camX,((k/W|0)+.5)*T-camY,k===travel.at(-1)?9:4,gold);
  for(const it of items){
-  if(!it.seen)continue;
+  if(!it.seen || map[idx(it.x,it.y)]===CHEST)continue;
   const k=idx(it.x,it.y),u=(it.x+.5)*T-camX,v=(it.y+.5)*T-camY;
   const col=({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1'})[it.kind]||'#98dfff';
   if(!vis[k])ctx.globalAlpha=.39;
@@ -168,6 +177,7 @@ function drawWorld(now){
   ctx.beginPath();ctx.arc(0,0,.83,-.78,.78);ctx.quadraticCurveTo(.96,.05,.83*Math.cos(.78),-.83*Math.sin(.78));ctx.fill();
   ctx.restore()
  }
+ drawTreasure(now);
  for(const p of parts){
   ctx.globalAlpha=clamp(p.life*2,0,1);
   const x=p.x*T-camX,y=p.y*T-camY;

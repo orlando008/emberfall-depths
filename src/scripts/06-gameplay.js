@@ -55,8 +55,8 @@ function attack(a, d) {
     if (d.hp <= 0) kill(d);
   }
 }
-function pickup() {
-  const it = itemAt(player.x, player.y); if (!it) return;
+function pickup(it = itemAt(player.x, player.y)) {
+  if (!it) return;
   items.splice(items.indexOf(it), 1); sfx('pick');
   switch (it.kind) {
     case 'gold': player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
@@ -90,14 +90,85 @@ function onEnter() {
   }
   if (map[k] === STAIRS) addMsg('Stairs lead down. Press [Enter] to descend.', '#ffd24a');
 }
+function breakObstacle(x, y) {
+  player.bx = x - player.x; player.by = y - player.y; player.bt = 1;
+  const k = idx(x, y);
+  if (map[k] === BARREL) {
+    map[k] = SPLINTERS;
+    sfx('smash'); burst(x, y, '#c27b42', 9); burst(x, y, '#eab367', 4);
+    if (Math.random() < .35) {
+      const amt = R(1, 4) * depth;
+      player.gold += amt;
+      openings.set(k, {start: performance.now(), loot: 'coin'});
+      floatT(player.x, player.y, '+' + amt + 'g', '#ffd56b');
+      addMsg(`You find ${amt} gold in the barrel.`, '#ffd56b');
+    } else addMsg('The empty barrel splinters.', '#c49c83');
+    return;
+  }
+
+  // The only open neighbor is the entrance. Carve away from it, even
+  // after restoring a run. A new map also refreshes the cached masonry.
+  const [dx, dy] = DIRS.find(([a, b]) => !isWall(x - a, y - b));
+  const cx = x + dx * 2, cy = y + dy * 2;
+  map = map.slice();
+  map[k] = FLOOR;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    map[idx(cx + i, cy + j)] = FLOOR;
+  }
+  rooms.push({x: cx - 1, y: cy - 1, w: 3, h: 3, cx, cy, vault: true});
+  map[idx(cx, cy)] = CHEST;
+  items.push({x: cx, y: cy, kind: pick(['potion', 'scrollMap', 'scrollTele']), seen: false});
+  for (const side of [-1, 1]) {
+    items.push({x: cx + dx + side * dy, y: cy + dy + side * dx, kind: 'gold', amt: R(3, 6) * depth, seen: false});
+  }
+  sfx('crumble'); shake = 7;
+  burst(x, y, '#9fa6be', 16); burst(x, y, '#ffcb67', 8);
+  addMsg('The wall gives way. A hidden vault!', '#ffd56b');
+}
+
+function interact(x, y) {
+  const k = idx(x, y);
+  switch (map[k]) {
+    case BARREL:
+    case CRACKED_WALL:
+      breakObstacle(x, y);
+      break;
+    case FOUNTAIN: {
+      const hp = Math.min(player.maxhp - player.hp, Math.ceil(player.maxhp * .3));
+      if (!hp) { addMsg('At full health. The fountain can wait.', '#92eaff'); return false; }
+      player.hp += hp;
+      map[k] = DRY_FOUNTAIN;
+      sfx('spring'); burst(x, y, '#4cdaff', 12); burst(player.x, player.y, '#66ffce', 10);
+      floatT(player.x, player.y, '+' + hp, '#81ffd8');
+      addMsg(`You recover ${hp} HP. The fountain runs dry.`, '#81ffd8');
+      break;
+    }
+    case CHEST: {
+      const loot = itemAt(x, y);
+      map[k] = EMPTY_CHEST;
+      openings.set(k, {start: performance.now(), loot: loot?.kind});
+      sfx('chest'); burst(x, y, '#ffd57a', 12);
+      pickup(loot);
+      break;
+    }
+    case DOOR:
+      map[k] = OPEN_DOOR;
+      openings.set(k, {start: performance.now()});
+      sfx('door'); addMsg('You slide the door open.', '#e2c398');
+      break;
+  }
+  return true;
+}
+
 function playerMove(dx, dy) {
   const nx = player.x + dx, ny = player.y + dy;
+  if (!canStep(player.x, player.y, dx, dy, true)) return false;
   const m = monsterAt(nx, ny);
   if (m) {
-    if (dx && dy && (solid(player.x + dx, player.y) || solid(player.x, player.y + dy))) return false;
     attack(player, m); return true;
   }
-  if (!canStep(player.x, player.y, dx, dy)) return false;
+  const k = idx(nx, ny);
+  if (interactive(map[k])) return interact(nx, ny);
   player.x = nx; player.y = ny; sfx('step');
   onEnter();
   return true;
@@ -161,7 +232,7 @@ function useItem(n) {
     if (!player.scrollMap) { addMsg('You have no Scrolls of Mapping.', '#888'); return false; }
     player.scrollMap--; sfx('magic');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (map[idx(x, y)] !== WALL) { seen[idx(x, y)] = 1; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy)) seen[idx(x + dx, y + dy)] = 1; }
+      if (!isWall(x, y)) { seen[idx(x, y)] = 1; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy)) seen[idx(x + dx, y + dy)] = 1; }
     }
     for (const it of items) it.seen = true;
     addMsg('The scroll reveals the layout of this floor.', '#7ac0ff'); return true;
