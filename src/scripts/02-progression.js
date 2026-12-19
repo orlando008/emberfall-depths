@@ -13,7 +13,7 @@ function openMenu(name) {
 }
 
 const supplies = {
-  potion: {name: 'Healing potion', slot: 'potions', effect: 'Restore 45% HP, at least 15'},
+  potion: {name: 'Healing potion', slot: 'potions', effect: 'Cure poison and restore 45% HP, at least 15'},
   scrollMap: {name: 'Scroll of Mapping', slot: 'scrollMap', effect: 'Reveal the floor layout'},
   scrollTele: {name: 'Scroll of Teleport', slot: 'scrollTele', effect: 'Escape to a distant tile'}
 };

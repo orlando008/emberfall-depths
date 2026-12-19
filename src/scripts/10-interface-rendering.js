@@ -35,7 +35,9 @@ function heroPanel(x,y,w,compact){
  const u=x+(tiny?13:82),v=x+w-15;
  [['heart','HP',p.hp,p.maxhp],['star','XP',p.xp,p.next]].forEach(([ico,title,value,max],j)=>{
    const top=y+19+j*31;
-   icon(ico,u+7,top,18);type(title,u+21,top,j?cyan:'#ffa5a7',12);
+   const poisoned = !j && p.poison > 0;
+   icon(ico,u+7,top,18);
+   type(poisoned ? 'Poison '+p.poison : title,u+21,top,poisoned?'#baff6a':j?cyan:'#ffa5a7',12,'left',mono,true,v-u-88);
    type(value+' / '+max,v,top,milk,13,'right');bar(u,top+10,v-u,value/max,!j)
  });
  if(compact)return;
@@ -52,13 +54,14 @@ function heroPanel(x,y,w,compact){
 }
 function mini(x,y,ms,compact,now){
  const w=W*ms,h=H*ms;
- panel(x-10,y-36,w+20,h+46);
+ panel(x-10,y-36,w+20,h+67);
+ type(realm().name,x+w/2,y+h+15,realm().color,compact?12:15,'center',serif,true,w-4);
  type('DEPTH '+String(depth).padStart(2,'0'),x+3,y-17,gold,compact?12:15);
  type(compact?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
  for(let j=0;j<W*H;j++){
    if(!seen[j])continue;
-   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
+   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,hazards.has(j)?hazardInfo[realm().hazard].color:wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
  }
  for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:isGear(it)&&map[idx(it.x,it.y)]!==CHEST?quality(it).color:'#ffc353');
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
@@ -84,7 +87,7 @@ function slot(x,y,s,j,small,onStairs){
   type(count,x+s-8,y+s-12,count?'#ffffff':mutedInk,15,'right')
  }else{
   type(onStairs?'↓':'Ⅱ',x+s/2,y+s*.4,gold,small?18:24,'center',serif);
-  type(onStairs?'Down':'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
+  type(onStairs?(stairsSealed()?'Sealed':'Down'):'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
  }
 }
 function sound(x,y,s){
@@ -161,7 +164,11 @@ function drawHUD(now){
    lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
   }
  }
- if(state==='play'&&!menu)drawGearNotice(now,small,mx);
+ if(state==='play'&&!menu){
+   const boss=floorBoss();
+   if(castingEnemy() || (boss && vis[idx(boss.x,boss.y)]))encounterHUD(small,mx);
+   else drawGearNotice(now,small,mx);
+ }
  cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
 }
 function mainButton(x,y,w,h,name,now){

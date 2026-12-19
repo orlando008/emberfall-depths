@@ -17,7 +17,7 @@ function frame(now) {
 // ================= Keep run across page reloads =================
 const hot = window.claude && window.claude.hot;
 if (hot) hot.snapshot(() => state === 'play' ? { state, depth, turn, summons, player,
-  map: Array.from(map), seen: Array.from(seen), torches: [...torches], traps: [...traps], trapFound: [...trapFound],
+  map: Array.from(map), seen: Array.from(seen), torches: [...torches], hazards: [...hazards], hazardSeen, traps: [...traps], trapFound: [...trapFound],
   monsters, items, rooms, stock } : {});
 function boot(d) {
   try {
@@ -25,6 +25,7 @@ function boot(d) {
       depth = d.depth; turn = d.turn; summons = d.summons; player = d.player; rooms = d.rooms;
       map = Uint8Array.from(d.map); seen = Uint8Array.from(d.seen); vis = new Uint8Array(W * H);
       torches = new Set(d.torches); traps = new Set(d.traps); trapFound = new Set(d.trapFound);
+      hazards = new Set(d.hazards ?? []); hazardSeen = !!d.hazardSeen; bossIntro = null;
       monsters = d.monsters; items = d.items; travel = []; log = []; state = 'play';
       player.pack ??= []; player.choices ??= [];
       player.critBonus ??= 0; player.drain ??= 0;

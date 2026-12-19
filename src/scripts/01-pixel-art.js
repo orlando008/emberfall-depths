@@ -415,5 +415,6 @@ function stone(tx,ty){
       box(15,15,2,4,'#eca650');
     }
   }
+  regionalStone(box,r,tx,ty);
   return tiles[k]={img:c,raised:wallTile(map[k])&&!isWall(tx,ty+1)&&isWall(tx,ty-1)}
 }

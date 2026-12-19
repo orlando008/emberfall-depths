@@ -112,10 +112,16 @@ function placeProps() {
 function genLevel() {
   map = new Uint8Array(W * H).fill(WALL); seen = new Uint8Array(W * H); vis = new Uint8Array(W * H);
   monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
-  rooms = []; openings.clear();
+  rooms = []; openings.clear(); bossIntro = null;
+  const guardian = guardianType();
+  // Reserve an open arena beyond the ordinary rooms on guardian floors.
+  if (guardian) {
+    const x = W-9, y = R(2,H-10);
+    rooms.push({x,y,w:7,h:7,cx:x+3,cy:y+3});
+  }
   const target = 9 + Math.min(5, Math.floor(depth / 2));
   for (let t = 0; t < 500 && rooms.length < target; t++) {
-    const w = R(4, 9), h = R(3, 7), x = R(1, W - w - 2), y = R(2, H - h - 2);
+    const w = R(4, 9), h = R(3, 7), x = R(1, W - w - (guardian ? 11 : 2)), y = R(2, H - h - 2);
     if (rooms.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y)) continue;
     rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
   }
@@ -130,12 +136,15 @@ function genLevel() {
   const start = rooms[0], end = rooms[rooms.length - 1];
   player.x = start.cx; player.y = start.cy; player.rx = player.x; player.ry = player.y;
   if (depth < MAXD) map[idx(end.cx, end.cy)] = STAIRS;
-  else { spawn('lich', end.cx, end.cy); }
+  if (guardian) {
+    const boss = spawn(guardian, end.cx, end.cy - (depth < MAXD ? 1 : 0));
+    boss.arena = end;
+  }
   placeDoors();
-  const others = rooms.slice(1);
+  const others = guardian ? rooms.slice(1,-1) : rooms.slice(1);
   const nm = 4 + Math.floor(depth * 1.6);
   const pool = Object.keys(MON).filter(k => !MON[k].boss && MON[k].minD <= depth && MON[k].maxD >= depth);
-  for (let i = 0; i < nm; i++) { const p = freeIn(pick(others)); if (p) spawn(pick(pool), p.x, p.y); }
+  for (let i = 0; i < nm; i++) { const p = freeIn(pick(others)); if (p) spawn(i === 0 ? realm().native : pick(pool), p.x, p.y); }
   const ni = 6 + R(0, 3);
   const chestRooms = [depth === 1 ? start : rooms[1], rooms[rooms.length >> 1], end];
   for (let i = 0; i < ni; i++) {
@@ -146,7 +155,8 @@ function genLevel() {
     // Let the player try a colored upgrade in the very first room.
     if (depth === 1 && i === 0 && chest) it = makeGear(r < .5 ? 'weapon' : 'armor', true, true);
     else if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
-    else if (r < 0.54) it = { kind: 'potion' };
+    else if (r < (depth <= 3 ? .46 : .38)) it = { kind: 'potion' };
+    else if (r < .54) it = { kind: 'gold', amt: R(3, 6) * depth };
     else if (r < 0.66) it = { kind: 'scrollMap' };
     else if (r < 0.77) it = { kind: 'scrollTele' };
     else it = makeGear(r < 0.89 ? 'weapon' : 'armor', !!chest);
@@ -156,6 +166,7 @@ function genLevel() {
   for (let i = 0; i < nt; i++) { const p = freeIn(pick(others)); if (p && map[idx(p.x, p.y)] === FLOOR) traps.add(idx(p.x, p.y)); }
   placeProps();
   placeMerchant();
+  placeHazards(others);
   computeFOV(); computeDist();
 }
 

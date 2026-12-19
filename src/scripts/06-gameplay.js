@@ -5,15 +5,19 @@ function newGame() {
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
   player = { x: 0, y: 0, rx: 0, ry: 0, hp: 30, maxhp: 30, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
     pack: [], choices: [], critBonus: 0, drain: 0,
-    wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
+    wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
   state = 'play';
   addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
 }
 function descend() {
   if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
+  if (stairsSealed()) { addMsg('Defeat the ' + floorBoss().name + ' to break the seal.', '#ffac70'); return; }
   depth++; sfx('stairs'); genLevel();
-  addMsg(depth === MAXD ? 'Depth 10. A cold presence waits in the dark...' : `You descend to depth ${depth}.`, depth === MAXD ? '#c9b8ff' : '#ffd24a');
+  const boss = floorBoss();
+  const goal = depth === MAXD ? 'Defeat the Lich and claim the Amulet.' :
+    boss ? 'Defeat the ' + boss.name + ' to unseal the stairs.' : 'Find the stairs.';
+  addMsg(`${realm().name} · Depth ${depth}. ${goal}`, realm().color);
 }
 function gainXP(n) {
   player.xp += n;
@@ -36,11 +40,18 @@ function kill(m) {
     floatT(player.x, player.y, '+' + restored, '#75f5ab');
   }
   gainXP(m.xp);
-  if (m.boss) { items.push({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
+  if (m.type === 'lich') { items.unshift({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
+  if (m.boss) {
+    player.gold += depth * 8;
+    player.potions++;
+    sfx('seal');
+    addMsg(`Stairs unsealed! +${depth * 8} gold and a potion.`, '#ffd682');
+    return;
+  }
   if (itemAt(m.x, m.y)) return;
   const r = Math.random();
   if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
-  else if (r < 0.41) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
+  else if (r < (depth <= 3 ? .38 : .35)) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
 }
 function attack(a, d) {
   const isP = a === player;
@@ -83,13 +94,15 @@ function onEnter() {
   pickup();
   if (state !== 'play') return;
   const k = idx(player.x, player.y);
+  if (hazards.has(k)) triggerHazard(k);
   if (traps.has(k)) {
     traps.delete(k); trapFound.add(k);
     const dmg = R(2, 4) + depth; player.hp -= dmg; player.flash = 1; shake = 8; sfx('hurt');
     floatT(player.x, player.y, String(dmg), '#ff5050');
     addMsg(`Spikes shoot from the floor! You take ${dmg} damage.`, '#f77');
   }
-  if (map[k] === STAIRS) addMsg('Stairs lead down. Press [Enter] to descend.', '#ffd24a');
+  if (map[k] === STAIRS) addMsg(stairsSealed() ? 'Sealed by the ' + floorBoss().name + '.' :
+    'Stairs lead down. Press [Enter] to descend.', '#ffd24a');
 }
 function breakObstacle(x, y) {
   player.bx = x - player.x; player.by = y - player.y; player.bt = 1;
@@ -140,7 +153,7 @@ function interact(x, y) {
     case FOUNTAIN: {
       const hp = Math.min(player.maxhp - player.hp, Math.ceil(player.maxhp * .3));
       if (!hp) { addMsg('At full health. The fountain can wait.', '#92eaff'); return false; }
-      player.hp += hp;
+      player.hp += hp; player.poison = 0;
       map[k] = DRY_FOUNTAIN;
       sfx('spring'); burst(x, y, '#4cdaff', 12); burst(player.x, player.y, '#66ffce', 10);
       floatT(player.x, player.y, '+' + hp, '#81ffd8');
@@ -182,15 +195,22 @@ function randomStep(m) {
   if (opts.length) { const [dx, dy] = pick(opts); m.x += dx; m.y += dy; }
 }
 function monstersAct() {
+  let charging = null;
   for (const m of monsters.slice()) {
     if (player.hp <= 0 || state !== 'play') return;
     if (m.hp <= 0) continue;
     if (vis[idx(m.x, m.y)]) m.aware = 20; else if (m.aware > 0) m.aware--;
+    if (m.cast) { resolveStrike(m); continue; }
+    const skill = MON[m.type].skill;
+    if (skill && !charging && turn >= (m.readyAt ?? 0) && vis[idx(m.x,m.y)] && strikeTiles(m,skill).length) {
+      charging = m;
+      continue;
+    }
     if (m.slow && turn % 2) continue;
     const dx = Math.sign(player.x - m.x), dy = Math.sign(player.y - m.y);
     const adj = Math.max(Math.abs(player.x - m.x), Math.abs(player.y - m.y)) === 1 && canStep(m.x, m.y, dx, dy);
     if (m.aware > 0) {
-      if (m.boss && turn % 7 === 0 && summons < 4) {
+      if (m.type === 'lich' && turn % 7 === 0 && summons < 4) {
         const spots = DIRS.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !solid(x, y) && !monsterAt(x, y) && !(x === player.x && y === player.y));
         if (spots.length) { const [sx, sy] = pick(spots); const s = spawn('skeleton', sx, sy); s.aware = 20; summons++; burst(sx, sy, '#40ff90', 10); sfx('magic'); addMsg('The Lich raises a skeleton!', '#c9b8ff'); }
       }
@@ -200,20 +220,23 @@ function monstersAct() {
       let best = null;
       for (const [ddx, ddy] of DIRS) {
         const nx = m.x + ddx, ny = m.y + ddy;
-        if (!canStep(m.x, m.y, ddx, ddy) || monsterAt(nx, ny) || (nx === player.x && ny === player.y)) continue;
+        if (!insideArena(m,nx,ny) || !canStep(m.x, m.y, ddx, ddy) || monsterAt(nx, ny) || (nx === player.x && ny === player.y)) continue;
         const nd = dist[idx(nx, ny)];
         if (nd >= 0 && nd < bd) { bd = nd; best = [nx, ny]; }
       }
       if (best) { m.x = best[0]; m.y = best[1]; }
-    } else if (Math.random() < 0.3) randomStep(m);
+    } else if (!m.boss && Math.random() < 0.3) randomStep(m);
   }
+  if (charging && player.hp > 0) prepareStrike(charging);
 }
 function endTurn() {
   // A killing blow can award multiple choices. Resolve them before the
   // monsters respond, then finish this one turn exactly once.
   if (player.choices.length) { player.deferredTurn = true; return; }
   turn++;
-  if (++player.regen >= Math.max(3, 12 - player.lvl)) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
+  if (player.poison > 0) tickPoison();
+  else if (player.hp > 0 && ++player.regen >= Math.max(9, 12 - player.lvl)) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
+  if (player.hp <= 0) { die(); return; }
   computeFOV(); computeDist();
   monstersAct();
   if (player.hp <= 0 && state === 'play') die();
@@ -231,7 +254,7 @@ function useItem(n) {
   if (n === 1) {
     if (!player.potions) { addMsg('You have no potions.', '#888'); return false; }
     if (player.hp >= player.maxhp) { addMsg('You are already at full health.', '#888'); return false; }
-    player.potions--; const h = Math.max(15, Math.round(player.maxhp * 0.45));
+    player.potions--; player.poison = 0; const h = Math.max(15, Math.round(player.maxhp * 0.45));
     player.hp = Math.min(player.maxhp, player.hp + h); sfx('magic'); burst(player.x, player.y, '#ff8a9a', 10);
     floatT(player.x, player.y, '+' + h, '#7f7'); addMsg(`You drink a potion and recover ${h} HP.`, '#7f7'); return true;
   }
@@ -249,7 +272,7 @@ function useItem(n) {
     player.scrollTele--; sfx('magic'); burst(player.x, player.y, '#d890ff', 16);
     for (let t = 0; t < 400; t++) {
       const x = R(1, W - 2), y = R(1, H - 2);
-      if (map[idx(x, y)] === FLOOR && !monsterAt(x, y) && Math.hypot(x - player.x, y - player.y) > 12) {
+      if (map[idx(x, y)] === FLOOR && !hazards.has(idx(x,y)) && !monsterAt(x, y) && Math.hypot(x - player.x, y - player.y) > 12) {
         player.x = x; player.y = y; player.rx = x; player.ry = y; break;
       }
     }

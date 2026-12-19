@@ -15,6 +15,7 @@ function computeFOV() {
     }
   }
   for (const it of items) if (vis[idx(it.x, it.y)]) it.seen = true;
+  spotRegionFeatures();
 }
 function computeDist() {
   dist = new Int16Array(W * H).fill(-1);
@@ -40,6 +41,7 @@ function findPath(tx, ty) {
       const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) continue;
       const n = idx(nx, ny);
       // An interactive object can end a route, never be a waypoint.
+      if (n !== t && hazards.has(n)) continue;
       if (prev[n] !== -1 || !seen[n] || !canStep(x, y, dx, dy, n === t)) continue;
       prev[n] = c; q.push(n);
     }

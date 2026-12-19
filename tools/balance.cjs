@@ -1,0 +1,130 @@
+'use strict';
+
+// Simulate normal runs using the shipped game logic. The navigator knows the
+// route to the objective, but only picks up seen loot and never grants stats.
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {compileFunction} = require('node:vm');
+const files = ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression',
+  '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '06-gameplay'];
+const code = files.map(f => readFileSync(join(__dirname, '../src/scripts', f + '.js'), 'utf8'));
+
+// Compile the classic scripts in one scope. Isolate the simulated random stream
+// and stub the canvas, keyboard and menu globals used by the browser.
+const simulate = compileFunction([...code, 'return (' + play.toString() + ')(seed, explore);'].join('\n'),
+  ['Math', 'document', 'window', 'innerWidth', 'innerHeight', 'addEventListener',
+    'buttons', 'facing', 'help', 'seed', 'explore']);
+
+function play(seed, explore) {
+  muted = true;
+  Math.random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
+  const distance = m => Math.max(Math.abs(m.x-player.x),Math.abs(m.y-player.y));
+  // Plan through closed doors and breakable objects. playerMove spends the
+  // required turn on each interaction, then we replan after the monsters act.
+  function route(goal) {
+    const start = idx(player.x,player.y), queue = [start];
+    const prev = new Int32Array(W*H).fill(-1);
+    prev[start] = start;
+    for (let i=0; i<queue.length; i++) {
+      let k = queue[i];
+      if (k === goal) {
+        while (prev[k] !== start) k = prev[k];
+        return [k%W-player.x, (k/W|0)-player.y];
+      }
+      const x = k%W, y = k/W|0;
+      for (const [dx,dy] of DIRS) {
+        const n = idx(x+dx,y+dy);
+        if (prev[n] !== -1 || wallTile(map[n]) || map[n] === FOUNTAIN ||
+            (map[n] === MERCHANT && n !== goal) || !canStep(x,y,dx,dy,true)) continue;
+        if (hazards.has(n) && n !== goal) continue;
+        prev[n] = k;
+        queue.push(n);
+      }
+    }
+    throw Error('No route to tile ' + goal + ' on depth ' + depth);
+  }
+  function evade(m) {
+    const options = DIRS.filter(([a,b]) => canStep(player.x,player.y,a,b) &&
+      !monsterAt(player.x+a,player.y+b) && !m.cast.includes(idx(player.x+a,player.y+b)));
+    const score = ([a,b]) => Math.max(Math.abs(player.x+a-m.x),Math.abs(player.y+b-m.y)) +
+      (hazards.has(idx(player.x+a,player.y+b)) ? 50 : 0);
+    return options.sort((a,b) => score(a)-score(b))[0];
+  }
+
+  newGame();
+  let floor = 0, shop = false, loot, potionsAtLich;
+  while (state === 'play' && turn < 1800) {
+    if (menu === 'level') {
+      chooseUpgrade(player.lvl % 2 === 0 ? 1 : 0);
+      continue;
+    }
+    if (menu === 'trade') {
+      const gain = it => gearPower(it)-gearPower(equipped(it.kind));
+      for (const it of stock.filter(isGear).sort((a,b) => gain(b)-gain(a))) {
+        if (gain(it)>0) purchase(it);
+      }
+      if (player.potions<3) purchase(stock[0]);
+      closeMenu();
+      shop = false;
+      continue;
+    }
+    if (floor !== depth) {
+      floor = depth;
+      if (explore && depth>1) {
+        openMenu('pack');
+        for (const it of [...player.pack]) salvage(it);
+        closeMenu();
+        shop = player.gold >= depth*9;
+      }
+    }
+    const boss = floorBoss(), caster = castingEnemy();
+    if (boss?.type === 'lich' && vis[idx(boss.x,boss.y)]) potionsAtLich ??= player.potions;
+    if (!caster && player.potions && player.hp <= .44*player.maxhp) {
+      useItem(1);
+      endTurn();
+      continue;
+    }
+    const enemy = monsters.filter(m => distance(m) === 1 && canStep(player.x,player.y,m.x-player.x,m.y-player.y))
+      .sort((a,b) => a.hp-b.hp)[0];
+    let step = caster && evade(caster);
+    if (!step && enemy) step = [enemy.x-player.x,enemy.y-player.y];
+    if (!step) {
+      const amulet = items.find(it => it.kind === 'amulet');
+      if (!items.includes(loot)) {
+        loot = items.filter(it => it.seen && distance(it)>0 && distance(it)<=(explore ? 8 : 3))
+          .sort((a,b) => distance(a)-distance(b))[0];
+      }
+      if (amulet) step = route(idx(amulet.x,amulet.y));
+      else if (boss && vis[idx(boss.x,boss.y)]) step = route(idx(boss.x,boss.y));
+      else if (shop) step = route(map.indexOf(MERCHANT));
+      else if (loot) step = route(idx(loot.x,loot.y));
+      else if (boss) step = route(idx(boss.x,boss.y));
+      else if (map[idx(player.x,player.y)] === STAIRS) { descend(); continue; }
+      else step = route(map.indexOf(STAIRS));
+    }
+    if (playerMove(...step) && state === 'play') endTurn();
+    else if (!menu && state === 'play') throw Error('Invalid move on depth ' + depth);
+  }
+  if (state === 'play') throw Error('Run exceeded 1800 turns');
+  return {state, depth, potionsAtLich};
+}
+
+const count = Number(process.argv[2] ?? 20);
+if (!Number.isSafeInteger(count) || count < 1) throw Error('Supply a positive run count');
+const documentStub = {getElementById: () => ({getContext() {}})};
+for (const explore of [false,true]) {
+  const deaths = Array(10).fill(0);
+  let wins = 0, potions = 0, encounters = 0;
+  for (let n=0; n<count; n++) {
+    const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore);
+    if (result.state === 'win') wins++;
+    else deaths[result.depth-1]++;
+    if (result.potionsAtLich !== undefined) {
+      potions += result.potionsAtLich;
+      encounters++;
+    }
+  }
+  console.log(explore ? 'Explore and shop' : 'Direct', {
+    wins, count, deaths, encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
+  });
+}

@@ -34,8 +34,9 @@ function cinders(now,n){
   const x=Math.round(rand(VW)+Math.sin(t*9+i)*14),y=Math.round(VH*(1-t*.85));
   const s=rand(3)+1;
   ctx.globalAlpha=(.5+.5*Math.sin(11*t+i)**2)*Math.sin(t*Math.PI)*.85;
-  rect(x,y,s,s,rand(2)?'#ffb14b':'#ff5f23');
-  if(s>1)glow(x,y,6,'#ff601c',.6)
+  const warm=state==='title'||depth<4||depth===10;
+  rect(x,y,s,s,warm?(rand(2)?'#ffb14b':'#ff5f23'):realm().color);
+  if(s>1)glow(x,y,6,warm?'#ff601c':theme.light,.6)
  }
  ctx.globalAlpha=1
 }
@@ -79,6 +80,7 @@ function drawWorld(now){
     rect(0,hh*.67,VW,hh*.33,grad(hh*.67,hh*.33,'#05071100','#050711'));ctx.restore()
    }
  }
+ if(depth>3)rect(0,0,VW,VH,theme.wall+'44');
  cinders(now,Math.round(VW*.035));
  camX=Math.round((player.rx+.5)*T-VW/2);camY=Math.round((player.ry+.5)*T-VH/2);
  ctx.save();
@@ -99,6 +101,7 @@ function drawWorld(now){
   if(map[k]===BARREL || map[k]===SPLINTERS)drawBarrel(sx,sy,k);
   if(map[k]===FOUNTAIN || map[k]===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
   if(map[k]===CRACKED_WALL && vis[k])drawCrack(sx,sy,k,now);
+  if(hazards.has(k))drawHazard(sx,sy,k,now);
   if(trapFound.has(k))icon('trap',sx+T/2,sy+T*.68,T);
   const a=vis[k]?Math.min(.68,Math.pow(Math.hypot(x-player.rx,y-player.ry)/8.6,2)*.8):.78;
   if(a>.005){
@@ -107,7 +110,10 @@ function drawWorld(now){
    rect(sx,sy-h,T,T+h,'#03071a');ctx.globalAlpha=1;
   }
   if(vis[k]&&lamps.has(k))lights.push([sx,sy,k]);
-  if(vis[k]&&map[k]===STAIRS){
+  if(vis[k]&&map[k]===STAIRS&&stairsSealed()){
+    rect(sx+2,sy+2,T-4,T-4,'#53142dab');
+    icon('skull',sx+T/2,sy+T/2,T*.75);
+  }else if(vis[k]&&map[k]===STAIRS){
     glow(sx+T*.5,sy+T*.5,T,'#ffb524',.29);
     if(!monsterAt(x,y)&&!(player.x===x&&player.y===y)){
       const cx=sx+T*.5,cy=sy-4+Math.round(Math.sin(now/290)*3);
@@ -163,10 +169,11 @@ function drawWorld(now){
  }
  for(const m of monsters){
   if(!vis[idx(m.x,m.y)])continue;
-  const flying=['bat','wraith','lich'].includes(m.type),s=m.boss?1.53:m.type==='rat'?.94:1.11;
+  const flying=['bat','wraith','lich','watcher','drake'].includes(m.type),s=m.boss?1.53:m.type==='rat'?.94:1.11;
   const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
   const bob=flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
-  if(m.boss||m.type==='wraith')glow(u,v,T,'#9344ff',.45);
+  if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
+  if(m.boss && introducingBoss())drawArrival(m,u,v,now);
   drawSprite(m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type],m,s,bob,m.type==='rat'&&player.x>m.x);
   if(m.hp<m.maxhp||m.boss){
     const width=T*(m.boss?1.3:.75),y=v-T*(m.boss?1.15:.73);
@@ -180,6 +187,7 @@ function drawWorld(now){
   if(player.bt&&player.bx)facing=player.bx;
   drawSprite(SPR.player,player,1.21,Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
  }
+ drawDanger(now);
  // Angle a short slash along the attacker's actual lunge.
  for(const e of [player,...monsters]){
   if(e.bt<=0||!vis[idx(e.x,e.y)])continue;
