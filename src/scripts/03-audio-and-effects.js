@@ -14,6 +14,12 @@ function playCue(engine,type,t) {
     case 'step':
       dust(510,.11,.20); dust(2100,.064,.078,.012);
       note(134,.09,.044,.006,72,'triangle'); break;
+    case 'sword':
+      dust(1150,.2,.15); note(1300,.29,.07,.035,890,'triangle'); note(2150,.22,.032,.04); break;
+    case 'dagger':
+      dust(3600,.075,.16,0,-.35); note(1850,.076,.06,.015,690,'triangle',.28); break;
+    case 'staff':
+      dust(460,.19,.14); note(135,.14,.17,.024,71); note(362,.12,.078,.028,196,'triangle'); break;
     case 'hit': case 'crit':
       dust(2100,.105,.28); note(215,.18,.21,.024,64,'triangle');
       note(1240,.22,.07,.032,960);
@@ -92,7 +98,7 @@ function sfx(type) {
 
 // ================= Messages & FX =================
 // Animation is transient. The map holds the persistent opened/closed state.
-let powerEffect=null;
+let powerEffect=null, meleeEffect=null;
 const openings = new Map();
 function addMsg(text, color) { log.push({ text, color: color || '#ccc', time: performance.now() }); if (log.length > 60) log.shift(); }
 function floatT(x, y, txt, col) { floats.push({ x, y, txt, col, life: 1 }); }

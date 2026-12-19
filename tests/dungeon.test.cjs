@@ -307,8 +307,8 @@ test('weapons and armor upgrade by effective power, including lower base tiers',
     }
     assert.equal(pAtk(), 5);
     assert.equal(pDef(), 0);
-    take('weapon', 2, 0);  // Common Short Sword, 4
-    take('weapon', 1, 3);  // Epic Dagger, 5
+    take('weapon', 2, 0);  // Common Steel Sword, 4
+    take('weapon', 1, 3);  // Epic Rusty Sword, 5
     assert.equal(player.wpn, 1);
     assert.equal(pAtk(), 8);
     take('weapon', 2, 1);  // Equal power
@@ -368,15 +368,15 @@ test('combat applies rarity to both sides of a hit and legacy gear stays Common'
 test('pack swaps preserve stats and original value, and salvage can only happen once', () => {
   game()(`
     collectGear({kind:'weapon', tier:3, rarity:1});
-    const dagger = player.pack[0];
+    const starter = player.pack[0];
     assert.equal(pAtk(), 10);
     depth = 5; genLevel();
     openMenu('pack');
-    equipFromPack(dagger);
+    equipFromPack(starter);
     assert.equal(pAtk(), 5);
     const sword = player.pack[0];
     assert.equal(salvageValue(sword), 18);
-    salvage(dagger);
+    salvage(starter);
     assert.equal(player.gold, 0);
     equipFromPack(sword);
     assert.equal(pAtk(), 10);
@@ -1248,5 +1248,128 @@ test('bleeding weakens melee hits through the last tick and expires before the n
     assert.equal(orc.hp,22);
     assert.equal(player.hp,39);
     endTurn(); assert.equal(orc.hp,22); assert.equal(player.hp,29);
+  `);
+});
+
+test('class gear keeps all base stats, rarity bonuses and salvage prices across both paths', () => {
+  game()(`
+    const names=new Set();
+    const expected={
+      knight:['Rusty Sword','Worn Tunic','Runeblade','Mythril Plate'],
+      rogue:['Iron Dagger','Tattered Leathers','Deathfangs','Nightweave Armor'],
+      mage:['Wooden Staff','Faded Robes','Staff of Eternity','Celestial Robes']
+    };
+    for (const hero of Object.keys(HEROES)) {
+      newGame(hero);
+      const items=[equipped('weapon'),equipped('armor'),{kind:'weapon',tier:5},{kind:'armor',tier:4}];
+      assert.deepEqual(items.map(it=>gearName(it)),expected[hero]);
+      assert.equal(pAtk(),5);assert.equal(pDef(),0);
+      for (const [id,path] of Object.entries(PATHS)) {
+        if (path.hero!==hero) continue;
+        player.path=id;
+        for (const kind of ['weapon','armor']) {
+          for (let i=0;i<5;i++) {
+            const tier=kind==='weapon'?i+1:i;
+            const base=(kind==='weapon'?[2,4,6,9,12]:[0,1,3,5,7])[i];
+            for (let rarity=0;rarity<5;rarity++) {
+              const it={kind,tier,rarity,found:3};
+              names.add(gearName(it));
+              assert.equal(gearPower(it),base+rarity);
+              assert.equal(salvageValue(it),3*(5*tier+3*rarity));
+              assert.equal(gearArt(it),hero+'-'+kind+'-'+tier);
+            }
+          }
+        }
+      }
+    }
+    assert.equal(names.size,30);
+  `);
+});
+
+test('Phase 7 gear resolves from the saved hero without rerolling loot or changing prices', () => {
+  const storage=memoryStorage();
+  game(storage)(`
+    newGame('mage');
+    player.wpnRarity=3; player.wpnFound=1;
+    player.pack=[{kind:'weapon',tier:2,rarity:1,found:1}];
+    stock[3]={kind:'weapon',tier:1,rarity:2,price:41,left:1};
+    stock[4]={kind:'armor',tier:2,rarity:3,price:74,left:0};
+    items.push({kind:'armor',tier:3,rarity:2,x:2,y:3,seen:true});
+    checkpoint();
+  `);
+  game(storage,false)(`
+    const incoming=JSON.parse(localStorage.getItem('emberfall_slot_0'));
+    restoreRun(profile.run);
+    assert.equal(gearTitle(equipped('weapon')),'Epic Wooden Staff');
+    assert.equal(gearPower(equipped('weapon')),5);
+    assert.equal(gearTitle(player.pack[0]),'Uncommon Apprentice Staff');
+    assert.equal(salvageValue(player.pack[0]),13);
+    assert.equal(gearTitle(stock[3]),'Rare Wooden Staff');
+    assert.equal(gearTitle(stock[4]),'Epic Enchanted Robes');
+    assert.equal(gearTitle(items.at(-1)),'Rare Archmage Robes');
+    checkpoint();
+    const saved=parseProfile(JSON.stringify(profile));
+    assert.deepEqual(saved.run.items,incoming.run.items);
+    assert.deepEqual(saved.run.stock,incoming.run.stock);
+    assert.deepEqual(saved.run.player.pack,incoming.run.player.pack);
+  `);
+});
+
+test('weapon attacks are single melee strikes with class-specific feedback and no extra turns', () => {
+  game()(`
+    for (const [hero,style] of Object.entries({knight:'sword',rogue:'dagger',mage:'staff'})) {
+      newGame(hero); hall(FLOOR); player.wpn=5;
+      const foe=spawn('orc',5,5);
+      assert.equal(meleeEffect,null);
+      playerMove(1,0);
+      assert.equal(player.x,4); assert.equal(foe.hp,foe.maxhp);
+      const random=Math.random;
+      Math.random=()=>.4;
+      assert.ok(playerMove(1,0));
+      Math.random=random;
+      assert.equal(foe.hp,foe.maxhp-(pAtk()-foe.def));
+      assert.equal(player.x,4);
+      assert.equal(meleeEffect.tier,5);
+      assert.equal(EQUIPMENT[player.hero].swing,style);
+      endTurn();assert.equal(turn,1);
+    }
+  `);
+});
+
+test('all 30 item icons and 225 equipped hero sprites have distinct, unclipped pixel designs', () => {
+  const run=game();
+  run(`document.createElement=()=>({getContext:()=>({fillRect(){}})});`);
+  for (const file of ['01-pixel-art','01-hero-art','01-path-art','09-equipment-art']) {
+    run(readFileSync(join(__dirname,'../src/scripts',file+'.js'),'utf8'));
+  }
+  run(`
+    function checkArt(key) {
+      const {rows,img}=SPR[key];
+      const left=(img.width-Math.max(...rows.map(r=>r.length)))>>1;
+      const top=(img.height-rows.length)>>1;
+      rows.forEach((row,y)=>{
+        for (let x=0;x<row.length;x++) {
+          if (row[x]==='.') continue;
+          assert.ok(paint[row[x]],key);
+          assert.ok(x+left>0 && x+left<img.width-1 && y+top>0 && y+top<img.height-1,key);
+        }
+      });
+      return rows.join('/');
+    }
+    const portraits=new Set(),icons=new Set();
+    for (const hero of Object.keys(HEROES)) {
+      const paths=Object.keys(PATHS).filter(id=>PATHS[id].hero===hero);
+      for (let wpn=1;wpn<=5;wpn++) {
+        icons.add(checkArt(gearArt({kind:'weapon',tier:wpn},hero)));
+        icons.add(checkArt(gearArt({kind:'armor',tier:wpn-1},hero)));
+        for (let arm=0;arm<5;arm++) for (const path of [null,...paths]) {
+          const p={hero,path,wpn,arm};
+          portraits.add(checkArt(outfitArt(p)));
+          assert.notEqual(outfitArt(p,true),outfitArt(p));
+        }
+      }
+    }
+    assert.equal(icons.size,30);
+    assert.equal(portraits.size,225);
   `);
 });

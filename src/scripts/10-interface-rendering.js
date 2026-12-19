@@ -29,7 +29,7 @@ function heroPanel(x,y,w,compact){
  if(!tiny){
   rect(x+13,y+12,56,56,'#876441');rect(x+14,y+13,54,54,'#10101f');
   glow(x+41,y+41,27,'#ae4123',.67);
-  ctx.drawImage(SPR[heroArt(player)].img,1,1,22,20,x+15,y+14,52,47);
+  ctx.drawImage(SPR[outfitArt(player)].img,x+14,y+9,54,54);
   rect(x+14,y+56,54,14,'#311829');type('LV '+p.lvl,x+41,y+63,gold,12,'center');
  }
  const u=x+(tiny?13:82),v=x+w-15;
@@ -42,8 +42,8 @@ function heroPanel(x,y,w,compact){
  });
  if(compact)return;
  rect(x+14,y+79,w-28,1,'#445067');
- icon('weapon',x+25,y+95,24);type('ATK '+pAtk(),x+43,y+96,milk,13);
- icon('armor',x+25,y+117,24);type('DEF '+pDef(),x+43,y+118,milk,13);
+ icon(gearArt(equipped('weapon')),x+25,y+95,24);type('ATK '+pAtk(),x+43,y+96,milk,13);
+ icon(gearArt(equipped('armor')),x+25,y+117,24);type('DEF '+pDef(),x+43,y+118,milk,13);
  for(const [kind,cy] of [['weapon',y+96],['armor',y+118]]){
    const item=equipped(kind);
    type(gearName(item),x+103,cy,quality(item).color,13,'left',sans,true,79);
@@ -146,7 +146,7 @@ function drawHUD(now){
    rect(pad+3,pad+85,w-6,26,'#050918bf');let a=pad+3;
    for(const [ico,val] of [['weapon',pAtk()],['armor',pDef()],['coin',player.gold],['skull',player.kills]]){
     const gear=ico==='weapon'||ico==='armor'?equipped(ico):null;
-    icon(ico,a+9,pad+99,20);
+    icon(gear?gearArt(gear):ico,a+9,pad+99,20);
     if(gear)rankGems(gear,a+9,pad+108,4);
     type(val,a+21,pad+100,gear?quality(gear).color:milk,12,'left',mono,true,w/4-22);a+=w/4
    }
@@ -254,7 +254,7 @@ function drawEnd(now){
    player.felledBy?'Felled by '+player.felledBy+'.':'Your descent has ended.';
  type(reason,0,-61,milk,17,'center',serif,true,444);
  rect(-218,-35,436,118,'#080e1f');
- icon(heroArt(player),-173,4,65);
+ icon(outfitArt(player),-173,4,65);
  type(heroTitle(player)+'  ·  Level '+player.lvl+'  ·  '+mode().name,-128,-7,pathOf()?.color || heroOf().color,19,'left',serif,true,334);
  type(realm().name+'  ·  Depth '+depth,-128,17,mutedInk,15,'left',sans);
  rect(-204,38,408,1,'#39314a');
@@ -279,7 +279,7 @@ function powerSlot(x,y,s) {
   panel(x,y,s,s,hover(x,y,s,s));
   if (!left) glow(x+s/2,y+s*.45,s*.53,spec.color,.52);
   ctx.globalAlpha=left?.45:1;
-  icon(player.hero,x+s/2,y+s*.42,s*.69);
+  icon(outfitArt(player),x+s/2,y+s*.42,s*.74);
   ctx.globalAlpha=1;
   if (left) type(left,x+s/2,y+s*.45,milk,17,'center');
   type('F',x+6,y+10,spec.color,11);

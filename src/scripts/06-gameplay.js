@@ -62,6 +62,10 @@ function kill(m) {
 }
 function attack(a, d, weakened=false) {
   const isP = a === player;
+  if (isP && player.wpn) {
+    meleeEffect={start:performance.now(),x:d.x-player.x,y:d.y-player.y,tier:player.wpn};
+    sfx(EQUIPMENT[player.hero].swing);
+  }
   a.bx = Math.sign(d.x - a.x); a.by = Math.sign(d.y - a.y); a.bt = 1;
   if (Math.random() > (isP ? 0.9 : 0.8)) {
     floatT(d.x, d.y, 'miss', '#aaa'); sfx('miss');
@@ -178,7 +182,7 @@ function interact(x, y) {
     case CHEST: {
       const loot = itemAt(x, y);
       map[k] = EMPTY_CHEST;
-      openings.set(k, {start: performance.now(), loot: loot?.kind, color: loot && isGear(loot) ? quality(loot).color : null});
+      openings.set(k, {start: performance.now(), loot: loot && isGear(loot) ? gearArt(loot) : loot?.kind, color: loot && isGear(loot) ? quality(loot).color : null});
       sfx('chest'); burst(x, y, '#ffd57a', 12);
       pickup(loot);
       break;
