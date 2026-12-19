@@ -95,7 +95,7 @@ function unlock(id) {
   awardEmbers(2);
   featNotices.push(id);
   addMsg('Achievement · '+FEATS[id][0]+'  +2 Embers','#ffcb75');
-  sfx('seal');
+  sfx('achievement');
   saveProfile();
 }
 function recordKill(m) {

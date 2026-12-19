@@ -135,7 +135,7 @@ function regionalStone(box, r, tx, ty) {
 function drawDanger(now) {
   const m = castingEnemy();
   if (!m) return;
-  const pulse = (1 + Math.sin(now/105))/2;
+  const pulse = soundOptions.reduced ? 1 : (1 + Math.sin(now/105))/2;
   for (const k of m.cast) {
     if (!vis[k]) continue;
     const x = k%W*T-camX, y = (k/W|0)*T-camY;
@@ -251,7 +251,7 @@ function drawArrival(m,u,v,now) {
 
 function drawBossBanner(m,x,y,w,warning) {
   const age = performance.now()-bossIntro.start;
-  const slide = Math.max(0,1-age/300);
+  const slide = soundOptions.reduced ? 0 : Math.max(0,1-age/300);
   const color = realm().color, cx=x+w/2;
   y -= Math.round(slide*slide*14);
   ctx.save();

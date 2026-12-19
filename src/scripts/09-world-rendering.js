@@ -28,6 +28,7 @@ function icon(name,x,y,s){ctx.drawImage(SPR[name].img,Math.round(x-s/2),Math.rou
 function diamond(x,y,s,col){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);rect(-s/2,-s/2,s,s,col);ctx.restore()}
 function spark(x,y,s,col){rect(x-s,y-1,2*s,2,col);rect(x-1,y-s,2,2*s,col);rect(x-1,y-1,2,2,'#fff')}
 function cinders(now,n){
+ if(soundOptions.reduced)return;
  const rand=rng(989);
  for(let i=0;i<n;i++){
   const t=(rand(1000)/1000+now/(6500+rand(6600)))%1;
@@ -58,14 +59,14 @@ function sconce(x,y,t){
  ctx.restore()
 }
 function drawSprite(spr,e,sc,bob,flip=false){
- const s=Math.round(T*sc),x=Math.round((e.rx+.5+(e.bt?e.bx*e.bt*.29:0))*T-camX),
- y=Math.round((e.ry+.5+(e.bt?e.by*e.bt*.29:0))*T-camY);
+ const s=Math.round(T*sc),x=Math.round((e.rx+.5+(e.bt&&!soundOptions.reduced?e.bx*e.bt*.29:0))*T-camX),
+ y=Math.round((e.ry+.5+(e.bt&&!soundOptions.reduced?e.by*e.bt*.29:0))*T-camY);
  ctx.save();ctx.translate(x,y);
  ctx.fillStyle='#080517a6';ctx.beginPath();ctx.ellipse(0,T*.36,s*.29,T*.105,0,0,Math.PI*2);ctx.fill();
  if(flip)ctx.scale(-1,1);
  const top=Math.round(-.5*s-bob-Math.max(0,s-T)*.27),left=Math.round(-s*.5);
  ctx.drawImage(spr.img,left,top,s,s);
- if(e.flash>0){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left,top,s,s)}
+ if(e.flash>0&&!soundOptions.reduced){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left,top,s,s)}
  ctx.restore();
 }
 function drawWorld(now){
@@ -84,7 +85,7 @@ function drawWorld(now){
  cinders(now,Math.round(VW*.035));
  camX=Math.round((player.rx+.5)*T-VW/2);camY=Math.round((player.ry+.5)*T-VH/2);
  ctx.save();
- if(shake)ctx.translate(Math.sin(now*1.3)*shake*.45,Math.cos(now*.65)*shake*.45);
+ if(shake&&!soundOptions.reduced)ctx.translate(Math.sin(now*1.3)*shake*.45,Math.cos(now*.65)*shake*.45);
  const lights=[];
  for(let y=Math.max(0,Math.floor(camY/T));y<=Math.min(H-1,Math.floor((camY+VH)/T)+1);y++)
  for(let x=Math.max(0,Math.floor(camX/T));x<=Math.min(W-1,Math.floor((camX+VW)/T));x++){
@@ -171,9 +172,9 @@ function drawWorld(now){
   if(!vis[idx(m.x,m.y)])continue;
   const flying=['bat','wraith','lich','watcher','drake'].includes(m.type),s=m.boss?1.53:m.type==='rat'?.94:1.11;
   const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
-  const bob=flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
+  const bob=soundOptions.reduced?0:flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
   if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
-  if(m.boss && introducingBoss())drawArrival(m,u,v,now);
+  if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
   drawSprite(m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type],m,s,bob,m.type==='rat'&&player.x>m.x);
   if(m.hp<m.maxhp||m.boss){
     const width=T*(m.boss?1.3:.75),y=v-T*(m.boss?1.15:.73);
@@ -185,12 +186,13 @@ function drawWorld(now){
   const walk=Math.abs(player.rx-player.x)+Math.abs(player.ry-player.y);
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;
-  drawSprite(SPR[player.hero],player,1.21,Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
+  drawSprite(SPR[player.hero],player,1.21,soundOptions.reduced?0:Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
  }
+ drawPower(now);
  drawDanger(now);
  // Angle a short slash along the attacker's actual lunge.
  for(const e of [player,...monsters]){
-  if(e.bt<=0||!vis[idx(e.x,e.y)])continue;
+  if(soundOptions.reduced||e.bt<=0||!vis[idx(e.x,e.y)])continue;
   ctx.save();ctx.translate((e.rx+.5)*T-camX,(e.ry+.5)*T-camY);
   ctx.rotate(Math.atan2(e.by,e.bx)+(.45-e.bt)*1.75);ctx.scale(T,T);
   ctx.globalAlpha=Math.sin(e.bt*Math.PI)*.88;ctx.fillStyle=e===player?'#fff1bb':'#ff7063';
@@ -198,7 +200,7 @@ function drawWorld(now){
   ctx.restore()
  }
  drawTreasure(now);
- for(const p of parts){
+ if(!soundOptions.reduced)for(const p of parts){
   ctx.globalAlpha=clamp(p.life*2,0,1);
   const x=p.x*T-camX,y=p.y*T-camY;
   glow(x,y,T*.16,p.col.length===7?p.col:'#ffd064',.5);diamond(x,y,T*.08,p.col)
@@ -210,7 +212,7 @@ function drawWorld(now){
  ctx.restore();
  if(player.hp/player.maxhp<.3&&state==='play'){
   const v=ctx.createRadialGradient(VW/2,VH/2,VH*.22,VW/2,VH/2,Math.max(VW,VH)*.62);
-  v.addColorStop(0,'#70001000');v.addColorStop(1,'#e6122e');ctx.globalAlpha=.45+Math.sin(now/260)*.1;
+  v.addColorStop(0,'#70001000');v.addColorStop(1,'#e6122e');ctx.globalAlpha=soundOptions.reduced?.45:.45+Math.sin(now/260)*.1;
   rect(0,0,VW,VH,v);ctx.globalAlpha=1
  }
 }

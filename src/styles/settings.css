@@ -1,0 +1,56 @@
+#settings {
+  box-sizing:border-box;width:min(424px,calc(100vw - 26px));max-width:none;
+  max-height:calc(100dvh - 26px);padding:0;overflow:auto;
+  background:linear-gradient(#1b253e,#0b1222);color:#ffe8c5;
+  border-radius:6px;border:1px solid #e9b569;box-shadow:0 0 0 3px #2b1d26,0 0 0 4px #ac804c,0 18px 70px #000a;
+  font:14px Arial,sans-serif;scrollbar-color:#98784c #0a1226
+}
+#settings::backdrop {background:#010310c9;backdrop-filter:blur(4px)}
+#settings header,#settings footer,#settings .playing,#settings label {display:flex;align-items:center;gap:10px}
+#settings header {padding:10px 16px;background:linear-gradient(115deg,#442937,#201d31);border-bottom:1px solid #77543d}
+#settings h2 {margin:0 auto 0 0;font:bold 23px Georgia,serif;color:#ffd692}
+#settings button,#settings select,#hall .audio {
+  border:1px solid #6c7496;background:#1d2942;color:#fff0d1;font:bold 14px Arial,sans-serif;
+  min-height:40px;cursor:pointer;border-radius:4px;padding:6px 11px;touch-action:manipulation
+}
+#settings button:focus-visible,#settings button:hover,#settings select:focus-visible {outline:2px solid #ffc977}
+#settings #closeSettings {font-size:20px;width:40px}
+#settings .mix {padding:16px 20px}
+#settings .playing {
+  border:1px solid #725449;border-radius:6px;gap:16px;padding:12px;
+  background:linear-gradient(110deg,#4b2636,#131528 85%)
+}
+#settings #songArt {background:radial-gradient(#ffb45b70,transparent 68%)}
+#settings canvas {width:72px;height:72px;cursor:default}
+#settings #playLabel {color:#ffcf82;font:bold 11px monospace;text-transform:uppercase;letter-spacing:1.4px}
+#settings #trackTitle {display:block;font:bold 21px Georgia,serif;margin:4px 0}
+#settings #trackScene {color:#cbdaef;font-size:13px}
+#settings select {display:block;width:100%;margin:8px 0 5px}
+#settings label {margin-top:14px;min-height:32px;font-weight:bold}
+#settings input {accent-color:#ffb45b;margin:0;cursor:pointer}
+#settings input[type=range] {min-width:0;flex:1;height:28px}
+#settings label span {min-width:55px}
+#settings output {min-width:38px;text-align:right;color:#78ede0;font: bold 14px monospace}
+#settings input[type=checkbox] {height:20px;width:20px}
+#settings footer {background:#090f1e;border-top:1px solid #655036;padding:12px 20px}
+#settings footer button {flex:1}
+#settings #quiet[aria-pressed=true] {background:#8c3b20;border-color:#ffb660}
+#hall .audio {font-size:20px;min-width:38px;padding:0 6px}
+@media(max-width:380px) {
+  #settings .mix {padding:12px}
+  #settings .playing {gap:6px;padding:6px}
+  #settings header,#settings footer {padding:8px 12px}
+  #settings #trackTitle {font-size:18px}
+  #hall .audio {min-width:30px;min-height:32px;font-size:16px}
+  #hall h2 {font-size:16px}
+}
+@media (max-height:480px) and (min-width:560px) {
+  #settings {width:min(620px,calc(100vw - 28px))}
+  #settings .mix {display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:12px 16px}
+  #settings .playing {grid-row:1/3;gap:6px;padding:6px}
+  #settings canvas {width:58px;height:58px}
+  #settings #trackTitle {font-size:17px}
+  #settings select {grid-row:3;grid-column:1;min-width:0;margin:0;font-size:13px}
+  #settings label {margin:0}
+  #settings header,#settings footer {padding:6px 14px}
+}

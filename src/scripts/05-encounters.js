@@ -44,6 +44,7 @@ function resolveStrike(m) {
     travel = [];
     const dmg = Math.max(2,skill.force - Math.floor(pDef() * .65));
     player.hp -= dmg; player.flash = 1; shake = 8;
+    if (player.hp<=0) player.felledBy=m.name+' · '+skill.name;
     sfx('hurt'); floatT(player.x,player.y,String(dmg),'#ff755d');
     addMsg(`${skill.name} hits you for ${dmg}.`, '#ff9075');
   } else {
@@ -67,18 +68,19 @@ function insideArena(m,x,y) {
   return !r || (x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h);
 }
 
-function hazardHit(damage, label, color) {
+function hazardHit(damage, label, color, kind=realm().hazard) {
   player.hp -= damage;
+  if (player.hp<=0) player.felledBy=kind==='spores' ? 'poison' : label.toLowerCase();
   player.flash = 1;
   shake = 6;
-  sfx('hurt');
+  sfx(kind);
   floatT(player.x,player.y,String(damage),color);
   addMsg(label + ' · −' + damage + ' HP',color);
 }
 
 function tickPoison() {
   player.poison--;
-  hazardHit(2,player.poison ? 'Poison · ' + player.poison + (player.poison === 1 ? ' turn left' : ' turns left') : 'Poison fades',hazardInfo.spores.color);
+  hazardHit(2,player.poison ? 'Poison · ' + player.poison + (player.poison === 1 ? ' turn left' : ' turns left') : 'Poison fades',hazardInfo.spores.color,'spores');
 }
 
 function triggerHazard(k) {

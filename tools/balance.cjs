@@ -6,7 +6,7 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {compileFunction} = require('node:vm');
 const files = ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-heroes',
-  '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay'];
+  '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay'];
 const code = files.map(f => readFileSync(join(__dirname, '../src/scripts', f + '.js'), 'utf8'));
 
 // Compile the classic scripts in one scope. Isolate the simulated random stream

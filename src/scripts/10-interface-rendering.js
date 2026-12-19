@@ -71,7 +71,6 @@ function mini(x,y,ms,compact,now){
 let help=false;
 function action(code){
  if(code==='help'){help=!help;return}
- if(code==='KeyM'&&state==='title'){muted=!muted;return}
  window.dispatchEvent(new KeyboardEvent('keydown',{code}))
 }
 function slot(x,y,s,j,small,onStairs){
@@ -92,7 +91,7 @@ function slot(x,y,s,j,small,onStairs){
 }
 function sound(x,y,s){
  const hot=hover(x,y,s,s);
- buttons.push({x,y,w:s,h:s,code:'KeyM'});panel(x,y,s,s,hot);
+ buttons.push({x,y,w:s,h:s,code:'settings'});panel(x,y,s,s,hot);
  ctx.save();ctx.translate(x+s/2,y+s/2);ctx.scale(s/42,s/42);
  const c=muted?mutedInk:gold;rect(-10,-4,5,8,c);
  for(let j=0;j<6;j++)rect(-6+j,-4-j,1,8+j*2,c);
@@ -159,7 +158,7 @@ function drawHUD(now){
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Class power','F'],['Descend','Enter'],['Sound','M']];
+   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Class power','F'],['Descend','Enter'],['Options / mute','O / M']];
    const left=VW-pad-298,top=y-274;
    panel(left,top,298,263);buttons.push({x:left,y:top,w:298,h:263,code:'help'});
    lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
@@ -228,25 +227,49 @@ function drawTitle(now){
    type('Descend ten floors. Slay the Lich. Claim the Emerald Amulet.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
    type('Enter to choose a hero    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
+ sound(VW-55,13,42);
  if(best)type(best>MAXD?'◆  Amulet claimed  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
 }
 function drawEnd(now){
- buttons=[];cv.style.cursor='pointer';
- const won=state==='win',x=VW/2,y=VH/2,accent=won?cyan:'#ff9174';
- rect(0,0,VW,VH,'#030510b8');ctx.save();ctx.translate(x,y);
- const sc=Math.min(1,(VW-26)/484,(VH-30)/360);ctx.scale(sc,sc);
- buttons.push({code:'replay',x:x-132*sc,y:y+74*sc,w:264*sc,h:52*sc});
- cv.style.cursor=pointer&&inside(buttons[0],pointer.x,pointer.y)?'pointer':'default';
- panel(-242,-180,484,360);glow(0,-111,85,won?'#11e598':'#dd2a14',.4);icon(won?'amulet':'skull',0,-111,91);
- type(won?'VICTORY':'YOU HAVE FALLEN',0,-41,accent,34,'center',serif);
- type(won?'The Emerald Amulet is yours. The Depths fall silent.':'Slain on depth '+depth+'.',0,0,milk,17,'center',serif);
- const kills=player.kills+(player.kills===1?' kill':' kills'), turns=turn+(turn===1?' turn':' turns');
- type('Level '+player.lvl+'   ·   '+kills+'   ·   '+player.gold+' gold   ·   '+turns,0,40,mutedInk,15,'center',sans,true,444);
- mainButton(0,100,264,52,'HALL OF HEROES',now);
- type(heroOf().name+'   ·   +'+player.earned+' Embers this run   ·   '+profile.embers+' total',0,149,gold,15,'center',sans,true,440);
- ctx.restore()
+ buttons=[];
+ const won=state==='win',x=VW/2,y=VH/2,accent=won?cyan:'#ff987e';
+ rect(0,0,VW,VH,'#030510cb');
+ const sc=Math.min(1,(VW-24)/494,(VH-26)/436);
+ ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);
+ panel(-247,-218,494,436);
+ const color=won?'#21efb2':'#e34731';
+ glow(0,-150,102,color,.34);
+ if(won){
+   for(let i=0;i<24;i++){
+     const a=i*Math.PI/12+(soundOptions.reduced?0:now/4600);
+     const r=62+24*Math.sin(i*5.1);
+     diamond(r*Math.cos(a),-153+r*.63*Math.sin(a),i%3===0?6:3,i%2?cyan:gold);
+   }
+ }
+ icon(won?'amulet':'skull',0,-154,87);
+ type(won?'VICTORY':'YOU HAVE FALLEN',0,-93,accent,32,'center',serif);
+ const reason=won?'You claimed the Emerald Amulet.':
+   player.felledBy?'Felled by '+player.felledBy+'.':'Your descent has ended.';
+ type(reason,0,-61,milk,17,'center',serif,true,444);
+ rect(-218,-35,436,118,'#080e1f');
+ icon(player.hero,-173,4,65);
+ type(heroOf().name+'  ·  Level '+player.lvl,-128,-7,heroOf().color,19,'left',serif);
+ type(realm().name+'  ·  Depth '+depth,-128,17,mutedInk,15,'left',sans);
+ rect(-204,38,408,1,'#39314a');
+ const stats=[['skull',player.kills,'kills'],['coin',player.gold,'gold'],['star',turn,'turns']];
+ stats.forEach(([kind,n,label],i)=>{
+   const u=-186+136*i;
+   icon(kind,u,61,23);
+   type(n+' '+(n===1?label.replace(/s$/,''):label),u+19,62,milk,15,'left',mono,true,103);
+ });
+ icon('ember',-159,109,25);
+ type('+'+player.earned+' Embers this run   ·   '+profile.embers+' total',9,109,gold,16,'center',sans,true,304);
+ mainButton(0,166,300,55,'HALL OF HEROES',now);
+ ctx.restore();
+ if(VW/2-247*sc>56 || VH/2-218*sc>56) sound(VW-55,12,42);
+ buttons.push({code:'replay',x:x-150*sc,y:y+138*sc,w:300*sc,h:56*sc});
+ cv.style.cursor=pointer&&buttons.some(b=>inside(b,pointer.x,pointer.y))?'pointer':'default';
 }
-
 
 function powerSlot(x,y,s) {
   const spec=heroOf(), left=cooldown();
