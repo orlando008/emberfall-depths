@@ -106,6 +106,13 @@ function setChanges(item) {
 
 const critChance = bonuses => Math.min(100,8+player.critBonus+bonuses.crit);
 const forgePrice = (item,action) => (action==='upgrade' ? 12+8*(item.forge||0) : 7) * item.found;
+function rerollAffix(item,choice) {
+  const list=item.affixes || [];
+  if (!Number.isInteger(choice) || choice<0 || choice>=Math.max(1,list.length)) return false;
+  list[choice]=pick(Object.keys(AFFIXES).filter(id=>!list.includes(id)));
+  item.affixes=list;
+  return true;
+}
 function forgeGear(kind,action,choice) {
   if (state!=='play' || menu!=='forge' || !Object.hasOwn(SLOTS,kind)) return false;
   const item=equipped(kind);
@@ -127,9 +134,7 @@ function forgeGear(kind,action,choice) {
       if (item.forge>=2) return false;
       item.forge=(item.forge||0)+1;
     } else if (action==='reroll') {
-      const list=item.affixes ??= [];
-      if (!Number.isInteger(choice) || choice<0 || choice>=Math.max(1,list.length)) return false;
-      list[choice]=pick(Object.keys(AFFIXES).filter(id=>!list.includes(id)));
+      if (!rerollAffix(item,choice)) return false;
     } else return false;
   }
   player.gold-=cost;

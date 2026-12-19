@@ -4,7 +4,8 @@ let lastT = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (state === 'title') drawTitle(now);
+  if (village.open) drawVillage(now);
+  else if (state === 'title') drawTitle(now);
   else {
     update(dt);
     ctx.fillStyle = '#07060b'; ctx.fillRect(0, 0, VW, VH);

@@ -31,7 +31,7 @@ function usePower() {
   for (const m of foes) {
     let damage = player.hero==='rogue' ? Math.max(1,2*pAtk()-m.def) :
       player.hero==='mage' ? pAtk()+2 : Math.max(1,pAtk()-m.def);
-    damage+=masteryBonus(m)+gearBonuses().skill;
+    damage+=masteryBonus(m)+gearBonuses().skill+(player.companion==='owl'?1:0);
     m.hp-=damage;
     m.flash=1;
     if (player.hero==='knight') {

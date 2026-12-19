@@ -19,6 +19,7 @@ addEventListener('keydown', e => {
   }
   if (heroHall.open || settingsPanel.open) return;
   if (state !== 'play' && e.repeat) return;
+  if (state!=='play' && e.code==='KeyV') {e.preventDefault();openHall();openVillage();return;}
   if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); openHall(); } return; }
   if (state === 'dead' || state === 'win') { if (e.code === 'KeyR' || e.code === 'Enter') { e.preventDefault(); openHall(); } return; }
   if (e.code==='KeyP') {
@@ -78,6 +79,7 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (state !== 'play') {
+    if(buttons.some(b=>b.code==='village'&&inside(b,e.clientX,e.clientY))){openHall();openVillage();return}
     if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))openHall();
     return
   }
