@@ -5,7 +5,7 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {compileFunction} = require('node:vm');
-const files = ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-saves',
+const files = ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-saves',
   '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay'];
 const code = files.map(f => readFileSync(join(__dirname, '../src/scripts', f + '.js'), 'utf8'));
 
@@ -58,8 +58,9 @@ function play(seed, explore, hero, difficulty, legacy, path) {
     profile.town.blessings=Object.keys(BLESSINGS);
   }
   newGame(hero,difficulty);
-  let floor = 0, shop = false, loot, potionsAtLich;
-  while (state === 'play' && turn < 1800) {
+  let floor = 0, shop = false, loot, potionsAtLich, potionsAtKing;
+  while (state === 'play' && turn < 5200) {
+    if (menu === 'story') {advanceChapter(true);continue;}
     if (menu === 'level') {
       if (path) {
         for (const key of [path,'active','passive','mastery','active','passive']) {
@@ -89,6 +90,7 @@ function play(seed, explore, hero, difficulty, legacy, path) {
       }
     }
     const boss = floorBoss(), caster = castingEnemy();
+    if (boss?.type === 'eclipse' && vis[idx(boss.x,boss.y)]) potionsAtKing ??= player.potions;
     if (boss?.type === 'lich' && vis[idx(boss.x,boss.y)]) potionsAtLich ??= player.potions;
     if (!caster && player.potions && player.hp <= .44*player.maxhp) {
       useItem(1);
@@ -112,7 +114,7 @@ function play(seed, explore, hero, difficulty, legacy, path) {
     let step = caster && evade(caster);
     if (!step && enemy) step = [enemy.x-player.x,enemy.y-player.y];
     if (!step) {
-      const amulet = items.find(it => it.kind === 'amulet');
+      const amulet = items.find(it => it.kind === 'amulet' || it.kind === 'dawn');
       if (!items.includes(loot)) {
         loot = items.filter(it => it.seen && distance(it)>0 && distance(it)<=(explore ? 8 : 3))
           .sort((a,b) => distance(a)-distance(b))[0];
@@ -128,8 +130,8 @@ function play(seed, explore, hero, difficulty, legacy, path) {
     if (playerMove(...step) && state === 'play') endTurn();
     else if (!menu && state === 'play') throw Error('Invalid move on depth ' + depth);
   }
-  if (state === 'play') throw Error('Run exceeded 1800 turns');
-  return {state, depth, potionsAtLich};
+  if (state === 'play') throw Error('Run exceeded 5200 turns');
+  return {state, depth, potionsAtLich, potionsAtKing};
 }
 
 const count = Number(process.argv[2] ?? 20);
@@ -141,18 +143,20 @@ const difficulty=process.argv[4] || 'normal', legacy=process.argv[5]==='max';
 if (!['normal','hard','nightmare'].includes(difficulty)) throw Error('Choose normal, hard or nightmare');
 const documentStub = {getElementById: () => ({getContext() {}})};
 for (const explore of [false,true]) {
-  const deaths = Array(10).fill(0);
-  let wins = 0, potions = 0, encounters = 0;
+  const deaths = Array(25).fill(0);
+  let wins = 0, potions = 0, encounters = 0, finalPotions = 0, kings = 0;
   for (let n=0; n<count; n++) {
     const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero, difficulty, legacy, path);
     if (result.state === 'win') wins++;
     else deaths[result.depth-1]++;
+    if (result.potionsAtKing !== undefined) { finalPotions+=result.potionsAtKing; kings++; }
     if (result.potionsAtLich !== undefined) {
       potions += result.potionsAtLich;
       encounters++;
     }
   }
   console.log(difficulty, legacy?'max':'fresh', path || hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
-    wins, count, deaths, encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
+    wins, count, deaths, kings, meanPotionsAtKing: kings ? (finalPotions/kings).toFixed(1) : null,
+    encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
   });
 }

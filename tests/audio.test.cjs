@@ -10,7 +10,7 @@ function audio(storage) {
   const scope=vm.createContext({assert,localStorage:storage,window:{},document:{hidden:false},
     heroHall:{open:false},setTimeout:fn=>fn(),clamp:(n,a,b)=>Math.max(a,Math.min(b,n))});
   const run=src=>vm.runInContext(src,scope);
-  for (const file of ['02-game-data','02-regions','03-score','03-synth','03-audio-and-effects']) {
+  for (const file of ['02-game-data','02-regions','02-town','02-beyond','03-score','03-synth','03-audio-and-effects']) {
     run(readFileSync(join(__dirname,'../src/scripts',file+'.js'),'utf8'));
   }
   run(`
@@ -26,9 +26,9 @@ function audio(storage) {
   return run;
 }
 
-test('all seven scores have complete bars, valid pitches and a repeatable loop',()=>{
+test('all 13 scores have complete bars, valid pitches and a repeatable loop',()=>{
   audio()(`
-    assert.equal(Object.keys(SCORE).length,7);
+    assert.equal(Object.keys(SCORE).length,13);
     for(const song of Object.values(SCORE)){
       for (const bar of song.bars) {
         assert.equal(bar.line.length,song.pulse.length);
@@ -55,7 +55,8 @@ test('the score follows exploration, discovery, retreat, victory and the Hall',(
   audio()(`
     assert.equal(gameTrack(),'hall');
     state='play';
-    for (const [level,key] of [[1,'keep'],[4,'grove'],[7,'vaults'],[10,'throne']]){
+    for (const [level,key] of [[1,'keep'],[4,'grove'],[7,'vaults'],[10,'throne'],
+      [11,'bells'],[14,'brass'],[17,'orchard'],[20,'stars'],[23,'sun']]){
       depth=level;
       assert.equal(gameTrack(),key);
     }
@@ -69,6 +70,7 @@ test('the score follows exploration, discovery, retreat, victory and the Hall',(
     assert.equal(gameTrack(),'guardian');
     vis.fill(0);
     assert.equal(gameTrack(),'vaults');
+    depth=25;boss.type='eclipse';boss.aware=20;assert.equal(gameTrack(),'eclipse');
     depth=10;boss.type='lich';boss.aware=20;
     assert.equal(gameTrack(),'lich');
     monsters=[];

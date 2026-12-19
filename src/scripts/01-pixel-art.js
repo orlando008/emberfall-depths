@@ -203,7 +203,7 @@ const regions=[
 ];
 function prepareArt(){
   if(artMap===map)return;
-  theme=regions[Math.floor((depth-1)/3)];artMap=map;tiles=[];lamps=new Set(torches);flags=new Set();
+  theme=regions[REALMS.indexOf(realm())];artMap=map;tiles=[];lamps=new Set(torches);flags=new Set();
   // Give each room wall sconces where space allows, without changing sight or pathing.
   for(const r of rooms){
     const row=[];

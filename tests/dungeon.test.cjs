@@ -12,7 +12,7 @@ function game(localStorage, start=true) {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -98,7 +98,7 @@ test('interactions obey the same diagonal corners as attacks', () => {
   `);
 });
 
-test('all ten depths keep objectives reachable and objects clear of spawns and traps', () => {
+test('all 25 depths keep objectives reachable and objects clear of spawns and traps', () => {
   game()(`
     for (let run = 0; run < 20; run++) for (depth = 1; depth <= MAXD; depth++) {
       genLevel();
@@ -127,7 +127,7 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
         if (map[k] === DOOR) assert.ok(!itemAt(k % W, k / W | 0));
       }
       const end = rooms.at(-1);
-      const expected = {3:'warden', 6:'briar', 9:'drake', 10:'lich'}[depth];
+      const expected = {3:'warden', 6:'briar', 9:'drake', 10:'lich', 13:'leviathan', 16:'colossus', 19:'stag', 22:'oracle', 25:'eclipse'}[depth];
       assert.equal(monsters.filter(m => m.boss).length, expected ? 1 : 0);
       assert.equal(floorBoss()?.type, expected);
       assert.ok(monsters.some(m => m.type === realm().native));
@@ -286,7 +286,7 @@ test('the starting chest is a colored upgrade and all generated equipment has a 
 
 test('deeper floors favor better gear, and chests keep the higher of two rolls', () => {
   game()(`
-    for (const floor of [1, 4, 7, 10]) {
+    for (const floor of [1, 4, 7, 10, 13, 16, 19, 22, 25]) {
       const counts = [0, 0, 0, 0, 0];
       for (let i = 0; i < 100; i++) {
         Math.random = () => (i + .5) / 100;
@@ -523,8 +523,14 @@ test('each guardian seals its stairs, rewards victory and leaves the Amulet to t
     while (menu === 'level') chooseUpgrade(0);
     assert.equal(itemAt(lich.x,lich.y).kind, 'amulet');
     assert.equal(state, 'play');
+    assert.ok(stairsSealed());
     playerMove(0,-1);
-    assert.equal(state, 'win');
+    assert.equal(state, 'play');
+    assert.ok(player.amulet && !stairsSealed());
+    playerMove(0,1);descend();
+    assert.equal(depth,11);
+    assert.equal(menu,'story');
+    assert.equal(profile.wins.knight,0);
   `);
 });
 
@@ -851,7 +857,7 @@ test('guardian and descent awards repeat, while milestones and victory records a
       win();win();
       assert.equal(profile.wins[hero],1);
     }
-    assert.equal(profile.best,11);
+    assert.equal(profile.best,26);
     assert.ok(profile.feats.includes('trio'));
     assert.equal(profile.embers,32);
   `);
@@ -965,7 +971,7 @@ test('legacy migration preserves purchases, wins and the active slot across rest
     die(); die();
     assert.equal(profile.deaths,1); assert.equal(profile.run,null);
     selectSlot(0);
-    assert.equal(best,11); assert.equal(profile.run.player.hero,'mage');
+    assert.equal(best,10); assert.equal(profile.run.player.hero,'mage');
     assert.equal(profile.run.turn,0);
     assert.equal(profile.kills,43); assert.equal(profile.embers,7);
     selectSlot(2); assert.equal(profile.run,null); assert.equal(profile.history.length,0);
@@ -1003,10 +1009,10 @@ test('reload preserves the marked strike, cooldown, fog and all pending choices 
   `);
 });
 
-test('zero-turn transactions and all ten dungeon floors survive profile export and reload', () => {
+test('zero-turn transactions and all 25 dungeon floors survive profile export and reload', () => {
   const storage=memoryStorage();
   game(storage)(`
-    for (depth=1;depth<=10;depth++) {
+    for (depth=1;depth<=MAXD;depth++) {
       genLevel(); checkpoint();
       const saved=parseProfile(JSON.stringify(profile));
       assert.deepEqual(saved.run.map,[...map]);
@@ -1443,8 +1449,11 @@ test('matching set thresholds follow swaps and a wearable amulet never grants vi
     assert.equal(gearBonuses().dodge,5);assert.equal(pDef(),1);
     assert.equal(gearBonuses().drain,0);assert.equal(player.pack.length,6);
     closeMenu();
+    assert.ok(!player.amulet);
+    depth=10;genLevel();
     const quest={kind:'amulet'};items.push(quest);pickup(quest);
-    assert.equal(state,'win');
+    assert.ok(player.amulet);
+    assert.equal(state,'play');
   `);
 });
 
@@ -1632,7 +1641,7 @@ test('sockets alter actual critical hits and charged damage only while equipped'
 test('optional sites, elite modifiers and disguised chests leave the opening chest and guardians alone',()=>{
   game()(`
     const mods=new Set(),kinds=new Set();
-    for (let d=1;d<=10;d++) {
+    for (let d=1;d<=MAXD;d++) {
       depth=d;genLevel();
       assert.ok(validRun(captureRun()));
       assert.equal(monsters.filter(m=>m.elite).length,d>=5?2:1);
@@ -2065,5 +2074,152 @@ test('pre-village saves migrate and malformed town records are rejected',()=>{
       {ranks:{...freshTown().ranks,guild:1},contract:{id:'hunt',progress:11}},
       {ranks:{...freshTown().ranks,treasury:1},vault:[{item:freshStarter(),packed:'yes',returnable:true}]}
     ])assert.throws(()=>parseProfile(JSON.stringify({...old,town:{...freshTown(),...bad}})),/Invalid village/);
+  `);
+});
+
+test('a saved Lich arena without stairs opens on pickup and resumes the same story line',()=>{
+  const store=memoryStorage();
+  game(store)(`
+    depth=10;genLevel();recordFloor();
+    map[map.indexOf(STAIRS)]=FLOOR;
+    const boss=floorBoss();monsters=[boss];
+    player.x=boss.x;player.y=boss.y+1;
+    kill(boss);
+    while(menu==='level')chooseUpgrade(0);
+    checkpoint();
+    const old=JSON.parse(JSON.stringify(profile));
+    delete old.campaign;
+    profile=parseProfile(JSON.stringify(old));
+    restoreRun(profile.run);
+    assert.equal(map.includes(STAIRS),false);
+    assert.ok(playerMove(0,-1));endTurn();
+    assert.equal(map[idx(player.x,player.y)],STAIRS);
+    assert.equal(profile.wins.knight,0);
+    assert.ok(profile.feats.includes('amulet'));
+    assert.equal(stairsSealed(),false);
+    descend();assert.equal(depth,11);
+    assert.equal(menu,'story');assert.equal(player.storyPage,0);
+    advanceChapter();assert.equal(player.storyPage,1);
+    assert.equal(turn,1);
+  `);
+  game(store,false)(`
+    assert.equal(profile.best,11);
+    restoreRun(profile.run);
+    assert.equal(menu,'story');assert.equal(player.storyPage,1);
+    assert.equal(turn,1);
+    advanceChapter(true);
+    assert.equal(menu,null);assert.equal(player.storyPage,undefined);
+    assert.equal(turn,1);assert.equal(player.amulet,true);
+    restoreRun(parseProfile(JSON.stringify(profile)).run);
+    assert.equal(menu,null);assert.equal(depth,11);
+  `);
+});
+
+test('every later guardian changes its warning pattern without moving a pending strike',()=>{
+  game(memoryStorage())(`
+    for(const d of [13,16,19,22,25]){
+      depth=d;genLevel();
+      const b=floorBoss(),skill=MON[b.type].skill;
+      monsters=[b];player.x=b.x;player.y=b.y+1;
+      const first=strikeTiles(b,skill);
+      assert.ok(first.includes(idx(player.x,player.y)));
+      prepareStrike(b);
+      b.hp=Math.floor(b.maxhp/2);
+      const second=strikeTiles(b,skill);
+      assert.notDeepEqual(first.slice().sort(),second.slice().sort());
+      for(const tiles of [first,second]){
+        assert.ok(tiles.includes(idx(player.x,player.y)));
+        assert.ok(DIRS.some(([x,y])=>canStep(player.x,player.y,x,y) &&
+          !monsterAt(player.x+x,player.y+y) && !tiles.includes(idx(player.x+x,player.y+y))));
+      }
+      checkpoint();
+      restoreRun(parseProfile(JSON.stringify(profile)).run);
+      assert.deepEqual(floorBoss().cast,first);
+      const [a,c]=DIRS.find(([x,y])=>canStep(player.x,player.y,x,y) &&
+        !monsterAt(player.x+x,player.y+y) && !first.includes(idx(player.x+x,player.y+y)));
+      player.x+=a;player.y+=c;
+      const hp=player.hp;resolveStrike(floorBoss());assert.equal(player.hp,hp);
+    }
+  `);
+});
+
+test('lost pages are safe optional pickups and their Library entries survive death',()=>{
+  const store=memoryStorage();
+  game(store)(`
+    for(let pass=0;pass<2;pass++)for(depth=11;depth<=25;depth++){
+      genLevel();
+      const pages=items.filter(o=>o.kind==='folio');
+      assert.equal(pages.length,[12,15,18,21,24].includes(depth)?1:0);
+      if(!pages.length)continue;
+      const {x,y}=pages[0],k=idx(x,y);
+      assert.equal(map[k],FLOOR);
+      assert.ok(!traps.has(k) && !hazards.has(k) && !monsterAt(x,y));
+      checkpoint();restoreRun(parseProfile(JSON.stringify(profile)).run);
+      player.x=x;player.y=y;onEnter();
+      assert.ok(!itemAt(x,y) && profile.town.lore.includes('page'+depth));
+    }
+    depth=25;die();
+  `);
+  game(store,false)(`
+    assert.deepEqual(profile.town.lore,['page12','page15','page18','page21','page24']);
+    for(const id of profile.town.lore)assert.ok(CHRONICLES[id][1]);
+  `);
+});
+
+test('the last four stairs require their own guardian and the final throne has no exit',()=>{
+  game(memoryStorage())(`
+    for(const d of [13,16,19,22]){
+      depth=d;genLevel();
+      const b=floorBoss(),r=rooms.at(-1),before=new Set(items);
+      player.x=r.cx;player.y=r.cy;
+      descend();assert.equal(depth,d);assert.ok(stairsSealed());
+      kill(b);while(menu==='level')chooseUpgrade(1);
+      assert.ok(!stairsSealed());
+      assert.ok(items.some(o=>!before.has(o) && o.rarity===4));
+      assert.ok(profile.town.lore.includes(b.type));
+      descend();assert.equal(depth,d+1);
+      assert.equal(menu,'story');advanceChapter(true);
+    }
+    depth=25;genLevel();
+    assert.equal(map.indexOf(STAIRS),-1);assert.equal(floorBoss().type,'eclipse');
+  `);
+});
+
+test('the Dawn Ember survives reload and its epilogue grants exactly one victory',()=>{
+  const store=memoryStorage();
+  game(store)(`
+    depth=25;genLevel();const b=floorBoss();monsters=[b];
+    player.x=b.x;player.y=b.y+1;items.push({kind:'gold',amt:10,x:b.x,y:b.y});
+    kill(b);while(menu==='level')chooseUpgrade(0);
+    assert.equal(itemAt(b.x,b.y).kind,'dawn');
+    assert.equal(state,'play');assert.equal(profile.history.length,0);
+    checkpoint();
+  `);
+  game(store,false)(`
+    restoreRun(profile.run);
+    assert.ok(playerMove(0,-1));
+    assert.equal(state,'win');assert.equal(menu,'story');assert.equal(profile.run,null);
+    const earned=profile.earned;advanceChapter();advanceChapter(true);win();
+    assert.equal(menu,null);assert.equal(profile.earned,earned);
+    assert.ok(profile.feats.includes('dawn') && profile.feats.includes('eclipse'));
+    assert.equal(profile.wins.knight,1);assert.equal(profile.best,26);
+    assert.equal(profile.history.length,1);assert.equal(profile.history[0].depth,25);
+  `);
+  game(store,false)(`
+    assert.equal(profile.run,null);assert.equal(profile.best,26);assert.equal(profile.modeWins.normal,1);
+  `);
+});
+
+test('invalid story positions and misplaced campaign rewards cannot be imported',()=>{
+  game(memoryStorage())(`
+    for(const d of [1,11,12,25]){
+      depth=d;genLevel();checkpoint();
+      const data=JSON.parse(JSON.stringify(profile));
+      data.run.player.storyPage=d===11?3:0;
+      assert.throws(()=>parseProfile(JSON.stringify(data)),/Invalid save/);
+      delete data.run.player.storyPage;
+      data.run.items.push({kind:d===25?'folio':'dawn',x:player.x,y:player.y});
+      assert.throws(()=>parseProfile(JSON.stringify(data)),/Invalid save/);
+    }
   `);
 });

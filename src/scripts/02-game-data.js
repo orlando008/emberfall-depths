@@ -1,6 +1,6 @@
 'use strict';
 // ================= Data =================
-const W = 56, H = 36, FLOOR = 0, WALL = 1, STAIRS = 2, MAXD = 10;
+const W = 56, H = 36, FLOOR = 0, WALL = 1, STAIRS = 2, MAXD = 25;
 const DOOR = 3, OPEN_DOOR = 4, CHEST = 5, EMPTY_CHEST = 6;
 const BARREL = 7, SPLINTERS = 8, FOUNTAIN = 9, DRY_FOUNTAIN = 10, CRACKED_WALL = 11, MERCHANT = 12, SITE = 13;
 const MON = {

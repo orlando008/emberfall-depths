@@ -87,6 +87,13 @@ function drawLoadout(body) {
       powers.append(el('p','',ally.name+' · '+ally.effect));
     }
     panel.append(powers);
+    const pages=Object.entries(FOLIOS).filter(([d])=>profile.town.lore.includes('page'+d));
+    if (pages.length) {
+      const journal=el('details','powers');
+      journal.append(el('summary','','Lost pages · '+pages.length+' / '+Object.keys(FOLIOS).length));
+      for (const [, [title,text]] of pages) journal.append(el('h3','',title),el('p','',text));
+      panel.append(journal);
+    }
     const quest=profile.town.contract;
     if (quest) {
       const q=CONTRACTS[quest.id];

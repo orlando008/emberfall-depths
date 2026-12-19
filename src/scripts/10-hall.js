@@ -113,7 +113,7 @@ function heroCards(body) {
   function updateMode() {
     const mode=MODES[selectedMode];
     for (const b of modes.children) b.setAttribute('aria-pressed',String(b.dataset.id===selectedMode));
-    details.replaceChildren(mode.hint,el('br'),el('small','',mode.boss+' Embers per boss · '+mode.win+' for the Amulet'));
+    details.replaceChildren(mode.hint,el('br'),el('small','',mode.boss+' Embers per boss · '+mode.win+' for victory'));
   }
   for (const [key,spec] of Object.entries(MODES)) {
     const b=control('','',()=>{
@@ -154,7 +154,7 @@ function heroCards(body) {
 }
 
 function legacyRows(body) {
-  body.append(el('p','hint','Earn 1 Ember per descent and 2 per achievement. Boss and Amulet rewards vary by difficulty.'));
+  body.append(el('p','hint','Earn 1 Ember per descent and 2 per achievement. Boss and victory rewards vary by difficulty.'));
   for (const [key,perk] of Object.entries(LEGACY)) {
     const rank=profile.upgrades[key], cost=perk.prices[rank];
     const row=el('div','entry'), info=el('div');
@@ -241,7 +241,7 @@ function profileRows(body) {
     info.append(el('strong','',label+' · '+heroTitle(h)+' · '+MODES[h.difficulty].name),
       el('span','desc','Depth '+h.depth+' · Level '+h.level+' · '+h.kills+' kills · '+h.turn+' turns'),
       el('small','',new Date(h.date).toLocaleDateString()+' · +'+h.earned+' Embers'));
-    row.append(art(h.result==='win'?'amulet':heroArt(h)),info);
+    row.append(art(h.result==='win'?(h.depth===MAXD?'dawn':'amulet'):heroArt(h)),info);
     body.append(row);
   }
 }

@@ -6,7 +6,7 @@ const validCount = (n,max=999999999) => Number.isSafeInteger(n) && n>=0 && n<=ma
 const known = (table,key) => typeof key==='string' && Object.hasOwn(table,key);
 const listOf = (xs,check) => Array.isArray(xs) && xs.every(check);
 function freshProfile(index=0) {
-  return {version:2, town:freshTown(), name:'Player '+(index+1), difficulty:'normal', embers:0, earned:0, kills:0, best:0,
+  return {version:2, campaign:MAXD, town:freshTown(), name:'Player '+(index+1), difficulty:'normal', embers:0, earned:0, kills:0, best:0,
     last:'knight', feats:[], upgrades:{heart:0,purse:0,map:0,flask:0}, wins:{knight:0,rogue:0,mage:0},
     modeWins:{normal:0,hard:0,nightmare:0}, deaths:0, retired:0, history:[], run:null};
 }
@@ -17,7 +17,8 @@ function validRun(d) {
   const alive=o=>point(o) && validCount(o.maxhp) && validCount(o.hp,o.maxhp) && o.hp>0;
   const p=d?.player;
   return d?.state==='play' && validCount(d.depth,MAXD) && d.depth>0 && validCount(d.turn) && validCount(d.summons)
-    && alive(p) && validSkills(p) && validLoot(p) && !p.victory && known(HEROES,p.hero) && known(MODES,p.difficulty)
+    && alive(p) && validStory(d) && (p.amulet===undefined || (p.amulet===true && d.depth>=10))
+    && validSkills(p) && validLoot(p) && !p.victory && known(HEROES,p.hero) && known(MODES,p.difficulty)
     && ['earned','kills','readyTurn','baseAtk','baseDef','lvl','xp','next','critBonus','drain','gold','potions',
       'scrollMap','scrollTele','poison','regen'].every(k=>validCount(p[k])) && p.lvl>0 && p.next>0
     && validEquipment({kind:'weapon',tier:p.wpn,rarity:p.wpnRarity}) && validEquipment({kind:'armor',tier:p.arm,rarity:p.armRarity})
@@ -35,7 +36,8 @@ function validRun(d) {
       && (m.hoard===undefined || (m.type==='mimic' && (goods(m.hoard) ||
           (m.hoard?.kind==='gold' && validCount(m.hoard.amt)))))
       && (!m.cast || (MON[m.type].skill && listOf(m.cast,tile))))
-    && listOf(d.items,o=>point(o) && (goods(o) || o.kind==='amulet' || (o.kind==='gold' && validCount(o.amt))))
+    && listOf(d.items,o=>point(o) && (goods(o) || (o.kind==='amulet' && d.depth===10) ||
+      (o.kind==='folio' && !!FOLIOS[d.depth]) || (o.kind==='dawn' && d.depth===MAXD) || (o.kind==='gold' && validCount(o.amt))))
     && validDungeon(d)
     && listOf(d.stock,o=>goods(o) && validCount(o.left) && validCount(o.price));
 }
@@ -45,6 +47,8 @@ function parseProfile(raw,index=0) {
       !validCount(data.best,MAXD+1) || !known(HEROES,data.last) ||
       !listOf(data.feats,id=>known(FEATS,id)) || data.feats.length>Object.keys(FEATS).length) throw Error('Invalid profile');
   Object.assign(out,{best:data.best,last:data.last,kills:data.kills,embers:data.embers,feats:[...new Set(data.feats)]});
+  // Older profiles stored 11 as a victory marker for the ten-floor game.
+  if (data.campaign===undefined && out.best===11) out.best=10;
   out.earned=out.embers;
   for (const key of Object.keys(LEGACY)) {
     if (!validCount(data.upgrades?.[key],LEGACY[key].prices.length)) throw Error('Invalid upgrade');
@@ -80,7 +84,7 @@ function parseProfile(raw,index=0) {
 
 function readSlot(index) {
   const data=freshProfile(index);
-  if (index===0) data.best=clamp(best,0,MAXD+1);
+  if (index===0) data.best=clamp(best,0,10);
   try {
     const saved=localStorage.getItem(SLOT_KEY+index) ?? (index===0 && localStorage.getItem('emberfall_profile_v1'));
     return {data:saved ? parseProfile(saved,index) : data,writable:true};
@@ -137,6 +141,7 @@ function restoreRun(d) {
   gearNotice=bossIntro=powerEffect=meleeEffect=null; shake=0; help=false; facing=1;
   closeMenu();
   if (player.choices.length) openMenu('level');
+  else if (player.storyPage!==undefined) openMenu('story');
   openings.clear(); computeFOV(); computeDist();
   addMsg('Run restored.','#94e8d5');
 }

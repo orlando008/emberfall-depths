@@ -5,7 +5,8 @@ const songSelect=document.getElementById('song');
 const muteButton=document.getElementById('quiet');
 const motionBox=document.getElementById('reduced');
 const songArt=document.getElementById('songArt');
-const songIcons={hall:'ember',keep:'imp',grove:'sporecap',vaults:'watcher',throne:'wraith',guardian:'warden',lich:'lich'};
+const songIcons={hall:'ember',keep:'imp',grove:'sporecap',vaults:'watcher',throne:'wraith',guardian:'warden',lich:'lich',
+  bells:'siren',brass:'rivet',orchard:'moth',stars:'scribe',sun:'flare',eclipse:'eclipse'};
 
 function showSong() {
   const key=previewTrack || gameTrack();
