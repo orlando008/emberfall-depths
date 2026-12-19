@@ -95,6 +95,7 @@ function equipFromPack(item) {
   wear(item);
   addMsg('Equipped ' + gearTitle(item) + '.', quality(item).color);
   sfx('gear');
+  checkpoint();
 }
 
 function salvage(item) {
@@ -105,4 +106,5 @@ function salvage(item) {
   player.gold += price;
   addMsg(`Salvaged ${gearTitle(item)} for ${price} gold.`, '#ffd56b');
   sfx('gold');
+  checkpoint();
 }

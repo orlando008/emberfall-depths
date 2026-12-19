@@ -56,7 +56,8 @@ function mini(x,y,ms,compact,now){
  const w=W*ms,h=H*ms;
  panel(x-10,y-36,w+20,h+67);
  type(realm().name,x+w/2,y+h+15,realm().color,compact?12:15,'center',serif,true,w-4);
- type('DEPTH '+String(depth).padStart(2,'0'),x+3,y-17,gold,compact?12:15);
+ const label=(compact?'D':'Depth ')+depth+' · '+mode().name;
+ type(label,x+2,y-17,mode().color,compact?11:14,'left',sans,true,w-(compact?38:66));
  type(compact?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
  for(let j=0;j<W*H;j++){
@@ -158,10 +159,10 @@ function drawHUD(now){
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Class power','F'],['Descend','Enter'],['Options / mute','O / M']];
+   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Class power','F'],['Descend','Enter'],['Save & exit','P'],['Options / mute','O / M']];
    const left=VW-pad-298,top=y-274;
    panel(left,top,298,263);buttons.push({x:left,y:top,w:298,h:263,code:'help'});
-   lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
+   lines.forEach(([k,v],i)=>{type(k,left+18,top+21+22*i,gold,14,'left',sans);type(v,VW-pad-18,top+21+22*i,milk,13,'right')})
   }
  }
  if(state==='play'&&!menu){
@@ -217,7 +218,7 @@ function drawTitle(now){
  cinders(now,Math.round(VW/12));
  const bh=Math.min(60,VH*.077,VW*.145),bw=Math.min(312,bh*5.45);
  const y=portrait?Math.min(VH*.75,top+h*.97+bh*.5):Math.min(VH*.803,top+h*.89);
- mainButton(x,y,bw,bh,'CHOOSE HERO',now);
+ mainButton(x,y,bw,bh,profile.run?'CONTINUE':'CHOOSE HERO',now);
  const miniSize=clamp(VH*.019,11,16);
  if(portrait){
    type('Descend ten floors. Slay the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
@@ -225,7 +226,7 @@ function drawTitle(now){
    type('Tap a tile to move, attack or interact',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
  }else{
    type('Descend ten floors. Slay the Lich. Claim the Emerald Amulet.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
-   type('Enter to choose a hero    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
+   type('Enter for Hall of Heroes    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  sound(VW-55,13,42);
  if(best)type(best>MAXD?'◆  Amulet claimed  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
@@ -253,7 +254,7 @@ function drawEnd(now){
  type(reason,0,-61,milk,17,'center',serif,true,444);
  rect(-218,-35,436,118,'#080e1f');
  icon(player.hero,-173,4,65);
- type(heroOf().name+'  ·  Level '+player.lvl,-128,-7,heroOf().color,19,'left',serif);
+ type(heroOf().name+'  ·  Level '+player.lvl+'  ·  '+mode().name,-128,-7,heroOf().color,19,'left',serif);
  type(realm().name+'  ·  Depth '+depth,-128,17,mutedInk,15,'left',sans);
  rect(-204,38,408,1,'#39314a');
  const stats=[['skull',player.kills,'kills'],['coin',player.gold,'gold'],['star',turn,'turns']];

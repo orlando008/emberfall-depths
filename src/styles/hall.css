@@ -83,3 +83,41 @@
   #hall .unlock canvas {width:16px;height:16px}
   #hall strong {font-size:15px}
 }
+#hall .modes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#hall .modes button,#hall .resume,#hall .rename {display:flex;align-items:center;justify-content:center;gap:8px}
+#hall .modes button {padding:6px;--hue:#ffcf89}
+#hall .modes canvas {width:30px;height:30px}
+#hall .modes [aria-pressed=true] {color:var(--hue);border-color:var(--hue);background:linear-gradient(#343952,#21283d);box-shadow:inset 0 -2px var(--hue)}
+#hall .slots button {flex-direction:column;overflow-wrap:anywhere;gap:4px}
+#hall .slots span {max-width:100%}
+#hall .slots canvas {width:52px;height:52px}
+#hall .resume {width:100%;margin-bottom:12px;background:linear-gradient(115deg,#123639,#142836);border-color:#65e6c0;text-align:left;color:#74efc6}
+#hall .resume div {flex:1}
+#hall .resume strong {color:#91ffdf}
+#hall .rename {margin:12px auto}
+#hall .rename input {background:#0b1224;border:1px solid #526284;color:#ffefcd;border-radius:4px;font:16px Arial;padding:9px;min-width:0}
+#hall .status,#hall .hint {overflow-wrap:anywhere}
+@media (max-width:620px),(max-height:540px) {
+  #hall .modes {gap:5px}
+  #hall .modes button {font-size:12px;gap:3px;padding:4px 2px}
+  #hall .modes canvas {width:22px;height:22px}
+  #hall .slots canvas {width:40px;height:40px}
+  #hall .slots small {font-size:10px}
+  #hall nav button {padding:4px 2px;font-size:11px}
+  #hall .resume {margin-bottom:7px;padding:5px 8px}
+  #hall .resume canvas {width:36px;height:36px}
+  #hall .hint small {font-size:11px}
+}
+@media (max-width:360px) {
+  #hall .modes:not(.slots) canvas {display:none}
+  #hall h2 {font-size:16px}
+  #hall nav button {font-size:10px}
+}
+@media (min-width:621px) and (min-height:541px) and (max-height:840px) {
+  #hall .portrait {min-height:100px}
+  #hall .portrait canvas {width:92px;height:92px}
+  #hall .bio {padding:9px 12px;gap:4px}
+  #hall .hero b {margin-top:6px}
+  #hall .heroes + .hint {margin-top:8px}
+  #hall .resume {padding:5px 12px;margin-bottom:8px}
+}

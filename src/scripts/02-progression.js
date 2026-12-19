@@ -13,7 +13,7 @@ function openMenu(name) {
 }
 
 const supplies = {
-  potion: {name: 'Healing potion', slot: 'potions', effect: 'Cure poison and restore 45% HP, at least 15'},
+  potion: {name: 'Healing potion', slot: 'potions', get effect() { return 'Cure poison and restore '+potionHealing()+' HP'; }},
   scrollMap: {name: 'Scroll of Mapping', slot: 'scrollMap', effect: 'Reveal the floor layout'},
   scrollTele: {name: 'Scroll of Teleport', slot: 'scrollTele', effect: 'Escape to a distant tile'}
 };
@@ -46,9 +46,14 @@ function purchase(item) {
   item.left--;
   unlock('trade');
   sfx('pick');
-  if (isGear(item)) return gearTitle(item) + ' · ' + collectGear(item);
+  if (isGear(item)) {
+    const message=gearTitle(item) + ' · ' + collectGear(item);
+    checkpoint();
+    return message;
+  }
   const supply = supplies[item.kind];
   player[supply.slot]++;
+  checkpoint();
   const message = supply.name + ' added to your supplies.';
   addMsg(message, '#ffdd98');
   return message;
@@ -75,7 +80,8 @@ function chooseUpgrade(index) {
     closeMenu();
     if (player.deferredTurn) {
       player.deferredTurn = false;
-      endTurn();
+      return endTurn();
     }
   }
+  checkpoint();
 }

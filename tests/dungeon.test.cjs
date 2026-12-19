@@ -6,13 +6,13 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 // Load the game's classic scripts in their own shared scope, without a DOM.
-function game(localStorage) {
+function game(localStorage, start=true) {
   const context = vm.createContext({
     assert, performance, localStorage, innerWidth: 800, innerHeight: 600,
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-heroes', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -22,7 +22,7 @@ function game(localStorage) {
     let seed = 366;
     Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     muted = true;
-    newGame();
+    ${start ? 'newGame();' : ''}
     function hall(tile) {
       map.fill(WALL);
       seen.fill(0);
@@ -891,5 +891,167 @@ test('the run recap records a fatal strike or hazard and clears it for the next 
     traps.add(idx(4,5));
     playerMove(1,0);endTurn();
     assert.equal(player.felledBy,'floor spikes');
+  `);
+});
+
+function memoryStorage() {
+  const data=new Map();
+  return {getItem:key=>data.get(key) ?? null,setItem:(key,value)=>data.set(key,value)};
+}
+
+test('difficulty scales enemy stats, recovery and rewards while Legacy bonuses stay additive', () => {
+  game()(`
+    const stats=[];
+    for (const id of ['normal','hard','nightmare']) {
+      newGame('knight',id);
+      depth=6; genLevel(); recordFloor();
+      const boss=floorBoss();
+      stats.push([boss.maxhp,boss.atk,enemyAttack(12),potionHealing()]);
+      assert.equal(profile.feats.includes('steady'),id==='normal');
+      const before=profile.embers;
+      kill(boss);
+      assert.equal(profile.embers-before,mode().boss+4);
+      const paid=profile.embers;
+      win(); win();
+      assert.equal(profile.embers-paid,mode().win+(id==='normal'?2:4));
+      assert.equal(profile.modeWins[id],1);
+      assert.equal(profile.history[0].earned,player.earned);
+      assert.equal(profile.run,null);
+      assert.ok(profile.feats.includes({normal:'steady',hard:'oath',nightmare:'night'}[id]));
+      profile=freshProfile();
+    }
+    assert.deepEqual(stats,[[64,11,12,15],[72,12,14,15],[80,14,15,12]]);
+    profile.upgrades.heart=3;
+    newGame('knight','nightmare');
+    depth=6; genLevel();
+    assert.equal(floorBoss().maxhp,80);
+    assert.equal(player.maxhp,36);
+    hall(FLOOR);
+    player.hp=30;
+    for (let i=0;i<13;i++) endTurn();
+    assert.equal(player.hp,30);
+    endTurn(); assert.equal(player.hp,31);
+  `);
+});
+
+test('legacy migration preserves purchases, wins and the active slot across restarts', () => {
+  const storage=memoryStorage();
+  storage.setItem('emberfall_profile_v1',JSON.stringify({
+    version:1,embers:7,kills:43,best:11,last:'mage',feats:['first','amulet'],
+    upgrades:{heart:2,purse:1,map:0,flask:0},wins:{knight:0,rogue:0,mage:2}
+  }));
+  game(storage,false)(`
+    assert.equal(profile.earned,24);
+    assert.equal(profile.modeWins.normal,2);
+    assert.equal(profile.history.length,0);
+    newGame('mage','hard');
+    assert.equal(player.hp,28);
+    state='title'; selectSlot(1);
+    assert.equal(profile.kills,0); assert.equal(best,0);
+    profile.name='Second';
+    newGame('rogue','nightmare'); endTurn();
+    selectSlot(0); assert.equal(activeSlot,1);
+  `);
+  game(storage,false)(`
+    assert.equal(activeSlot,1); assert.equal(profile.name,'Second');
+    assert.equal(profile.run.turn,1);
+    restoreRun(profile.run);
+    assert.equal(player.hero,'rogue'); assert.equal(player.difficulty,'nightmare');
+    die(); die();
+    assert.equal(profile.deaths,1); assert.equal(profile.run,null);
+    selectSlot(0);
+    assert.equal(best,11); assert.equal(profile.run.player.hero,'mage');
+    assert.equal(profile.run.turn,0);
+    assert.equal(profile.kills,43); assert.equal(profile.embers,7);
+    selectSlot(2); assert.equal(profile.run,null); assert.equal(profile.history.length,0);
+  `);
+});
+
+test('reload preserves the marked strike, cooldown, fog and all pending choices before exactly one enemy turn', () => {
+  const storage=memoryStorage();
+  game(storage)(`
+    hall(FLOOR); const foe=spawn('imp',6,5);
+    prepareStrike(foe); player.readyTurn=4; traps.add(idx(7,5));
+    hazards.add(idx(8,5)); trapFound.add(idx(2,5));
+    gainXP(53); endTurn();
+    assert.equal(player.choices.length,2);
+    assert.equal(turn,0);
+  `);
+  game(storage,false)(`
+    const saved=profile.run;
+    restoreRun(saved);
+    assert.equal(menu,'level'); assert.equal(cooldown(),4);
+    assert.deepEqual([...map],saved.map); assert.deepEqual([...seen],saved.seen);
+    assert.ok(hazards.has(idx(8,5)) && traps.has(idx(7,5)) && trapFound.has(idx(2,5)));
+    assert.deepEqual(castingEnemy().cast,[idx(3,5)]);
+    chooseUpgrade(0);
+    assert.equal(turn,0); assert.equal(player.baseAtk,5);
+  `);
+  game(storage,false)(`
+    restoreRun(profile.run);
+    assert.equal(player.choices.length,1);
+    chooseUpgrade(0);
+    assert.equal(menu,null); assert.equal(turn,1); assert.equal(cooldown(),3);
+    assert.equal(player.baseAtk,6);
+    assert.equal(player.hp,player.maxhp-4);
+    assert.equal(castingEnemy(),undefined);
+  `);
+});
+
+test('zero-turn transactions and all ten dungeon floors survive profile export and reload', () => {
+  const storage=memoryStorage();
+  game(storage)(`
+    for (depth=1;depth<=10;depth++) {
+      genLevel(); checkpoint();
+      const saved=parseProfile(JSON.stringify(profile));
+      assert.deepEqual(saved.run.map,[...map]);
+      restoreRun(saved.run);
+      assert.equal(depth,saved.run.depth);
+    }
+    newGame('mage','hard');
+    player.gold=1000; openMenu('trade');
+    purchase(stock[0]); purchase(stock[3]);
+    openMenu('pack');
+    equipFromPack(player.pack[0]);
+    assert.equal(player.wpn,1);
+  `);
+  game(storage,false)(`
+    restoreRun(profile.run);
+    assert.equal(turn,0); assert.equal(player.potions,2);
+    assert.equal(stock[0].left,1); assert.equal(stock[3].left,0);
+    assert.equal(player.wpn,1); assert.equal(player.pack.length,1);
+    assert.equal(profile.earned,player.earned);
+    openMenu('pack'); salvage(player.pack[0]);
+  `);
+  game(storage,false)(`
+    assert.equal(profile.run.player.pack.length,0);
+    for (const corrupt of [
+      d=>d.map.pop(),d=>d.player.hero='invalid',d=>d.player.difficulty='impossible',
+      d=>d.player.choices.push({level:2,extra:'fake'}),d=>d.stock[0].kind='broken',
+      d=>d.monsters[0].cast=[-1],d=>d.player.arm=999
+    ]) {
+      const copy=JSON.parse(JSON.stringify(profile));
+      corrupt(copy.run);
+      assert.throws(()=>parseProfile(JSON.stringify(copy)));
+    }
+  `);
+});
+
+test('history keeps the latest 20 outcomes while lifetime totals continue', () => {
+  const storage=memoryStorage();
+  game(storage,false)(`
+    for (let i=0;i<21;i++) {
+      newGame(); turn=i; die();
+    }
+    newGame('mage','hard'); state='title'; finishRun('retired',profile.run);
+    newGame('rogue','nightmare'); win();
+  `);
+  game(storage,false)(`
+    assert.equal(profile.run,null);
+    assert.equal(profile.deaths,21); assert.equal(profile.retired,1);
+    assert.equal(profile.history.length,20);
+    assert.deepEqual(profile.history.slice(0,3).map(h=>h.result),['win','retired','dead']);
+    assert.equal(profile.history.at(-1).turn,3);
+    assert.equal(profile.wins.rogue,1); assert.equal(profile.modeWins.nightmare,1);
   `);
 });

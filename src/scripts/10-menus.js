@@ -61,7 +61,7 @@ function drawInventory(body) {
   const spec=heroOf();
   const summary=el('div','row');
   const text=el('div','info');
-  text.append(el('strong','',spec.name+' · '+spec.power),
+  text.append(el('strong','',spec.name+' · '+spec.power+' · '+mode().name),
     el('span','',spec.detail),el('small','', 'F · '+(cooldown() ? cooldown()+' turns left' : 'Ready')+'  ·  '+player.earned+' Embers this run'));
   summary.append(art(player.hero),text);
   body.append(stats(),summary);
@@ -149,6 +149,7 @@ function refreshMenu(message, item) {
     const status = el('span','',message || (trade ? 'Stock refreshes on the next floor.' : 'Compare gear with your equipped items.'));
     status.setAttribute('role','status');
     footer.append(status);
+    if (!trade) footer.append(control('Save & exit','save',saveAndExit));
     if (trade || atShop) {
       footer.append(control(trade ? 'Inventory' : 'Shop', '', () => {
         menu = trade ? 'pack' : 'trade';

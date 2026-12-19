@@ -73,3 +73,4 @@
   #menu header, #menu footer { padding:4px 10px; }
   #menu .row, #menu button.choice { margin-top:5px; padding:5px 8px; }
 }
+#menu .save {flex:none}

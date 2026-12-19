@@ -32,18 +32,38 @@ Choose a hero on the title screen or after a run. Tap a card or press **1**, **2
 
 Press **F** or tap the hero portrait on the action bar. A successful power costs one turn. A failed attempt costs nothing. The portrait counts down until the next use. Open the backpack to review your power and Embers earned this run.
 
+### Difficulty
+
+Choose a difficulty before descending. Your choice lasts for the whole run. Enemy bonuses increase gradually through depth 6. Permanent upgrades always benefit the hero without making enemies stronger.
+
+| Mode | Combat | Embers per boss | Embers for the Amulet | Achievement |
+| --- | --- | ---: | ---: | --- |
+| Normal | Original enemy strength and healing | 2 | 5 | Steady hand — reach depth 6 |
+| Hard | Enemies gain up to 13% health and hit 12.5% harder before rounding | 3 | 8 | Iron oath — claim the Amulet |
+| Nightmare | Enemies gain up to 25% health and hit 23% harder before rounding | 4 | 12 | Nightbreaker — claim the Amulet |
+
+On Nightmare, you recover 1 HP every 14 turns and potions restore 35% of maximum HP with a minimum of 12. On Normal and Hard, you recover 1 HP every 9–11 turns depending on level and potions restore 45% with a minimum of 15.
+
 ### Legacy and achievements
 
-Earn 1 Ember for descending a floor, 2 for defeating a boss, 2 for each new achievement and 5 for claiming the Emerald Amulet. Between runs, spend Embers on starting bonuses shared by all heroes.
+In addition to boss and Amulet rewards, earn 1 Ember per floor descended and 2 for each new achievement. Between runs, spend Embers on starting bonuses shared by all heroes.
 
 - **Hearthstone** grants 2 maximum HP per rank, up to 6.
 - **Coin pouch** adds 6 gold per rank, up to 18.
 - **Wayfinder** adds a Scroll of Mapping.
 - **Apothecary** adds a healing potion.
 
-The Achievements tab tracks 13 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Gear and levels reset each run.
+The Achievements tab tracks 16 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Gear and levels reset each run.
 
-The browser saves progress locally as you play. Before switching browsers or extracting a new ZIP, use **Legacy → Export profile**. Use **Import profile** in the new copy to restore permanent progress. Importing replaces the current profile after confirmation. The profile does not include an active dungeon run. If browser storage is unavailable, export before closing the game.
+### Saving and profiles
+
+Press **P** or open the backpack and choose **Save & exit** to return to the Hall. Select **Resume** to continue without spending a turn. The browser also saves after every turn, floor change, purchase, gear change and level-up choice. Resuming preserves the dungeon, enemy attacks, cooldowns and any choices you still need to make. Automatic movement stops.
+
+Open **Profiles** in the Hall to choose or rename one of three slots. Each keeps one unfinished run, separate upgrades and achievements, lifetime statistics and the last 20 victories, deaths and retirements. Starting over requires confirmation if a run is saved. Retiring ends the run and keeps your earned Embers. Legacy purchases apply when you start a new run.
+
+Phase 5 progress in the same browser storage carries into the first slot. Previous wins count as Normal. Run history starts with Phase 6.
+
+**Moving to a new ZIP or browser?** Use **Legacy → Export profile** in the old copy first. In the new copy, select the destination slot and choose **Legacy → Import profile**. Confirm to replace only that slot. Export each profile separately. Phase 6 exports include the saved run. If browser storage is unavailable, use **Save & exit** and export before closing the page.
 
 ## Exploring the dungeon
 
@@ -135,4 +155,4 @@ There is no build step or package install.
 
 With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
 
-Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Each run starts with a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
+Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.

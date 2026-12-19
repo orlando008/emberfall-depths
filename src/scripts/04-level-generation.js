@@ -18,6 +18,8 @@ function spawn(type, x, y) {
   const m = { type, x, y, rx: x, ry: y, name: b.name, maxhp: Math.round(b.hp * (1 + 0.12 * over)),
     atk: Math.round(b.atk * (1 + 0.06 * over)), def: b.def + Math.floor(over / 3), xp: b.xp,
     slow: !!b.slow, erratic: !!b.erratic, boss: !!b.boss, aware: 0, flash: 0, bt: 0, bx: 0, by: 0, ph: Math.random() * 6 };
+  m.maxhp = Math.round(m.maxhp*(1+mode().health*threatScale()));
+  m.atk = enemyAttack(m.atk);
   m.hp = m.maxhp; monsters.push(m); return m;
 }
 // Fit gates to single-tile passages just outside rooms. Keep junctions clear.
