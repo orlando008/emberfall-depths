@@ -4,9 +4,11 @@ const KEYS = { ArrowUp:[0,-1], KeyW:[0,-1], Numpad8:[0,-1], KeyK:[0,-1], ArrowDo
   ArrowLeft:[-1,0], KeyA:[-1,0], Numpad4:[-1,0], KeyH:[-1,0], ArrowRight:[1,0], KeyD:[1,0], Numpad6:[1,0], KeyL:[1,0],
   KeyQ:[-1,-1], Numpad7:[-1,-1], KeyE:[1,-1], Numpad9:[1,-1], KeyZ:[-1,1], Numpad1:[-1,1], KeyC:[1,1], Numpad3:[1,1] };
 addEventListener('keydown', e => {
+  if (heroHall.open) return;
+  if (state !== 'play' && e.repeat) return;
   if (e.code === 'KeyM') { muted = !muted; addMsg(muted ? 'Sound off.' : 'Sound on.', '#888'); return; }
-  if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); newGame(); } return; }
-  if (state === 'dead' || state === 'win') { if (e.code === 'KeyR' || e.code === 'Enter') { e.preventDefault(); newGame(); } return; }
+  if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); openHall(); } return; }
+  if (state === 'dead' || state === 'win') { if (e.code === 'KeyR' || e.code === 'Enter') { e.preventDefault(); openHall(); } return; }
   if (menu) {
     if (e.code === 'Escape' || e.code === 'KeyG' || e.code === 'KeyI') {
       e.preventDefault();
@@ -23,12 +25,13 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.repeat && (castingEnemy() || introducingBoss())) { e.preventDefault(); return; }
-  if (e.repeat && ['Digit1','Digit2','Digit3'].includes(e.code)) return;
+  if (e.repeat && ['KeyF','Digit1','Digit2','Digit3'].includes(e.code)) return;
   const now = performance.now();
   if (e.repeat && now - lastKey < 110) { e.preventDefault(); return; }
   travel = [];
   let acted = false, handled = true;
   if (KEYS[e.code]) acted = playerMove(KEYS[e.code][0], KEYS[e.code][1]);
+  else if (e.code === 'KeyF') acted = usePower();
   else if (e.code === 'Space' || e.code === 'Period' && !e.shiftKey || e.code === 'Numpad5') { acted = true; }
   else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === '>') { descend(); }
   else if (e.code === 'Digit1') acted = useItem(1);
@@ -41,7 +44,7 @@ addEventListener('keydown', e => {
 cv.addEventListener('mousedown', e => {
   if (AC && AC.state === 'suspended') AC.resume();
   if (state !== 'play') {
-    if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))newGame();
+    if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))openHall();
     return
   }
   if (menu) return;

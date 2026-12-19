@@ -29,7 +29,7 @@ function heroPanel(x,y,w,compact){
  if(!tiny){
   rect(x+13,y+12,56,56,'#876441');rect(x+14,y+13,54,54,'#10101f');
   glow(x+41,y+41,27,'#ae4123',.67);
-  ctx.drawImage(SPR.player.img,1,1,19,17,x+15,y+14,52,47);
+  ctx.drawImage(SPR[player.hero].img,1,1,22,20,x+15,y+14,52,47);
   rect(x+14,y+56,54,14,'#311829');type('LV '+p.lvl,x+41,y+63,gold,12,'center');
  }
  const u=x+(tiny?13:82),v=x+w-15;
@@ -127,14 +127,15 @@ function messages(x,y,w,rows,small){
 }
 function drawHUD(now){
  buttons=[];
- const small=VW<830||VH<560,pad=small?8:18,ms=small?2:VW>1400?4:3;
+ const small=VW<990||VH<560,pad=small?8:18,ms=small?2:VW>1400?4:3;
  const mw=ms*W+20,mx=VW-pad-mw;
  heroPanel(pad,pad,small?Math.min(276,mx-pad-8):276,small);
  mini(mx+10,pad+36,ms,small,now);
  const onStairs=map[idx(player.x,player.y)]===STAIRS;
- const s=small?Math.min(54,Math.floor((VW-130)/4)):66,gap=small?6:10;
- const n=small||onStairs?4:3,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap)/2);
- for(let i=0;i<n;i++)slot(sx+i*(s+gap),sy,s,i,small,onStairs);
+ const s=small?Math.min(54,Math.floor((VW-120)/5)):66,gap=small?4:10;
+ const n=small||onStairs?5:4,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap)/2);
+ powerSlot(sx,sy,s);
+ for(let i=0;i<n-1;i++)slot(sx+(i+1)*(s+gap),sy,s,i,small,onStairs);
  if(small){
   packButton(sx-48,sy+(s-42)/2,true);
   sound(sx+n*(s+gap),sy+(s-42)/2,42);
@@ -158,16 +159,16 @@ function drawHUD(now){
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
-   const left=VW-pad-298,top=y-250;
-   panel(left,top,298,239);buttons.push({x:left,y:top,w:298,h:239,code:'help'});
+   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Class power','F'],['Descend','Enter'],['Sound','M']];
+   const left=VW-pad-298,top=y-274;
+   panel(left,top,298,263);buttons.push({x:left,y:top,w:298,h:263,code:'help'});
    lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
   }
  }
  if(state==='play'&&!menu){
    const boss=floorBoss();
    if(castingEnemy() || (boss && vis[idx(boss.x,boss.y)]))encounterHUD(small,mx);
-   else drawGearNotice(now,small,mx);
+   else if(!featBanner(now,small,mx))drawGearNotice(now,small,mx);
  }
  cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
 }
@@ -217,7 +218,7 @@ function drawTitle(now){
  cinders(now,Math.round(VW/12));
  const bh=Math.min(60,VH*.077,VW*.145),bw=Math.min(312,bh*5.45);
  const y=portrait?Math.min(VH*.75,top+h*.97+bh*.5):Math.min(VH*.803,top+h*.89);
- mainButton(x,y,bw,bh,'BEGIN DESCENT',now);
+ mainButton(x,y,bw,bh,'CHOOSE HERO',now);
  const miniSize=clamp(VH*.019,11,16);
  if(portrait){
    type('Descend ten floors. Slay the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
@@ -225,7 +226,7 @@ function drawTitle(now){
    type('Tap a tile to move, attack or interact',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
  }else{
    type('Descend ten floors. Slay the Lich. Claim the Emerald Amulet.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
-   type('Enter or click to begin    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
+   type('Enter to choose a hero    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  if(best)type(best>MAXD?'◆  Amulet claimed  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
 }
@@ -239,8 +240,42 @@ function drawEnd(now){
  panel(-242,-180,484,360);glow(0,-111,85,won?'#11e598':'#dd2a14',.4);icon(won?'amulet':'skull',0,-111,91);
  type(won?'VICTORY':'YOU HAVE FALLEN',0,-41,accent,34,'center',serif);
  type(won?'The Emerald Amulet is yours. The Depths fall silent.':'Slain on depth '+depth+'.',0,0,milk,17,'center',serif);
- type('Level '+player.lvl+'   ·   '+player.kills+' kills   ·   '+player.gold+' gold   ·   '+turn+' turns',0,40,mutedInk,15,'center',sans);
- mainButton(0,100,264,52,'PLAY AGAIN',now);type('R  /  Enter  /  Click',0,149,gold,13,'center');
+ const kills=player.kills+(player.kills===1?' kill':' kills'), turns=turn+(turn===1?' turn':' turns');
+ type('Level '+player.lvl+'   ·   '+kills+'   ·   '+player.gold+' gold   ·   '+turns,0,40,mutedInk,15,'center',sans,true,444);
+ mainButton(0,100,264,52,'HALL OF HEROES',now);
+ type(heroOf().name+'   ·   +'+player.earned+' Embers this run   ·   '+profile.embers+' total',0,149,gold,15,'center',sans,true,440);
  ctx.restore()
 }
 
+
+function powerSlot(x,y,s) {
+  const spec=heroOf(), left=cooldown();
+  buttons.push({x,y,w:s,h:s,code:'KeyF'});
+  panel(x,y,s,s,hover(x,y,s,s));
+  if (!left) glow(x+s/2,y+s*.45,s*.53,spec.color,.52);
+  ctx.globalAlpha=left?.45:1;
+  icon(player.hero,x+s/2,y+s*.42,s*.69);
+  ctx.globalAlpha=1;
+  if (left) type(left,x+s/2,y+s*.45,milk,17,'center');
+  type('F',x+6,y+10,spec.color,11);
+  type(spec.short,x+s/2,y+s*.79,spec.color,s<55?10:12,'center',sans,true,s-10);
+}
+
+let noticeId, noticeStart;
+function featBanner(now,small,mx) {
+  const id=featNotices[0];
+  if (!id) return false;
+  if (noticeId!==id) {noticeId=id;noticeStart=now;}
+  if (now-noticeStart>2100) {featNotices.shift();noticeId=null;return false;}
+  const w=Math.min(270,VW-24), left=small?292:304;
+  const fits=mx-left>=w+8;
+  if (!fits && VH<600) return false;
+  const x=fits?clamp((VW-w)/2,left,mx-8-w):(VW-w)/2;
+  const y=fits?18:156;
+  const [name,,badge]=FEATS[id];
+  panel(x,y,w,56,true);
+  icon(badge,x+28,y+28,40);
+  type('ACHIEVEMENT   +2 EMBERS',x+53,y+17,gold,12,'left',mono,true,w-65);
+  type(name,x+53,y+37,milk,17,'left',serif,true,w-65);
+  return true;
+}

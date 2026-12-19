@@ -44,6 +44,7 @@ function purchase(item) {
   if (menu !== 'trade' || !stock.includes(item) || item.left <= 0 || player.gold < item.price) return;
   player.gold -= item.price;
   item.left--;
+  unlock('trade');
   sfx('pick');
   if (isGear(item)) return gearTitle(item) + ' · ' + collectGear(item);
   const supply = supplies[item.kind];

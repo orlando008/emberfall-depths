@@ -27,6 +27,8 @@ function boot(d) {
       torches = new Set(d.torches); traps = new Set(d.traps); trapFound = new Set(d.trapFound);
       hazards = new Set(d.hazards ?? []); hazardSeen = !!d.hazardSeen; bossIntro = null;
       monsters = d.monsters; items = d.items; travel = []; log = []; state = 'play';
+      if (!Object.hasOwn(HEROES,player.hero)) player.hero='knight';
+      player.earned ??= 0; player.readyTurn ??= 0;
       player.pack ??= []; player.choices ??= [];
       player.critBonus ??= 0; player.drain ??= 0;
       stock = d.stock ?? [];
