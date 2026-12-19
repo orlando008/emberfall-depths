@@ -15,29 +15,14 @@ function frame(now) {
   updateScore();
   requestAnimationFrame(frame);
 }
-// ================= Keep run across page reloads =================
+// Hosted previews resume automatically. Offline players choose Resume in the Hall.
 const hot = window.claude && window.claude.hot;
-if (hot) hot.snapshot(() => state === 'play' ? { state, depth, turn, summons, player,
-  map: Array.from(map), seen: Array.from(seen), torches: [...torches], hazards: [...hazards], hazardSeen, traps: [...traps], trapFound: [...trapFound],
-  monsters, items, rooms, stock } : {});
+if (hot) hot.snapshot(() => state==='play' ? {...captureRun(),slot:activeSlot} : {});
 function boot(d) {
-  try {
-    if (d && d.state === 'play' && d.map) {
-      depth = d.depth; turn = d.turn; summons = d.summons; player = d.player; rooms = d.rooms;
-      map = Uint8Array.from(d.map); seen = Uint8Array.from(d.seen); vis = new Uint8Array(W * H);
-      torches = new Set(d.torches); traps = new Set(d.traps); trapFound = new Set(d.trapFound);
-      hazards = new Set(d.hazards ?? []); hazardSeen = !!d.hazardSeen; bossIntro = null;
-      monsters = d.monsters; items = d.items; travel = []; log = []; state = 'play';
-      if (!Object.hasOwn(HEROES,player.hero)) player.hero='knight';
-      player.earned ??= 0; player.readyTurn ??= 0;
-      player.pack ??= []; player.choices ??= [];
-      player.critBonus ??= 0; player.drain ??= 0;
-      stock = d.stock ?? [];
-      closeMenu();
-      if (player.choices.length) openMenu('level');
-      openings.clear(); computeFOV(); computeDist(); addMsg('Run restored.', '#888');
-    }
-  } catch (e) { state = 'title'; }
+  if (d?.state==='play' && d.slot===activeSlot) {
+    const run=canSave ? profile.run : d;
+    if (validRun(run)) restoreRun(run);
+  }
   syncMenu();
   requestAnimationFrame(frame);
 }

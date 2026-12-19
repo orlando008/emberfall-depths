@@ -42,7 +42,7 @@ function resolveStrike(m) {
   m.readyAt = turn + skill.delay + 1;
   if (hit) {
     travel = [];
-    const dmg = Math.max(2,skill.force - Math.floor(pDef() * .65));
+    const dmg = Math.max(2,enemyAttack(skill.force) - Math.floor(pDef() * .65));
     player.hp -= dmg; player.flash = 1; shake = 8;
     if (player.hp<=0) player.felledBy=m.name+' · '+skill.name;
     sfx('hurt'); floatT(player.x,player.y,String(dmg),'#ff755d');

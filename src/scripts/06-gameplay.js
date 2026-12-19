@@ -1,24 +1,24 @@
 'use strict';
 // ================= Game flow =================
-function newGame(hero='knight') {
-  if (!Object.hasOwn(HEROES,hero)) return;
+function newGame(hero='knight',difficulty='normal') {
+  if (!Object.hasOwn(HEROES,hero) || !Object.hasOwn(MODES,difficulty)) return;
   const spec=HEROES[hero], perks=profile.upgrades;
   const health=spec.hp+2*perks.heart;
-  profile.last=hero;
+  profile.last=hero; profile.difficulty=difficulty;
   featNotices=[];
   closeMenu(); gearNotice = null;
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
-  player = { x: 0, y: 0, rx: 0, ry: 0, hero, earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
+  player = { x: 0, y: 0, rx: 0, ry: 0, hero, difficulty, earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
     pack: [], choices: [], critBonus: spec.crit, drain: 0,
     wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: perks.purse*6, potions: 1+perks.flask, scrollMap: perks.map, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
-  state = 'play'; recordFloor();
+  state = 'play'; recordFloor(); checkpoint();
   addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
 }
 function descend() {
   if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
   if (stairsSealed()) { addMsg('Defeat the ' + floorBoss().name + ' to break the seal.', '#ffac70'); return; }
-  depth++; recordFloor(); sfx('stairs'); genLevel();
+  depth++; recordFloor(); sfx('stairs'); genLevel(); checkpoint();
   const boss = floorBoss();
   const goal = depth === MAXD ? 'Defeat the Lich and claim the Amulet.' :
     boss ? 'Defeat the ' + boss.name + ' to unseal the stairs.' : 'Find the stairs.';
@@ -243,29 +243,34 @@ function monstersAct() {
 function endTurn() {
   // A killing blow can award multiple choices. Resolve them before the
   // monsters respond, then finish this one turn exactly once.
-  if (player.choices.length) { player.deferredTurn = true; return; }
+  if (state!=='play') return;
+  if (player.choices.length) { player.deferredTurn = true; checkpoint(); return; }
   turn++;
   if (player.poison > 0) tickPoison();
-  else if (player.hp > 0 && ++player.regen >= Math.max(9, 12 - player.lvl)) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
+  else if (player.hp > 0 && ++player.regen >= (player.difficulty==='nightmare' ? 14 : Math.max(9, 12 - player.lvl))) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
   if (player.hp <= 0) { die(); return; }
   computeFOV(); computeDist();
   monstersAct();
   if (player.hp <= 0 && state === 'play') die();
+  else checkpoint();
 }
 function die() {
+  if (state!=='play') return;
   state = 'dead'; player.hp = 0; travel = []; sfx('die'); burst(player.x, player.y, '#ff5050', 24);
   addMsg('You have fallen...', '#f55');
-  saveProfile();
+  finishRun('dead',{player,depth,turn});
 }
 function win() {
+  if (state!=='play') return;
   state = 'win'; travel = []; sfx('victory');
   recordVictory();
+  finishRun('win',{player,depth,turn});
 }
 function useItem(n) {
   if (n === 1) {
     if (!player.potions) { addMsg('You have no potions.', '#888'); return false; }
     if (player.hp >= player.maxhp) { addMsg('You are already at full health.', '#888'); return false; }
-    player.potions--; player.poison = 0; const h = Math.max(15, Math.round(player.maxhp * 0.45));
+    player.potions--; player.poison = 0; const h = potionHealing();
     player.hp = Math.min(player.maxhp, player.hp + h); sfx('potion'); burst(player.x, player.y, '#ff8a9a', 10);
     floatT(player.x, player.y, '+' + h, '#7f7'); addMsg(`You drink a potion and recover ${h} HP.`, '#7f7'); return true;
   }
