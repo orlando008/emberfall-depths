@@ -318,6 +318,8 @@ function stone(tx,ty){
         else if (edge < 42 && diamond % 16 === 0) dot(x,y,'#88d9b32e');
         if (Math.min(a,b) + Math.abs(edge-36) < 4) dot(x,y,'#7ae3c2');
       }
+    } else if (room && dungeon.sites.some(s=>s.kind==='puzzle' && rooms[s.room]===room)) {
+      sealMosaic(g,tx-room.cx,ty-room.cy);
     } else if (room && (room === rooms[0] || (room.w >= 5 && room.h >= 5 && room.cx % 2))) {
       compass(box, tx-room.cx, ty-room.cy, r);
     }

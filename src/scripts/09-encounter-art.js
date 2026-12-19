@@ -1,0 +1,104 @@
+'use strict';
+
+// Shared silhouettes for in-world encounters and their interaction panels.
+SPR.shrine=crest([
+  '.........Y','........Yw','.......Yww','......yYwY','....y.YwYy',
+  '...Yo.yYyy','..Yy...yoR','.Yo.....Rf','..s.......','..Yy.....s',
+  '..oYYssssY','...osYyyYo','....ccbba.','....yoYyyo','....cgttte',
+  '....bgetEw','...scagttt','..Yyyooooo','.sccbccccc','.baaaaaaaa'
+],22);
+SPR.puzzle=crest([
+  '.........E','........EB','.......BsE','......BccB','.....Bsscb',
+  '....Bcsscc','...Bccbaaa','...scakkkk','...sbakk.E','...sba..EB',
+  '...cba.EBw','...cba..EB','...cbakk.E','...bbakkkk','...bcbbaaa',
+  '...EccBssB','...scbbbbb','..wssccccc','.Bcbabbbbb','.baaaaaaaa'
+],22);
+SPR.rescue=sprite([
+  '...............ww...','......Eee......w....','....EeTttt..www.ww..',
+  '...EeTtgttg....w....','..ETtgkkkkg....w....','..etkkhhihkk........',
+  '...gkhikhnk...nhh...','..egkhikhnk...hin...','..tgkmnhnnm..onn....',
+  '...gttggteetggo.....','....EeETttgtgg......','...gettyYbgg........',
+  '..hhtttbcaghh.......','..nnnnggttbbaann....','...nbbbaaa.bbbmmn...',
+  '..ttggggda..mmmmm...','.....mmmm...........'
+],22);
+SPR.sentinel=crest([
+  '.............Y','..Y.........Yw','..YY.......YwY','..yYY....YYwYy',
+  '...yYYY.YwwYyo','...oyYYYsYyyoo','....oysccYyYww','.....sYykkkkyY',
+  '....YsyykREwyY','..YYyscyykkkyY','.YsYyocbyyoyoY','.Yyyobcbaoyyyy',
+  '..YooYyscbaaaY','..obcYysYsbYyy','..scbboYyyBEwE','..cbabaoyy.BEB',
+  '..ysYy.boYyyBY','..YYyo..ybbYYo','..ooo..Yyyobbb','......YysbyooY',
+  '.....Yysbyoyyy','....YysbboYyob','....bcbbaoyaa.','....Yyyooob...',
+  '...YssYYyob...','..oyyyooooa...'
+],30);
+SPR.duel=SPR.sentinel;
+SPR.mimic=crest([
+  '......yyyyyyy','....YyYohhnnn','...YYyonnhhhm','..YhyoRwwRrrk',
+  '..yoyoHYYrrrk','..YYyyyyoyyyy','..oksskkkswkk','....s....sc..',
+  '.........s...','............H','.....w.....RH','..w..sc...rRH',
+  '..YyYsyyyRRHR','..oyooohhRHHr','..oyonnnnrRrr','..YysYYyyyrry',
+  '.sbbcoooooyyo','..bbba.......'
+],28);
+SPR.treasure=sprite([
+  '.........yy.........','.......yyYYy........','......yhhnnmm.......',
+  '.....YhYyYyon.......','....yhiYynnom...L...',
+  '...yhihhnom..LLLLg..','..yhinnoo.gLGLlllg.L',
+  '..yhhyYYng.gllgggglG','..oyyyooog.gYwklYwk.',
+  '..oyhnnnmm.gllLLllg.','...ommmoooo.glwkkwl.',
+  '...oYhhnyylllggggo..','....ohhnyyggyyYyomm.',
+  '.....ommom..oyyog...','......ggllggggllg...',
+  '.....gllg....gllg...','....ommm.....ommmmo.'
+],22);
+SPR.Sun=crest(['.......Y','..Y....Y','...Y....','.....yyy','....yYYw','...yYYww','YY.yYwww','...yYYww','....yYYw','.....yyy','...Y....','..Y....Y','.......Y'],18);
+SPR.Moon=sprite(['......wws....','....wss......','...wsc.......','..wwc........','.wwsc........','.wssc........','.wssc.......s','.sssc......ss','..sssc....ss.','..csssssssc..','...Bcccccc...','.....BBB.....'],{},18);
+SPR.Leaf=sprite(['..........LLG','......LLLLGGL','....LLGGGGLlL','...LLGGGllLLL','..LLGGllLLLll','.LLGGllLLLll.','.LLGllLLLlll.','.LLllLLllll..','.LllLllggg...','..llgggg.....','.ll..........','ll...........'],{},18);
+
+// Cache the three inlaid seals across nine floor tiles. Each tile only
+// reveals its portion of the mosaic when seen.
+function sealMosaic(g,dx,dy) {
+  g.save();
+  g.beginPath();g.rect(0,16,32,32);g.clip();
+  g.translate(16-dx*32,32-dy*32);
+  g.fillStyle='#0c1449aa';g.beginPath();g.arc(0,0,43,0,Math.PI*2);g.fill();
+  for (const r of [19,38,42]) {
+    g.strokeStyle=r===38?'#ac934c':'#7297dd';
+    g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();
+  }
+  for (let i=0;i<24;i++) {
+    g.rotate(Math.PI/12);g.fillStyle='#b4dfff';g.fillRect(-1,39,2,2);
+  }
+  for (const [id,x,y] of [['Sun',0,-26],['Moon',-23,13],['Leaf',23,13]]) {
+    g.fillStyle='#172342';g.beginPath();g.arc(x,y,11,0,Math.PI*2);g.fill();
+    g.globalAlpha=.8;g.drawImage(SPR[id].img,x-9,y-9);
+  }
+  g.restore();
+}
+
+function drawSite(site,x,y,now) {
+  const {kind,k}=site,color=SITES[kind].color;
+  const u=x+T/2,v=y+T/2;
+  const wave=soundOptions.reduced?0:Math.sin(now/380+k);
+  glow(u,v,T*.91,color,.29+wave*.06);
+  icon(kind,u,v-T*.08,T*1.14);
+  if (!vis[k]) return;
+  const top=y-T*.28+wave*2;
+  diamond(u,top,T*.29,'#080b20');
+  diamond(u,top,T*.21,color);
+  diamond(u,top,T*.1,'#ffffff');
+  if (Math.max(Math.abs(k%W-player.x),Math.abs((k/W|0)-player.y))<=1) {
+    type(SITES[kind].name,u,top-T*.44,color,13,'center',sans,true,T*3.2);
+  }
+}
+
+function markSpecial(m,x,y) {
+  const elite=ELITES[m.elite];
+  if (elite) {
+    const px=x+T*.37,py=y-T*.46;
+    diamond(px,py,T*.32,'#070d1b');
+    diamond(px,py,T*.24,elite.color);
+    type(elite.name[0],px,py+1,'#ffffff',Math.max(9,T*.19),'center');
+  }
+  if (m.type==='treasure') {
+    icon('coin',x-T*.18,y-T*.72,T*.36);
+    type(String(m.escape??6),x+T*.12,y-T*.72,gold,14,'center');
+  }
+}

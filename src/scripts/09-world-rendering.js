@@ -98,6 +98,10 @@ function drawWorld(now){
     if(map[k]===DOOR || map[k]===OPEN_DOOR)drawGate(sx,sy,k,progress);
     else drawChest(sx,sy,k,now,progress);
   }
+  if(map[k]===SITE)drawSite(siteAt(k),sx,sy,now);
+  if(k===dungeon.mimic && vis[k] && (soundOptions.reduced || now%2800<430)){
+    for(const dx of [.41,.59])rect(sx+T*dx,sy+T*.49,Math.max(2,T*.06),3,'#ff3867');
+  }
   if(map[k]===MERCHANT)drawMerchant(sx,sy,k,now);
   if(map[k]===BARREL || map[k]===SPLINTERS)drawBarrel(sx,sy,k);
   if(map[k]===FOUNTAIN || map[k]===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
@@ -170,18 +174,20 @@ function drawWorld(now){
  }
  for(const m of monsters){
   if(!vis[idx(m.x,m.y)])continue;
-  const flying=['bat','wraith','lich','watcher','drake'].includes(m.type),s=m.boss?1.53:m.type==='rat'?.94:1.11;
+  const flying=['bat','wraith','lich','watcher','drake'].includes(m.type),s=m.boss?1.53:m.type==='sentinel'?1.37:m.type==='rat'?.94:1.11;
   const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
   const bob=soundOptions.reduced?0:flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
+  if(m.elite)glow(u,v,T*.77,ELITES[m.elite].color,.54);
   if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
   if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
   drawSprite(m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type],m,s,bob,m.type==='rat'&&player.x>m.x);
   if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)));
   if(m.hp<m.maxhp||m.boss){
-    const width=T*(m.boss?1.3:.75),y=v-T*(m.boss?1.15:.73);
+    const width=T*(m.boss?1.3:.75),y=v-T*(m.boss?1.15:m.type==='treasure'?1:.73);
     rect(u-width/2-2,y-2,width+4,8,'#0e0817');rect(u-width/2,y,width,4,'#452236');
     rect(u-width/2,y,width*m.hp/m.maxhp,4,m.boss?'#c283ff':'#ff5653')
   }
+  markSpecial(m,u,v);
  }
  if(state!=='dead'){
   const walk=Math.abs(player.rx-player.x)+Math.abs(player.ry-player.y);

@@ -37,7 +37,9 @@ function gainXP(n) {
   }
 }
 function kill(m) {
-  monsters.splice(monsters.indexOf(m), 1); player.kills++; recordKill(m);
+  const index=monsters.indexOf(m);
+  if (index<0) return;
+  monsters.splice(index,1); player.kills++; recordKill(m);
   burst(m.x, m.y, m.boss ? '#a060ff' : '#c8c0d8', m.boss ? 40 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
   const drain=player.drain+gearBonuses().drain;
@@ -68,7 +70,7 @@ function kill(m) {
     addMsg(`Stairs unsealed! +${depth * 8} gold and a potion.`, '#ffd682');
     return;
   }
-  if (itemAt(m.x, m.y)) return;
+  if (specialReward(m) || itemAt(m.x, m.y)) return;
   const r = Math.random();
   if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
   else if (r < (depth <= 3 ? .38 : .35)) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
@@ -92,8 +94,13 @@ function attack(a, d, weakened=false) {
   if (isP) dmg+=meleeBonus(d);
   else if (weakened) dmg=Math.max(1,dmg-3);
   else if (player.path==='frost' && skillCooldown()) dmg=Math.max(1,dmg-player.passive);
+  if (!isP && dungeon.aura==='curse') dmg+=2;
   if (!isP && legendary('armor') && player.hp<=player.maxhp*.3) dmg=Math.ceil(dmg/2);
   d.hp -= dmg; d.flash = 1;
+  if (!isP && a.elite==='leech') {
+    const gain=Math.min(3,dmg,a.maxhp-a.hp);
+    if (gain>0) { a.hp+=gain; floatT(a.x,a.y,'+'+gain,'#ff8fa4'); }
+  }
   if (d === player) {
     if (player.hp<=0) player.felledBy='the '+a.name;
     shake = Math.min(14, 4 + dmg); sfx('hurt');
@@ -130,6 +137,7 @@ function onEnter() {
   pickup();
   if (state !== 'play') return;
   const k = idx(player.x, player.y);
+  enterEvent();
   if (hazards.has(k)) triggerHazard(k);
   if (traps.has(k)) {
     traps.delete(k); trapFound.add(k);
@@ -182,6 +190,7 @@ function breakObstacle(x, y) {
 function interact(x, y) {
   const k = idx(x, y);
   switch (map[k]) {
+    case SITE: return visitSite(k);
     case MERCHANT:
       openMenu('trade');
       return false; // Browsing never advances the dungeon.
@@ -201,6 +210,7 @@ function interact(x, y) {
     }
     case CHEST: {
       const loot = itemAt(x, y);
+      if (loot && dungeon.mimic===k) { revealMimic(k,loot); break; }
       map[k] = EMPTY_CHEST;
       openings.set(k, {start: performance.now(), loot: loot && isGear(loot) ? gearArt(loot) : loot?.kind, color: loot && isGear(loot) ? quality(loot).color : null});
       sfx('chest'); burst(x, y, '#ffd57a', 12);
@@ -242,6 +252,7 @@ function monstersAct() {
     const weakened=!!m.effects?.bleed;
     if (skipEnemyAction(m)) continue;
     if (vis[idx(m.x, m.y)]) m.aware = 20; else if (m.aware > 0) m.aware--;
+    if (m.type==='treasure') { flee(m); continue; }
     if (m.cast) { resolveStrike(m); continue; }
     const skill = MON[m.type].skill;
     if (skill && !charging && turn >= (m.readyAt ?? 0) && vis[idx(m.x,m.y)] && strikeTiles(m,skill).length) {
@@ -267,7 +278,7 @@ function monstersAct() {
         if (nd >= 0 && nd < bd) { bd = nd; best = [nx, ny]; }
       }
       if (best) { m.x = best[0]; m.y = best[1]; }
-    } else if (!m.boss && Math.random() < 0.3) randomStep(m);
+    } else if (!m.boss && !m.arena && Math.random() < 0.3) randomStep(m);
   }
   if (charging && player.hp > 0) prepareStrike(charging);
 }

@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 8 — Loot, enchantments, and crafting](ROADMAP.md#phase-8).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 9 — A living dungeon](ROADMAP.md#phase-9).
 
 ## Sound and motion
 
@@ -89,11 +89,31 @@ Phase 5 progress in the same browser storage carries into the first slot. Previo
 Move with WASD or the arrow keys, or click or tap a destination. Move into an object from an adjacent tile to use it. This takes one turn and leaves you in place. Clicking or tapping the object walks you up to it and performs the action.
 
 - Closed doors block sight and enemies. After opening one, move again to step through.
-- Chests hold a share of the floor’s loot. Opening one collects its contents immediately. You can walk across the empty chest.
+- Chests hold a share of the floor’s loot. Opening a real chest collects its contents immediately. You can walk across the empty chest.
 - Smash oak barrels for a chance at gold. Splinters are safe to walk over.
 - Blue fountains restore 30% of maximum health, rounded up, then run dry. At full health you keep the charge and spend no turn trying to drink.
 - Strike a glowing crack in the masonry to reveal a hidden vault with a chest and gold. Mapping and teleport scrolls cannot reveal or enter a sealed vault.
 - A Scroll of Mapping reveals the main floor layout. Automatic travel stops at closed doors and avoids using objects along the way.
+
+## A living dungeon
+
+Look for a floating diamond over an encounter. Move into the object or tap it to inspect it. You can leave and return without spending a turn. Accepting an encounter or finishing a puzzle takes one turn. You can always reach the stairs without using these sites.
+
+| Encounter | What to look for | What happens |
+| --- | --- | --- |
+| Shrine of Embers | A glowing altar on odd depths | Invoke it for a two-in-three chance of +2 ATK and +1 DEF. Otherwise a curse adds 2 damage to incoming melee hits. Both effects expire on descent. |
+| Stranded scout | A wounded adventurer on even depths | Spend one potion to rescue the scout and earn 2 Embers and a Scroll of Mapping. |
+| Hall of Seals | A blue obelisk and a floor mosaic | Read the clues and press Sun, Moon and Leaf in the correct order. A wrong answer resets the seals. Solving the puzzle opens a passage through the wall and awards a gemstone. |
+| Gilded Sentinel | A gold warrior on depths 2, 5, 8 and 10 | Choose whether to awaken this miniboss. Step away from its marked Sunburst. Defeat it to earn an Epic or Legendary weapon or armor. The Sentinel never seals the stairs. |
+
+The game saves your partial puzzle answers, shrine outcome, rescued scouts and active encounters with the floor. Phase 8 saves keep their current layout. Descend to generate the first floor with the new encounters.
+
+### Enemies and surprises
+
+- **Elites** wear a colored diamond and award extra XP and gold. Ironclad adds 2 DEF, Fierce adds 2 ATK, Stalwart adds 50% HP and Vampiric heals up to 3 HP on a melee hit. Watch the enemy panel as you approach.
+- **Treasure Goblins** run when spotted, pausing every other turn. The coin counter shows how long you have to catch one. Corner it or use a ranged power to claim gold and a gemstone.
+- **Mimics** can appear from depth 2 onward. Look for red eyes peeking through the lid. You get a turn to react when one wakes up. Defeat it for the original contents and extra gold. The opening chest is always safe.
+- **Room events** can reveal a lost Scroll of Teleport, a restorative wind or a pair of bats. Automatic travel stops when the event triggers. The bats spend their first turn landing.
 
 ## Regions and guardians
 
@@ -215,7 +235,7 @@ Your backpack, gold and upgrades carry between floors and reset on a new run.
 
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
-3. Game data, regions, gear, merchant stock, level-up choices, heroes, skill trees and persistent profiles
+3. Game data, regions, gear, merchant stock, level-up choices, heroes, skill trees, dungeon encounters and persistent profiles
 4. Original score, Web Audio synthesis, sound cues and combat effects
 5. Procedural level generation
 6. Field of view, pathfinding, enemy special attacks, hero powers and status effects
@@ -230,8 +250,8 @@ There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, specializations, status effects, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
 
-Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
+Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
 To simulate a specialization, pass the hero, difficulty, starting upgrades and path, for example `node tools/balance.cjs 24 mage nightmare fresh frost`. Use `paladin` or `berserker` for Knight, `assassin` or `ranger` for Rogue, and `pyro` or `frost` for Mage. The simulated player learns the power, one rank in each branch, the mastery and then the remaining ranks.
