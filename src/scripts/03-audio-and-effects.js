@@ -1,29 +1,92 @@
 'use strict';
-// ================= Audio =================
-let AC = null;
+
+// Layer short pitched transients with filtered noise. Frequencies are in Hz.
+function playCue(engine,type,t) {
+  const out=engine.effects;
+  const note=(hz,span,amp,delay=0,end=hz,wave='sine',pan=0)=>
+    engine.tone(out,t+delay,hz,span,amp,wave,.005,pan,end);
+  const dust=(hz,span,amp,delay=0,pan=0)=>engine.noise(out,t+delay,span,amp,hz,pan);
+  const chime=(notes,step=.08,amp=.125,span=.48)=>notes.forEach((hz,i)=>{
+    note(hz,span,amp,i*step);
+    note(hz*2.01,span*.36,amp*.22,i*step);
+  });
+  switch(type) {
+    case 'step':
+      dust(510,.11,.20); dust(2100,.064,.078,.012);
+      note(134,.09,.044,.006,72,'triangle'); break;
+    case 'hit': case 'crit':
+      dust(2100,.105,.28); note(215,.18,.21,.024,64,'triangle');
+      note(1240,.22,.07,.032,960);
+      if(type==='crit') chime([784,1175,1568],.04,.11);
+      break;
+    case 'hurt':
+      note(161,.32,.25,0,48,'triangle'); dust(630,.25,.33); break;
+    case 'miss':
+      dust(860,.19,.22,0,-.33); dust(1850,.12,.12,.055,.34); break;
+    case 'kill':
+      note(232,.35,.13,0,51,'triangle'); dust(490,.33,.19); break;
+    case 'gold': chime([1175,1760],.055,.078,.29); break;
+    case 'pick': chime([587,880],.062,.105); break;
+    case 'gear':
+      dust(3200,.09,.18); chime([440,659,880],.054,.095); break;
+    case 'rare': chime([587,880,1175,1480,1760],.085,.11,.88); break;
+    case 'potion':
+      [280,420,350,560].forEach((v,i)=>note(v,.14,.11,i*.086,v*1.5)); break;
+    case 'level': chime([392,494,587,784,988],.088,.135,.88); break;
+    case 'stairs': [294,220,175,147].forEach((v,i)=>note(v,.53,.12,i*.1,v,'triangle')); break;
+    case 'die':
+      [294,262,220,147].forEach((v,i)=>note(v,1.9,.17,i*.34,v*.986,'triangle'));
+      note(73.42,2.8,.18,.96); break;
+    case 'victory':
+      chime([294,440,587,740,880,1175],.145,.16,1.35);
+      [147,220,370,440,587].forEach(v=>note(v,3,.105,.95)); break;
+    case 'smash': case 'crumble':
+      dust(310,.68,.38); note(118,.34,.21,0,42);
+      for(let i=0;i<(type==='smash'?3:7);i++) dust(760+i*220,.12,.18,i*.065,i%2?.26:-.26);
+      break;
+    case 'spring': chime([740,988,1175,1480],.09,.09,.7); dust(2200,.6,.06); break;
+    case 'arrival':
+      note(110,1.6,.22,0,43,'triangle'); note(73,1.5,.16,.16,36); dust(310,.88,.33); break;
+    case 'warning':
+      note(440,.21,.15,0,523,'triangle'); note(659,.42,.15,.145,698,'triangle'); break;
+    case 'seal': chime([440,659,880,1109],.114,.115,.82); break;
+    case 'achievement': chime([784,1175,1568],.11,.087,.65); break;
+    case 'door':
+      dust(300,.51,.3); note(135,.34,.093,0,196,'triangle'); note(95,.18,.2,.215,58); break;
+    case 'chest':
+      dust(620,.17,.28); note(180,.22,.15,0,90); chime([523,784,1046],.077,.09); break;
+    case 'knight':
+      dust(480,.24,.4); note(176,.38,.25,0,54);
+      [740,1119,1683].forEach(v=>note(v,.57,.071,.04)); break;
+    case 'rogue':
+      dust(2450,.148,.29,0,-.6); dust(1800,.19,.27,.098,.6);
+      note(920,.16,.12,.115,180,'triangle'); break;
+    case 'mage':
+      note(330,.29,.16,0,1760,'triangle'); dust(2600,.24,.16,.085);
+      chime([1175,1480,1760],.054,.084); break;
+    case 'vent': dust(730,.65,.35); note(124,.42,.17,0,51); break;
+    case 'spores': dust(1720,.57,.21); note(470,.32,.1,.015,218); break;
+    case 'crystal': dust(4100,.23,.22); chime([2093,1568,1175,988],.053,.08); break;
+    case 'magic': note(392,.38,.12,0,1175); note(784,.51,.086,.06,1568); break;
+    case 'choose': chime([440,659],.052,.074,.24); break;
+    default: return false;
+  }
+  return true;
+}
+
+// Collapse overlapping copies when several enemies die or attack in one turn.
+const cueTimes=new Map();
 function sfx(type) {
-  if (muted) return;
-  try {
-    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-    const S = { hit:[260,90,'square',.08,.06], crit:[520,120,'square',.12,.08], hurt:[140,50,'sawtooth',.14,.09],
-      miss:[400,300,'triangle',.06,.04], pick:[660,1000,'square',.09,.05], step:[90,70,'triangle',.03,.03],
-      level:[440,880,'square',.35,.07], stairs:[300,120,'triangle',.4,.08], die:[200,40,'sawtooth',.7,.1],
-      smash:[182,36,'sawtooth',.13,.055], crumble:[106,26,'sawtooth',.38,.075],
-      spring:[440,1320,'sine',.55,.08],
-      arrival:[165,44,'triangle',1.2,.17],
-      warning:[220,540,'triangle',.24,.09], seal:[740,1470,'sine',.56,.09],
-      door:[155,48,'triangle',.31,.12], chest:[720,1460,'sine',.29,.08],
-      magic:[300,1200,'sine',.3,.08], kill:[300,60,'square',.15,.07] }[type];
-    if (!S) return;
-    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-    o.type = S[2]; o.frequency.setValueAtTime(S[0], t); o.frequency.exponentialRampToValueAtTime(S[1], t + S[3]);
-    g.gain.setValueAtTime(S[4], t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[3]);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + S[3] + 0.02);
-  } catch (e) {}
+  if (muted || !synth || !soundOptions.effects || synth.context.state!=='running') return;
+  const now=synth.context.currentTime;
+  if (now-(cueTimes.get(type)??-1)<(type==='step'?.108:.055)) return;
+  cueTimes.set(type,now);
+  playCue(synth,type,now+.006);
 }
 
 // ================= Messages & FX =================
 // Animation is transient. The map holds the persistent opened/closed state.
+let powerEffect=null;
 const openings = new Map();
 function addMsg(text, color) { log.push({ text, color: color || '#ccc', time: performance.now() }); if (log.length > 60) log.shift(); }
 function floatT(x, y, txt, col) { floats.push({ x, y, txt, col, life: 1 }); }

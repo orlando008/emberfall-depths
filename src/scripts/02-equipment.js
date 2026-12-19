@@ -94,7 +94,7 @@ function equipFromPack(item) {
   else player.pack.splice(i, 1);
   wear(item);
   addMsg('Equipped ' + gearTitle(item) + '.', quality(item).color);
-  sfx('pick');
+  sfx('gear');
 }
 
 function salvage(item) {
@@ -104,5 +104,5 @@ function salvage(item) {
   const price = salvageValue(item);
   player.gold += price;
   addMsg(`Salvaged ${gearTitle(item)} for ${price} gold.`, '#ffd56b');
-  sfx('pick');
+  sfx('gold');
 }

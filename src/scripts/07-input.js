@@ -4,9 +4,21 @@ const KEYS = { ArrowUp:[0,-1], KeyW:[0,-1], Numpad8:[0,-1], KeyK:[0,-1], ArrowDo
   ArrowLeft:[-1,0], KeyA:[-1,0], Numpad4:[-1,0], KeyH:[-1,0], ArrowRight:[1,0], KeyD:[1,0], Numpad6:[1,0], KeyL:[1,0],
   KeyQ:[-1,-1], Numpad7:[-1,-1], KeyE:[1,-1], Numpad9:[1,-1], KeyZ:[-1,1], Numpad1:[-1,1], KeyC:[1,1], Numpad3:[1,1] };
 addEventListener('keydown', e => {
-  if (heroHall.open) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === 'KeyM') {
+    if (!e.repeat) {
+      setMuted(!muted);
+      if (settingsPanel.open) showSong();
+      else if (state==='play') addMsg(muted ? 'Sound off.' : 'Sound on.', '#bbb');
+    }
+    return;
+  }
+  if (e.code === 'KeyO') {
+    if (!e.repeat) settingsPanel.open ? closeSettings() : openSettings();
+    return;
+  }
+  if (heroHall.open || settingsPanel.open) return;
   if (state !== 'play' && e.repeat) return;
-  if (e.code === 'KeyM') { muted = !muted; addMsg(muted ? 'Sound off.' : 'Sound on.', '#888'); return; }
   if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); openHall(); } return; }
   if (state === 'dead' || state === 'win') { if (e.code === 'KeyR' || e.code === 'Enter') { e.preventDefault(); openHall(); } return; }
   if (menu) {
@@ -42,7 +54,11 @@ addEventListener('keydown', e => {
   if (acted && state === 'play') endTurn();
 });
 cv.addEventListener('mousedown', e => {
-  if (AC && AC.state === 'suspended') AC.resume();
+  if (settingsPanel.open || heroHall.open) return;
+  if (buttons.some(b=>b.code==='settings' && inside(b,e.clientX,e.clientY))) {
+    openSettings();
+    return;
+  }
   if (state !== 'play') {
     if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))openHall();
     return

@@ -71,6 +71,7 @@ function attack(a, d) {
   const crit = Math.random() < (isP ? (8 + player.critBonus) / 100 : 0.08); if (crit) dmg *= 2;
   d.hp -= dmg; d.flash = 1;
   if (d === player) {
+    if (player.hp<=0) player.felledBy='the '+a.name;
     shake = Math.min(14, 4 + dmg); sfx('hurt');
     floatT(d.x, d.y, String(dmg), '#ff5050');
     addMsg(`The ${a.name} ${crit ? 'savagely ' : ''}hits you for ${dmg}.`, '#f77');
@@ -83,7 +84,8 @@ function attack(a, d) {
 }
 function pickup(it = itemAt(player.x, player.y)) {
   if (!it) return;
-  items.splice(items.indexOf(it), 1); sfx('pick');
+  items.splice(items.indexOf(it), 1);
+  if (it.kind!=='amulet') sfx(isGear(it) ? (it.rarity>=3?'rare':'gear') : it.kind==='gold'?'gold':'pick');
   switch (it.kind) {
     case 'gold': player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
     case 'potion': player.potions++; addMsg('You find a healing potion. [1] to drink.', '#ff8a9a'); break;
@@ -105,6 +107,7 @@ function onEnter() {
     traps.delete(k); trapFound.add(k);
     const dmg = R(2, 4) + depth; player.hp -= dmg; player.flash = 1; shake = 8; sfx('hurt');
     floatT(player.x, player.y, String(dmg), '#ff5050');
+    if (player.hp<=0) player.felledBy='floor spikes';
     addMsg(`Spikes shoot from the floor! You take ${dmg} damage.`, '#f77');
   }
   if (map[k] === STAIRS) addMsg(stairsSealed() ? 'Sealed by the ' + floorBoss().name + '.' :
@@ -255,7 +258,7 @@ function die() {
   saveProfile();
 }
 function win() {
-  state = 'win'; travel = []; sfx('level');
+  state = 'win'; travel = []; sfx('victory');
   recordVictory();
 }
 function useItem(n) {
@@ -263,7 +266,7 @@ function useItem(n) {
     if (!player.potions) { addMsg('You have no potions.', '#888'); return false; }
     if (player.hp >= player.maxhp) { addMsg('You are already at full health.', '#888'); return false; }
     player.potions--; player.poison = 0; const h = Math.max(15, Math.round(player.maxhp * 0.45));
-    player.hp = Math.min(player.maxhp, player.hp + h); sfx('magic'); burst(player.x, player.y, '#ff8a9a', 10);
+    player.hp = Math.min(player.maxhp, player.hp + h); sfx('potion'); burst(player.x, player.y, '#ff8a9a', 10);
     floatT(player.x, player.y, '+' + h, '#7f7'); addMsg(`You drink a potion and recover ${h} HP.`, '#7f7'); return true;
   }
   if (n === 2) {

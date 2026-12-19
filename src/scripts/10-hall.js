@@ -21,7 +21,9 @@ function showHall(page, message='') {
   purse.append(art('ember'),profile.embers+' Embers');
   const exit=control('×','close',()=>heroHall.close());
   exit.setAttribute('aria-label','Close hall');
-  head.append(el('h2','','Hall of Heroes'),purse,exit);
+  const audioButton=control('♫','audio',openSettings);
+  audioButton.setAttribute('aria-label','Sound and motion');
+  head.append(el('h2','','Hall of Heroes'),purse,audioButton,exit);
   const tabs=el('nav');
   for (const [key,label] of Object.entries(hallPages)) {
     const tab=control(label,'',()=>showHall(key));
@@ -48,6 +50,7 @@ function heroCards(body) {
   for (const [id,spec] of Object.entries(HEROES)) {
     const b=control('','hero',()=>{
       selectedHero=id;
+      sfx('choose');
       for (const card of cards.children) card.setAttribute('aria-pressed',String(card===b));
       heroHall.querySelector('.begin').textContent='Descend as '+spec.name;
       heroHall.querySelector('.status').textContent=spec.name+' selected.';

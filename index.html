@@ -8,11 +8,34 @@
 <link rel="stylesheet" href="src/styles/game.css">
 <link rel="stylesheet" href="src/styles/menus.css">
 <link rel="stylesheet" href="src/styles/hall.css">
+<link rel="stylesheet" href="src/styles/settings.css">
 </head>
 <body>
-<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero. F to use a class power. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
+<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero. F to use a class power. O for audio and motion options. M to mute. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
 <dialog id="hall" aria-label="Hall of Heroes"></dialog>
 <dialog id="menu" aria-labelledby="menuTitle"></dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <header>
+    <h2 id="settingsTitle">Sound &amp; motion</h2>
+    <button id="closeSettings" aria-label="Close settings">×</button>
+  </header>
+  <div class="mix">
+    <div class="playing">
+      <div id="songArt"></div>
+      <div aria-live="polite"><span id="playLabel"></span><strong id="trackTitle"></strong><span id="trackScene"></span></div>
+    </div>
+    <select id="song" aria-label="Preview soundtrack">
+      <option value="">Follow the game · Preview a track…</option>
+    </select>
+    <label><span>Music</span><input id="music" type="range" min="0" max="100"><output id="musicValue" for="music"></output></label>
+    <label><span>Effects</span><input id="effects" type="range" min="0" max="100"><output id="effectsValue" for="effects"></output></label>
+    <label><input id="reduced" type="checkbox">Reduce motion and screen shake</label>
+  </div>
+  <footer>
+    <button id="quiet" aria-pressed="false">Mute all</button>
+    <button id="testEffects">Test effects</button>
+  </footer>
+</dialog>
 <script src="src/scripts/00-setup.js"></script>
 <script src="src/scripts/01-pixel-art.js"></script>
 <script src="src/scripts/01-hero-art.js"></script>
@@ -21,6 +44,8 @@
 <script src="src/scripts/02-equipment.js"></script>
 <script src="src/scripts/02-progression.js"></script>
 <script src="src/scripts/02-heroes.js"></script>
+<script src="src/scripts/03-score.js"></script>
+<script src="src/scripts/03-synth.js"></script>
 <script src="src/scripts/03-audio-and-effects.js"></script>
 <script src="src/scripts/04-level-generation.js"></script>
 <script src="src/scripts/05-visibility-and-pathing.js"></script>
@@ -31,11 +56,13 @@
 <script src="src/scripts/08-update.js"></script>
 <script src="src/scripts/09-dungeon-objects.js"></script>
 <script src="src/scripts/09-regions.js"></script>
+<script src="src/scripts/09-hero-effects.js"></script>
 <script src="src/scripts/09-world-rendering.js"></script>
 <script src="src/scripts/10-equipment-rendering.js"></script>
 <script src="src/scripts/10-interface-rendering.js"></script>
 <script src="src/scripts/10-menus.js"></script>
 <script src="src/scripts/10-hall.js"></script>
+<script src="src/scripts/10-settings.js"></script>
 <script src="src/scripts/11-game-loop.js"></script>
 </body>
 </html>

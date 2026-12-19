@@ -18,13 +18,14 @@ function usePower() {
   }
   if (player.hero==='rogue') foes=[foes.sort((a,b)=>a.hp-b.hp)[0]];
   if (player.hero==='mage') foes=[foes.sort((a,b)=>Number(!!b.cast)-Number(!!a.cast)||range(a)-range(b))[0]];
+  powerEffect={start:performance.now(),hero:player.hero,x:player.x,y:player.y,tx:foes[0].x,ty:foes[0].y};
   player.readyTurn=turn+hero.cooldown;
   player.bt=1;
   player.bx=Math.sign(foes[0].x-player.x);
   player.by=Math.sign(foes[0].y-player.y);
   travel=[];
   unlock('power');
-  sfx('magic');
+  sfx(player.hero);
   burst(player.x,player.y,hero.color,10);
   for (const m of foes) {
     const damage = player.hero==='rogue' ? Math.max(1,2*pAtk()-m.def) :

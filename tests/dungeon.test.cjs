@@ -12,7 +12,7 @@ function game(localStorage) {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-heroes', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-heroes', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -868,4 +868,28 @@ test('corrupt or unavailable browser storage leaves the run playable and rejects
       assert.ok(player.hp>0);
     `);
   }
+});
+
+test('the run recap records a fatal strike or hazard and clears it for the next hero', () => {
+  game()(`
+    hall(FLOOR);
+    const imp=spawn('imp',6,5);
+    player.hp=2;
+    imp.cast=[idx(3,5)];
+    endTurn();
+    assert.equal(state,'dead');
+    assert.equal(player.felledBy,'Cinder Imp · Firebolt');
+    newGame('mage');
+    assert.equal(player.felledBy,undefined);
+    hall(FLOOR);
+    player.hp=1; player.poison=1;
+    endTurn();
+    assert.equal(player.felledBy,'poison');
+    newGame();
+    hall(FLOOR);
+    player.hp=1;
+    traps.add(idx(4,5));
+    playerMove(1,0);endTurn();
+    assert.equal(player.felledBy,'floor spikes');
+  `);
 });

@@ -2,6 +2,24 @@
 
 A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [ROADMAP.md](ROADMAP.md) for the planned development phases.
 
+## Sound and motion
+
+Tap the speaker on the title screen or action bar, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
+
+Music and effects have separate volume controls. Choose a track to preview it, then close the panel to return to the current scene. Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible.
+
+The score plays offline using Web Audio. No downloads or audio packs are needed after extracting the game.
+
+| Scene | Original theme |
+| --- | --- |
+| Hall of Heroes | A Lantern Home |
+| Cinder Keep | Iron and Ash |
+| Sunken Grove | Where Roots Drink |
+| Prism Vaults | Light Through Stone |
+| Ashen Throne | The Last Stair |
+| Guardian battles | Break the Seal |
+| The Lich | Crown of Embers |
+
 ## Hall of Heroes
 
 Choose a hero on the title screen or after a run. Tap a card or press **1**, **2** or **3**, then select **Descend**. All three heroes are available from the start.
@@ -101,20 +119,20 @@ Your backpack, gold and upgrades carry between floors and reset on a new run.
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
 3. Game data, regions, gear, merchant stock, level-up choices, hero definitions and persistent profiles
-4. Audio and combat effects
+4. Original score, Web Audio synthesis, sound cues and combat effects
 5. Procedural level generation
 6. Field of view, pathfinding, enemy special attacks and hero powers
 7. Game flow and turn-based mechanics
 8. Keyboard and pointer input
 9. Per-frame state updates
-10. Dungeon objects, regional artwork, attack warnings and world rendering
-11. Equipment display, HUD, native dialogs, Hall of Heroes, title screen and end screen
+10. Dungeon objects, regional artwork, attack warnings, hero power effects and world rendering
+11. Equipment display, HUD, native dialogs, Hall of Heroes, sound settings, title screen and run recap
 12. Animation loop and run restoration
 
 There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Each run starts with a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.

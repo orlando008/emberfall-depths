@@ -12,6 +12,7 @@ function frame(now) {
     if (state === 'dead' || state === 'win') drawEnd(now);
   }
   syncMenu();
+  updateScore();
   requestAnimationFrame(frame);
 }
 // ================= Keep run across page reloads =================
