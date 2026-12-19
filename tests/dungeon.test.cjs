@@ -12,7 +12,7 @@ function game(localStorage, start=true) {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -24,6 +24,7 @@ function game(localStorage, start=true) {
     muted = true;
     ${start ? 'newGame();' : ''}
     function hall(tile) {
+      dungeon=freshDungeon();
       map.fill(WALL);
       seen.fill(0);
       for (let x = 2; x <= 8; x++) map[idx(x, 5)] = FLOOR;
@@ -138,16 +139,19 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       }
       if (depth === MAXD) assert.ok(monsterAt(end.cx, end.cy).boss);
       else assert.equal(map[idx(end.cx, end.cy)], STAIRS);
-      // A player at full health must be able to skip both optional features.
+      // A player must be able to bypass every optional encounter.
       const reachable = new Set([idx(player.x, player.y)]);
       for (const k of reachable) {
         for (const d of [1, -1, W, -W]) {
-          if (!wallTile(map[k + d]) && map[k + d] !== FOUNTAIN && map[k + d] !== MERCHANT) reachable.add(k + d);
+          if (!wallTile(map[k + d]) && map[k + d] !== FOUNTAIN && map[k + d] !== MERCHANT && map[k + d] !== SITE) reachable.add(k + d);
         }
+      }
+      for (const site of dungeon.sites) {
+        assert.ok([1,-1,W,-W].some(d=>reachable.has(site.k+d)));
       }
       assert.ok(reachable.has(idx(end.cx, end.cy)));
       assert.ok([1, -1, W, -W].some(d => reachable.has(shop + d)));
-      assert.equal(reachable.size, map.filter(t => !wallTile(t) && t !== FOUNTAIN && t !== MERCHANT).length);
+      assert.equal(reachable.size, map.filter(t => !wallTile(t) && t !== FOUNTAIN && t !== MERCHANT && t !== SITE).length);
       // The critical path never requires stepping onto a regional hazard.
       const safe = new Set([idx(player.x,player.y)]);
       for (const k of safe) {
@@ -157,23 +161,24 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       }
       assert.equal(safe.size, reachable.size - hazards.size);
       // Explore all cardinal paths, opening every obstacle using real movement.
-      monsters = []; traps.clear(); hazards.clear();
+      monsters = []; dungeon.event=null; traps.clear(); hazards.clear();
       const queue = new Set([idx(player.x, player.y)]);
       for (const k of queue) {
         for (const [dx, dy] of DIRS.slice(0, 4)) {
           player.x = k % W; player.y = k / W | 0;
           const n = idx(player.x + dx, player.y + dy);
-          if (queue.has(n) || map[n] === WALL || map[n] === MERCHANT) continue;
+          if (queue.has(n) || map[n] === WALL || map[n] === MERCHANT || map[n]===SITE) continue;
           if (map[n] === CRACKED_WALL) computeFOV();
           if (map[n] === FOUNTAIN) player.hp--;
           if (interactive(map[n])) assert.ok(playerMove(dx, dy));
+          if (monsterAt(n%W,n/W|0)?.type==='mimic') kill(monsterAt(n%W,n/W|0));
           assert.ok(playerMove(dx, dy));
           assert.equal(idx(player.x, player.y), n);
           queue.add(n);
         }
       }
       assert.equal(queue.size, reachable.size + 11); // fountain, entrance and 3x3 vault
-      assert.equal(queue.size, map.filter(tile => tile !== WALL && tile !== MERCHANT).length);
+      assert.equal(queue.size, map.filter(tile => tile !== WALL && tile !== MERCHANT && tile !== SITE).length);
       assert.ok(queue.has(idx(end.cx, end.cy)));
       assert.equal(items.length, 0);
     }
@@ -1621,5 +1626,223 @@ test('sockets alter actual critical hits and charged damage only while equipped'
     attack(player,foe);assert.equal(foe.hp,hp-damage);
     foe.cast=[idx(3,5)];resolveStrike(foe);
     assert.equal(player.hp,player.maxhp-10);
+  `);
+});
+
+test('optional sites, elite modifiers and disguised chests leave the opening chest and guardians alone',()=>{
+  game()(`
+    const mods=new Set(),kinds=new Set();
+    for (let d=1;d<=10;d++) {
+      depth=d;genLevel();
+      assert.ok(validRun(captureRun()));
+      assert.equal(monsters.filter(m=>m.elite).length,d>=5?2:1);
+      for (const m of monsters.filter(m=>m.elite)) {
+        mods.add(m.elite);assert.ok(!m.boss && !MON[m.type].special);
+      }
+      if (depth===1) assert.equal(dungeon.mimic,null);
+      if (depth===2) assert.ok(dungeon.mimic);
+      if (dungeon.mimic!==null) {
+        const k=dungeon.mimic;
+        assert.equal(map[k],CHEST);
+        assert.ok(!inRoom(rooms[0],k%W,k/W|0));
+      }
+      for (const s of dungeon.sites) {
+        kinds.add(s.kind);
+        assert.equal(map[s.k],SITE);
+        assert.ok(!traps.has(s.k) && !hazards.has(s.k));
+        assert.ok(!monsterAt(s.k%W,s.k/W|0) && !itemAt(s.k%W,s.k/W|0));
+        if (floorBoss()) assert.notEqual(s.room,rooms.length-1);
+      }
+    }
+    assert.equal(mods.size,4);assert.equal(kinds.size,4);
+  `);
+});
+
+test('elite stats apply once and vampirism heals only damage actually dealt',()=>{
+  game()(`
+    hall(FLOOR);
+    const a=spawn('rat',4,5),b=spawn('rat',5,5),c=spawn('rat',6,5);
+    makeElite(a,'iron');makeElite(b,'fierce');makeElite(c,'stout');
+    makeElite(a,'iron');
+    assert.equal(a.def,2);assert.equal(b.atk,5);assert.equal(c.maxhp,9);
+    const vampire=spawn('orc',7,5);
+    makeElite(vampire,'leech');
+    vampire.hp=5;Math.random=()=>.5;
+    attack(vampire,player);assert.equal(vampire.hp,8);
+    Math.random=()=>.99;attack(vampire,player);assert.equal(vampire.hp,8);
+    const before=player.gold;
+    kill(vampire);assert.equal(player.gold,before+3);
+  `);
+});
+
+test('treasure goblins flee, pause, expire without kill credit and pay on capture',()=>{
+  game()(`
+    hall(FLOOR);
+    const runner=spawn('treasure',4,5);
+    monstersAct();
+    assert.equal(runner.x,5);assert.equal(runner.escape,6);
+    monstersAct();assert.equal(runner.x,5);
+    for (let i=0;i<5;i++) monstersAct();
+    assert.equal(monsters.length,0);
+    assert.equal(player.kills,0);assert.equal(player.gold,0);
+    assert.equal(player.hp,player.maxhp);
+    const caught=spawn('treasure',4,5);
+    kill(caught);
+    assert.equal(player.gold,12);assert.equal(player.kills,1);
+    assert.equal(Object.values(player.gems).reduce((a,b)=>a+b),1);
+  `);
+});
+
+test('mimics reveal without a free attack and preserve the original loot through save and reload',()=>{
+  const store=memoryStorage();
+  game(store)(`
+    hall(CHEST);
+    dungeon.mimic=idx(4,5);
+    items.push({kind:'gold',amt:23,x:4,y:5,seen:true});
+    travel=[idx(5,5)];
+    assert.ok(playerMove(1,0));endTurn();
+    assert.equal(player.hp,player.maxhp);
+    assert.equal(dungeon.mimic,null);assert.equal(items.length,0);
+    assert.equal(player.gold,0);assert.equal(travel.length,0);
+    assert.equal(map[idx(4,5)],EMPTY_CHEST);
+    assert.equal(monsters[0].type,'mimic');
+  `);
+  game(store,false)(`
+    restoreRun(profile.run);
+    const m=monsterAt(4,5);assert.equal(m.hoard.amt,23);
+    kill(m);kill(m);assert.equal(player.kills,1);assert.equal(player.gold,28);assert.equal(items.length,0);
+    assert.ok(playerMove(1,0));assert.equal(player.gold,28);
+  `);
+});
+
+function encounterGame(store) {
+  const run=game(store);
+  run(`
+    function approach(kind,d) {
+      depth=d;genLevel();monsters=[];dungeon.event=null;
+      const site=dungeon.sites.find(s=>s.kind===kind);
+      assert.ok(site,kind);
+      const x=site.k%W,y=site.k/W|0;
+      const [a,b]=DIRS.slice(0,4).find(([a,b])=>!solid(x-a,y-b));
+      player.x=x-a;player.y=y-b;
+      computeFOV();computeDist();
+      assert.equal(playerMove(a,b),false);
+      assert.equal(menu,'site');assert.equal(activeSite,site);
+      return site;
+    }
+  `);
+  return run;
+}
+
+test('shrine outcomes persist, can be declined and expire when the floor changes',()=>{
+  encounterGame(memoryStorage())(`
+    let shrine=approach('shrine',1);
+    closeMenu();
+    assert.equal(chooseSite(shrine,'shrine'),false);
+    assert.equal(turn,0);assert.equal(dungeon.aura,null);
+    visitSite(shrine.k);
+    shrine.fate='blessing';
+    const atk=pAtk(),def=pDef();
+    assert.ok(chooseSite(shrine,'shrine'));
+    assert.equal(turn,1);assert.equal(pAtk(),atk+2);assert.equal(pDef(),def+1);
+    assert.equal(chooseSite(shrine,'shrine'),false);
+    restoreRun(parseProfile(JSON.stringify(profile)).run);
+    assert.equal(dungeon.aura,'blessing');assert.equal(pAtk(),atk+2);
+    shrine=approach('shrine',3);
+    assert.equal(pAtk(),atk);assert.equal(pDef(),def);
+    shrine.fate='curse';
+    assert.ok(chooseSite(shrine,'shrine'));
+    const attacker=spawn('rat',4,5);Math.random=()=>.5;
+    const hp=player.hp;
+    attack(attacker,player);
+    assert.equal(player.hp,hp-attacker.atk-3);
+  `);
+});
+
+test('one potion rescues one scout and a voluntary duel never changes the guardian seal',()=>{
+  encounterGame(memoryStorage())(`
+    const scout=approach('rescue',2);
+    player.potions=0;
+    assert.equal(chooseSite(scout,'rescue'),false);assert.equal(turn,0);
+    player.potions=1;
+    const before=profile.embers;
+    assert.ok(chooseSite(scout,'rescue'));
+    assert.equal(turn,1);assert.equal(player.potions,0);
+    assert.equal(player.scrollMap,1);assert.equal(profile.embers,before+2);
+    assert.equal(chooseSite(scout,'rescue'),false);
+    const duel=approach('duel',2);
+    const oldHP=player.hp;
+    assert.ok(chooseSite(duel,'duel'));
+    assert.equal(player.hp,oldHP);
+    const sentinel=monsters.find(m=>m.type==='sentinel');
+    assert.ok(sentinel && !sentinel.boss && !stairsSealed());
+    kill(sentinel);
+    assert.ok(gearNotice.it.rarity>=3);
+    assert.equal(floorBoss(),undefined);
+    assert.equal(player.potions,0);
+  `);
+});
+
+test('rune mistakes reset progress, partial answers persist and solving carves the tunnel once',()=>{
+  encounterGame(memoryStorage())(`
+    const s=approach('puzzle',1);
+    const [a,b,c]=s.order;
+    assert.ok(s.tunnel.every(n=>map[n]===WALL));
+    chooseSite(s,a);chooseSite(s,c);assert.equal(s.progress,0);
+    chooseSite(s,a);assert.equal(s.progress,1);assert.equal(turn,0);
+    restoreRun(parseProfile(JSON.stringify(profile)).run);
+    visitSite(s.k);
+    const resumed=activeSite;
+    assert.equal(resumed.progress,1);
+    chooseSite(resumed,b);
+    assert.equal(chooseSite(resumed,c),true);
+    assert.equal(turn,1);
+    assert.ok(s.tunnel.every(n=>map[n]===FLOOR));
+    assert.equal(map[s.k],FLOOR);
+    assert.ok(map.includes(CRACKED_WALL));
+    assert.equal(chooseSite(resumed,c),false);
+    assert.equal(Object.values(player.gems).reduce((a,b)=>a+b),1);
+    assert.ok(validRun(captureRun()));
+  `);
+});
+
+test('room events trigger once, interrupt travel and give the player time to react',()=>{
+  game()(`
+    hall(FLOOR);rooms=[{x:4,y:4,w:3,h:3}];
+    dungeon.event={kind:'cache',room:0};
+    enterEvent();assert.equal(player.scrollTele,0);
+    travel=[idx(5,5)];
+    playerMove(1,0);assert.equal(player.scrollTele,1);assert.equal(travel.length,0);
+    enterEvent();assert.equal(player.scrollTele,1);
+    dungeon.event={kind:'spring',room:0};player.hp-=10;player.readyTurn=9;player.poison=2;
+    enterEvent();assert.equal(player.hp,player.maxhp-2);assert.equal(cooldown(),0);assert.equal(player.poison,0);
+    map[idx(4,4)]=FLOOR;map[idx(4,6)]=FLOOR;
+    dungeon.event={kind:'swarm',room:0};
+    enterEvent();assert.equal(monsters.length,2);
+    monstersAct();assert.equal(player.hp,player.maxhp-2);
+    assert.equal(dungeon.event,null);
+  `);
+});
+
+test('pre-encounter runs resume and malformed encounter data is rejected',()=>{
+  encounterGame(memoryStorage())(`
+    const s=approach('puzzle',1);
+    checkpoint();
+    const raw=JSON.stringify(profile);
+    for (const change of [
+      d=>d.aura='unknown',d=>d.mimic=-1,d=>d.event={kind:'spring',room:999},
+      d=>d.sites.find(s=>s.kind==='puzzle').order=['Sun','Sun','Moon'],
+      d=>d.sites.find(s=>s.kind==='puzzle').tunnel=[0],
+      d=>d.sites.find(s=>s.kind==='puzzle').progress=3
+    ]) {
+      const data=JSON.parse(raw);change(data.run.dungeon);
+      assert.throws(()=>parseProfile(JSON.stringify(data)));
+    }
+    const old=JSON.parse(raw);
+    for (const site of old.run.dungeon.sites) old.run.map[site.k]=FLOOR;
+    delete old.run.dungeon;
+    restoreRun(parseProfile(JSON.stringify(old)).run);
+    assert.deepEqual(dungeon,freshDungeon());
+    assert.ok(validRun(captureRun()));
   `);
 });

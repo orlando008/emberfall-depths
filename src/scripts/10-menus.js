@@ -140,6 +140,8 @@ function refreshMenu(message, item) {
     body.append(statsPanel);
     drawSkillTree(body);
     dialog.append(body);
+  } else if (menu==='site') {
+    drawSiteMenu(body,activeSite,message);
   } else if (menu==='skills') {
     header('Skill tree','star');
     drawSkillTree(body);

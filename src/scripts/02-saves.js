@@ -24,13 +24,18 @@ function validRun(d) {
     && listOf(p.pack,o=>validEquipment(o) && validCount(o.found,MAXD) && o.found>0)
     && listOf(p.choices,c=>validCount(c?.level) && ['vigor','precision','drain'].includes(c.extra))
     && (!p.newFeats || listOf(p.newFeats,id=>known(FEATS,id)))
-    && d.map?.length===size && listOf(d.map,n=>validCount(n,MERCHANT))
+    && d.map?.length===size && listOf(d.map,n=>validCount(n,SITE))
     && d.seen?.length===size && listOf(d.seen,n=>validCount(n,1))
     && ['torches','traps','trapFound','hazards'].every(k=>listOf(d[k],tile))
     && listOf(d.rooms,r=>point(r) && validCount(r.w,W-r.x) && validCount(r.h,H-r.y)) && d.rooms.length>0
     && listOf(d.monsters,m=>alive(m) && validEffects(m) && known(MON,m.type) && ['atk','def','xp'].every(k=>validCount(m[k]))
+      && (m.elite===undefined || (known(ELITES,m.elite) && !MON[m.type].special && !m.boss))
+      && (m.escape===undefined || (m.type==='treasure' && validCount(m.escape,6) && m.escape>0))
+      && (m.hoard===undefined || (m.type==='mimic' && (goods(m.hoard) ||
+          (m.hoard?.kind==='gold' && validCount(m.hoard.amt)))))
       && (!m.cast || (MON[m.type].skill && listOf(m.cast,tile))))
     && listOf(d.items,o=>point(o) && (goods(o) || o.kind==='amulet' || (o.kind==='gold' && validCount(o.amt))))
+    && validDungeon(d)
     && listOf(d.stock,o=>goods(o) && validCount(o.left) && validCount(o.price));
 }
 function parseProfile(raw,index=0) {
@@ -104,7 +109,7 @@ function saveProfile() {
 }
 
 function captureRun() {
-  return {state,depth,turn,summons,player,map:[...map],seen:[...seen],torches:[...torches],
+  return {state,depth,turn,summons,player,dungeon,map:[...map],seen:[...seen],torches:[...torches],
     hazards:[...hazards],hazardSeen,traps:[...traps],trapFound:[...trapFound],monsters,items,rooms,stock};
 }
 function checkpoint(force=false) {
@@ -118,6 +123,7 @@ function restoreRun(d) {
   map=Uint8Array.from(d.map); seen=Uint8Array.from(d.seen); vis=new Uint8Array(W*H);
   torches=new Set(d.torches); traps=new Set(d.traps); trapFound=new Set(d.trapFound);
   hazards=new Set(d.hazards); hazardSeen=!!d.hazardSeen;
+  dungeon=d.dungeon ?? freshDungeon(); activeSite=null;
   monsters=d.monsters; items=d.items; stock=d.stock;
   for (const actor of [player,...monsters]) {
     actor.rx=actor.x; actor.ry=actor.y; actor.flash=actor.bt=0;

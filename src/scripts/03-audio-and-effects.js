@@ -14,6 +14,9 @@ function playCue(engine,type,t) {
     case 'step':
       dust(510,.11,.20); dust(2100,.064,.078,.012);
       note(134,.09,.044,.006,72,'triangle'); break;
+    case 'blessing': chime([392,494,587,784,988],.085,.095,.74);break;
+    case 'curse': note(220,.62,.14,0,65,'triangle');note(233,.55,.1,.06,60);break;
+    case 'mimic': dust(950,.14,.24);note(152,.25,.18,0,51,'triangle');dust(600,.1,.19,.16);break;
     case 'hammer':
       dust(870,.17,.18);note(146,.2,.21,0,50);
       chime([1175,1760],.038,.062,.48); break;

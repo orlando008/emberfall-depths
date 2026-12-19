@@ -55,7 +55,8 @@ function heroPanel(x,y,w,compact){
 function mini(x,y,ms,compact,now){
  const w=W*ms,h=H*ms;
  panel(x-10,y-36,w+20,h+67);
- type(realm().name,x+w/2,y+h+15,realm().color,compact?12:15,'center',serif,true,w-4);
+ const mark=dungeon.aura==='curse'?'Cursed':dungeon.aura==='blessing'?'Blessed':'';
+ type(mark || realm().name,x+w/2,y+h+15,mark?(mark==='Cursed'?'#ff9aaf':'#8cf1c3'):realm().color,compact?12:15,'center',serif,true,w-4);
  const label=(compact?'D':'Depth ')+depth+' · '+mode().name;
  type(label,x+2,y-17,mode().color,compact?11:14,'left',sans,true,w-(compact?38:66));
  type(compact?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
@@ -64,6 +65,7 @@ function mini(x,y,ms,compact,now){
    if(!seen[j])continue;
    rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,hazards.has(j)?hazardInfo[realm().hazard].color:wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
  }
+ for(const site of dungeon.sites)if(seen[site.k])diamond(x+(site.k%W+.5)*ms,y+((site.k/W|0)+.5)*ms,ms*1.7,SITES[site.kind].color);
  for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:isGear(it)&&map[idx(it.x,it.y)]!==CHEST?quality(it).color:'#ffc353');
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
  const px=x+(player.x+.5)*ms,py=y+(player.y+.5)*ms;
@@ -168,7 +170,10 @@ function drawHUD(now){
  }
  if(state==='play'&&!menu){
    const boss=floorBoss();
-   if(castingEnemy() || (boss && vis[idx(boss.x,boss.y)]))encounterHUD(small,mx);
+   const target=castingEnemy() || (boss && vis[idx(boss.x,boss.y)] && boss) ||
+      monsters.find(m=>m.type==='sentinel' && vis[idx(m.x,m.y)]) ||
+      monsters.find(m=>m.elite && vis[idx(m.x,m.y)] && targetRange(m)<=4);
+   if(target)encounterHUD(small,mx,target);
    else if(!featBanner(now,small,mx))drawGearNotice(now,small,mx);
  }
  cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';

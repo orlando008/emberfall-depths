@@ -1,0 +1,20 @@
+#menu.site {width:min(420px,calc(100vw - 24px));border-color:var(--site)}
+#menu.site header {border-color:var(--site)}
+#menu.site h2 {color:var(--site)}
+#menu.site .body {text-align:center;padding:0 20px 18px}
+#menu.site .scene {display:grid;place-items:center;margin:0 -20px;padding:12px 0;
+  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--site) 29%,transparent),transparent 65%),linear-gradient(#090d1d,transparent)}
+#menu.site .scene canvas {width:106px;height:106px}
+#menu.site p {font-size:15px;line-height:1.48;margin:0 0 14px;color:#dbe4fb}
+#menu.site .bright {color:#8cf1c3}
+#menu.site .risk {color:#ff9aaf}
+#menu.site .primary {width:100%;font-size:15px}
+#menu.site .inscription {font:italic 18px/1.5 Georgia,serif;border-block:1px solid #485677;padding:10px 0;color:#ffda92}
+#menu.site .runes {display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px auto 10px}
+#menu.site .runes button {display:grid;justify-items:center;gap:6px;padding:8px 2px}
+#menu.site .runes button:disabled {color:#91ffcd;background:#143437;border-color:#58d6be}
+#menu.site .rune-feedback {color:var(--site);margin:0;font-size:13px}
+@media(max-height:560px) {
+  #menu.site .scene {display:none}
+  #menu.site .body {padding-top:12px}
+}

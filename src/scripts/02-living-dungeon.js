@@ -1,0 +1,304 @@
+'use strict';
+
+// The guardian is still the only enemy that seals a floor. These enemies
+// enter via encounters, never through the regular monster pool.
+Object.assign(MON,{
+  treasure:{name:'Treasure Goblin',hp:8,atk:0,def:0,xp:5,minD:1,special:true},
+  mimic:{name:'Mimic',hp:14,atk:5,def:1,xp:10,minD:2,special:true},
+  sentinel:{name:'Gilded Sentinel',hp:34,atk:7,def:2,xp:24,minD:2,special:true,
+    skill:{name:'Sunburst',shape:'ring',range:1,force:11,delay:3}}
+});
+const ELITES={
+  iron:{name:'Ironclad',color:'#8bccff',hint:'+2 defense'},
+  fierce:{name:'Fierce',color:'#ff915a',hint:'+2 attack'},
+  leech:{name:'Vampiric',color:'#ff6e96',hint:'Heals on melee hits'},
+  stout:{name:'Stalwart',color:'#98f2af',hint:'50% more health'}
+};
+const SITES={
+  shrine:{name:'Shrine of Embers',color:'#ffb255'},
+  rescue:{name:'Stranded scout',color:'#64f9c8'},
+  puzzle:{name:'Hall of Seals',color:'#a0baff'},
+  duel:{name:'Gilded Sentinel',color:'#ffe28c'}
+};
+const RUNES=['Sun','Moon','Leaf'];
+const EVENTS=['cache','spring','swarm'];
+const freshDungeon=()=>({sites:[],aura:null,mimic:null,event:null});
+let dungeon=freshDungeon(), activeSite=null;
+const siteAt=k=>dungeon.sites.find(s=>s.k===k);
+const inRoom=(r,x,y)=>x>=r.x && y>=r.y && x<r.x+r.w && y<r.y+r.h;
+
+function makeElite(m,id) {
+  if (m.boss || MON[m.type].special || m.elite) return;
+  m.elite=id;
+  m.name=ELITES[id].name+' '+m.name;
+  if (id==='iron') m.def+=2;
+  if (id==='fierce') m.atk+=2;
+  if (id==='stout') m.hp=m.maxhp=Math.ceil(m.maxhp*1.5);
+  m.xp+=3;
+}
+
+// Keep a path around every optional encounter, including the hazard-free
+// approaches to shops, other sites and the cracked vault.
+function safeSite(k) {
+  const x=k%W,y=k/W|0;
+  if (dungeon.sites.some(s=>s.tunnel && s.tunnel.at(-1)+s.tunnel[0]-s.k===k)) return false;
+  if (map[k]!==FLOOR || itemAt(x,y) || monsterAt(x,y) || hazards.has(k) || traps.has(k) ||
+      (player.x===x && player.y===y)) return false;
+  if (DIRS.some(([dx,dy])=>hazards.has(idx(x+dx,y+dy)))) return false;
+  const walkable=n=>!wallTile(map[n]) && map[n]!==MERCHANT && map[n]!==FOUNTAIN && map[n]!==SITE && !hazards.has(n);
+  // A replacement path for all walkable neighbors proves the tile isn't a bottleneck.
+  const sides=[1,-1,W,-W],near=sides.map(d=>k+d).filter(walkable);
+  if (!near.length || sides.some(d=>map[k+d]===CRACKED_WALL)) return false;
+  for (const d of sides) {
+    const t=map[k+d];
+    if ([SITE,MERCHANT,FOUNTAIN].includes(t) && !sides.some(b=>k+d+b!==k && walkable(k+d+b))) return false;
+  }
+  const reached=new Set([near[0]]);
+  for (const n of reached) {
+    if (near.every(t=>reached.has(t))) return true;
+    for (const d of sides) if (n+d!==k && walkable(n+d)) reached.add(n+d);
+  }
+  return false;
+}
+
+// Only cut through solid rock. Leave both the unopened vault and the
+// guardian arena intact. The tunnel doesn't exist until the puzzle is solved.
+function passageFrom(k) {
+  const crack=map.indexOf(CRACKED_WALL),arena=floorBoss()?.arena;
+  for (const step of [1,-1,W,-W]) {
+    const path=[];
+    for (let n=k+step;path.length<=6;n+=step) {
+      const x=n%W,y=n/W|0;
+      if (x<=0 || x>=W-1 || y<=0 || y>=H-1 || (arena && inRoom(arena,x,y))) break;
+      if (map[n]===FLOOR && path.length && !hazards.has(n) && !traps.has(n)) return path;
+      if (map[n]!==WALL || (crack>=0 && Math.max(Math.abs(x-crack%W),Math.abs(y-(crack/W|0)))<=5)) break;
+      path.push(n);
+    }
+  }
+}
+function placeSite(kind,roomsToTry) {
+  for (const room of roomsToTry) {
+    const spots=[];
+    for (let x=room.x;x<room.x+room.w;x++) for (let y=room.y;y<room.y+room.h;y++) {
+      const k=idx(x,y);
+      if (![1,-1,W,-W].some(d=>map[k+d]===WALL)) continue;
+      const tunnel=kind==='puzzle'?passageFrom(k):null;
+      if (kind==='puzzle' && !tunnel) continue;
+      if (safeSite(k)) spots.push({k,kind,room:rooms.indexOf(room),tunnel});
+    }
+    if (!spots.length) continue;
+    const site=pick(spots);
+    if (kind==='shrine') site.fate=R(1,3)===1?'curse':'blessing';
+    if (kind==='puzzle') {
+      const pool=[...RUNES];
+      site.order=[];
+      while (pool.length) site.order.push(pool.splice(R(0,pool.length-1),1)[0]);
+      site.progress=0;
+    }
+    map[site.k]=SITE;
+    dungeon.sites.push(site);
+    return site;
+  }
+}
+
+function populateDungeon(others) {
+  dungeon=freshDungeon();
+  activeSite=null;
+  const candidates=[...others];
+  function place(kind,pool) {
+    const s=placeSite(kind,pool);
+    if (s && candidates.includes(rooms[s.room])) candidates.splice(candidates.indexOf(rooms[s.room]),1);
+  }
+  if (depth%2) place('shrine',depth===1?[rooms[0],...candidates]:candidates);
+  if (depth%3!==0) place('puzzle',candidates);
+  if (depth%2===0) place('rescue',candidates);
+  if ([2,5,8,10].includes(depth)) place('duel',candidates);
+  const regular=monsters.filter(m=>!m.boss);
+  for (let i=0;i<(depth>=5?2:1) && regular.length;i++) {
+    makeElite(regular.splice(R(0,regular.length-1),1)[0],pick(Object.keys(ELITES)));
+  }
+  if (depth===1 || Math.random()<.45) {
+    for (let i=0;i<8;i++) {
+      const p=freeIn(pick(others));
+      if (!p || traps.has(idx(p.x,p.y)) || hazards.has(idx(p.x,p.y))) continue;
+      spawn('treasure',p.x,p.y);
+      break;
+    }
+  }
+  if (depth>=2 && (depth===2 || Math.random()<.38)) {
+    const chests=items.filter(it=>map[idx(it.x,it.y)]===CHEST && others.some(r=>inRoom(r,it.x,it.y)));
+    if (chests.length) {
+      const it=pick(chests);
+      dungeon.mimic=idx(it.x,it.y);
+    }
+  }
+  dungeon.event={room:rooms.indexOf(pick(candidates.length?candidates:others)),kind:pick(EVENTS)};
+}
+
+function enterEvent() {
+  const event=dungeon.event;
+  if (!event || !inRoom(rooms[event.room],player.x,player.y)) return;
+  dungeon.event=null;
+  travel=[];
+  if (event.kind==='swarm') {
+    const options=DIRS.map(([a,b])=>[player.x+a,player.y+b]).filter(([x,y])=>
+      canStep(player.x,player.y,x-player.x,y-player.y) && map[idx(x,y)]===FLOOR &&
+      !monsterAt(x,y) && !hazards.has(idx(x,y)) && !traps.has(idx(x,y)));
+    if (options.length>=3) {
+      for (const [x,y] of options.slice(0,2)) spawn('bat',x,y).stunned=true;
+      addMsg('The ceiling stirs! Two bats drop beside you.','#ffa686');
+      sfx('warning');
+      return;
+    }
+  }
+  if (event.kind==='spring') {
+    player.poison=0;
+    restoreHealth(8);
+    player.readyTurn=player.skillReady=0;
+    addMsg('A warm wind heals you and readies both powers.','#85ffcd');
+  } else {
+    player.scrollTele++;
+    addMsg('A lost pack holds a Scroll of Teleport.','#ffce7c');
+  }
+  sfx('spring');
+  burst(player.x,player.y,'#85ffcd',12);
+}
+
+function visitSite(k) {
+  const site=siteAt(k);
+  if (site) {activeSite=site;openMenu('site');}
+  return false;
+}
+function chooseSite(site,choice) {
+  if (state!=='play' || menu!=='site' || !site || site!==activeSite || siteAt(site.k)!==site) return false;
+  const {k,kind}=site,x=k%W,y=k/W|0;
+  if (map[k]!==SITE || Math.max(Math.abs(x-player.x),Math.abs(y-player.y))!==1 ||
+      !canStep(player.x,player.y,x-player.x,y-player.y,true)) return false;
+  let cue='spring',message;
+  if (kind==='puzzle') {
+    if (!RUNES.includes(choice)) return false;
+    if (site.order[site.progress]!==choice) {
+      site.progress=0;
+      sfx('miss');checkpoint();
+      return 'The seals reset. Try another order.';
+    }
+    if (++site.progress<3) {sfx('socket');checkpoint();return 'The seal lights up.';}
+    map=map.slice();
+    for (const n of site.tunnel) {map[n]=FLOOR;torches.delete(n);}
+    const gem=pick(Object.keys(GEMS));
+    player.gems[gem]++;
+    cue='seal';
+    message='Secret passage opened! +1 '+GEMS[gem].name+'.';
+  } else if (choice!==kind) return false;
+  else if (kind==='rescue') {
+    if (!player.potions) return false;
+    player.potions--;
+    awardEmbers(2);
+    player.scrollMap++;
+    message='Scout rescued! +2 Embers and a Scroll of Mapping.';
+  } else if (kind==='shrine') {
+    dungeon.aura=site.fate;
+    const cursed=site.fate==='curse';
+    message=cursed?'Cursed! Take 2 extra melee damage this floor.':'Blessed! +2 ATK and +1 DEF this floor.';
+    cue=cursed?'curse':'blessing';
+  } else if (kind==='duel') {
+    const m=spawn('sentinel',x,y);
+    m.arena=rooms[site.room];
+    m.stunned=true;
+    cue='arrival';
+    message='The Sentinel awakens! Defeat it for Epic or better gear.';
+  }
+  map[k]=FLOOR;
+  dungeon.sites.splice(dungeon.sites.indexOf(site),1);
+  closeMenu();
+  sfx(cue);
+  const color=cue==='curse'?'#ff7298':SITES[kind].color;
+  burst(x,y,color,18);addMsg(message,color);
+  endTurn();
+  return true;
+}
+
+function revealMimic(k,loot) {
+  dungeon.mimic=null;
+  items.splice(items.indexOf(loot),1);
+  map[k]=EMPTY_CHEST;
+  const m=spawn('mimic',loot.x,loot.y);
+  m.hoard=loot;
+  m.stunned=true;
+  travel=[];
+  burst(m.x,m.y,'#ff875a',14);
+  sfx('mimic');
+  addMsg('Teeth! Defeat the Mimic to claim the chest.','#ff9577');
+}
+
+function flee(m) {
+  if (!m.aware && m.escape===undefined) return;
+  if (m.escape===undefined) {
+    m.escape=7;
+    travel=[];sfx('gold');
+    addMsg('Treasure Goblin! Catch it before it vanishes.','#ffdc73');
+  }
+  if (!--m.escape) {
+    monsters.splice(monsters.indexOf(m),1);
+    burst(m.x,m.y,'#ffd269',12);
+    addMsg('The Treasure Goblin slipped away.','#ffdf94');
+    return;
+  }
+  // Pause to juggle the bag every other turn so melee heroes can catch up.
+  if (m.escape%2) return;
+  let best=dist[idx(m.x,m.y)],dest;
+  for (const [a,b] of DIRS) {
+    const x=m.x+a,y=m.y+b,k=idx(x,y);
+    if (dist[k]<=best || !canStep(m.x,m.y,a,b) || monsterAt(x,y) || hazards.has(k) || traps.has(k)) continue;
+    best=dist[k];dest={x,y};
+  }
+  if (dest) Object.assign(m,dest);
+}
+
+function specialReward(m) {
+  if (m.type==='mimic') {
+    if (m.hoard) {
+      items.push(m.hoard);
+      pickup(m.hoard);
+    }
+    player.gold+=5*depth;
+    addMsg('Mimic defeated! +'+5*depth+' gold.','#ffdc73');
+  } else if (m.type==='treasure') {
+    const gem=pick(Object.keys(GEMS));
+    player.gems[gem]++;
+    player.gold+=12*depth;
+    sfx('gold');
+    addMsg('Caught! +'+12*depth+' gold and a '+GEMS[gem].name+'.','#ffdc73');
+  } else if (m.type==='sentinel') {
+    collectGear(makeGear(pick(['weapon','armor']),true,false,3));
+    sfx('rare');
+  } else if (m.elite) {
+    player.gold+=3*depth;
+    addMsg('Elite defeated! +'+3*depth+' gold.','#ffdc73');
+  } else return false;
+  return true;
+}
+
+function validDungeon(d) {
+  const data=d.dungeon;
+  const count=d.map.filter(t=>t===SITE).length;
+  if (data===undefined) return count===0; // Phase 8 or earlier
+  const room=n=>validCount(n,d.rooms.length-1);
+  if (!data || ![null,'blessing','curse'].includes(data.aura) ||
+      (data.event!==null && (!room(data.event?.room) || !EVENTS.includes(data.event.kind))) ||
+      (data.mimic!==null && (!validCount(data.mimic,W*H-1) || d.map[data.mimic]!==CHEST ||
+        !d.items.some(it=>idx(it.x,it.y)===data.mimic && it.kind!=='amulet')))) return false;
+  if (!Array.isArray(data.sites) || count!==data.sites.length || count>4 ||
+      new Set(data.sites.map(s=>s?.k)).size!==count) return false;
+  return data.sites.every(s=>{
+    if (!known(SITES,s?.kind) || !room(s.room) || !validCount(s.k,W*H-1) || d.map[s.k]!==SITE ||
+        !inRoom(d.rooms[s.room],s.k%W,s.k/W|0)) return false;
+    if (s.kind==='shrine') return ['blessing','curse'].includes(s.fate);
+    if (s.kind!=='puzzle') return true;
+    if (!validCount(s.progress,2) || !Array.isArray(s.order) || s.order.length!==3 ||
+        !RUNES.every(id=>s.order.includes(id)) || !Array.isArray(s.tunnel) || !s.tunnel.length || s.tunnel.length>6) return false;
+    const step=s.tunnel[0]-s.k;
+    return [1,-1,W,-W].includes(step) && s.tunnel.every((k,i)=>k===s.k+step*(i+1) &&
+      k%W>0 && k%W<W-1 && k>W && k<W*(H-1) && d.map[k]===WALL);
+  });
+}

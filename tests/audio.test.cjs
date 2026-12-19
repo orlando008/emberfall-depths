@@ -174,3 +174,15 @@ test('tempering and socketing play distinct workshop sounds',()=>{
     assert.notEqual(JSON.stringify(events),hammer);
   `);
 });
+
+test('shrines and mimics have distinct encounter cues',()=>{
+  audio()(`
+    const cues=new Set();
+    for (const kind of ['curse','blessing','mimic']) {
+      events.length=0;
+      assert.ok(playCue(engine,kind,0));assert.ok(events.length);
+      cues.add(JSON.stringify(events));
+    }
+    assert.equal(cues.size,3);
+  `);
+});

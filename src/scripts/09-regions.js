@@ -149,8 +149,7 @@ function drawDanger(now) {
   }
 }
 
-function encounterHUD(small, mx) {
-  const m = castingEnemy() || floorBoss();
+function encounterHUD(small, mx, m) {
   if (!m || !vis[idx(m.x,m.y)]) return;
   const warning = m.cast;
   const left = small ? 292 : 304;
@@ -177,6 +176,10 @@ function encounterHUD(small, mx) {
   icon(m.type,x+26,y+26,39);
   type(label,x+51,y+18,warning?'#ffba85':milk,14,'left',sans,true,w-114);
   type(m.hp+'/'+m.maxhp,x+w-12,y+18,milk,12,'right');
+  if (m.elite && !warning) {
+    type(ELITES[m.elite].hint,x+51,y+36,ELITES[m.elite].color,12,'left',sans,true,w-64);
+    return;
+  }
   rect(x+51,y+32,w-64,7,'#341e37');
   rect(x+51,y+32,(w-64)*m.hp/m.maxhp,7,warning?'#ff6653':realm().color);
 }

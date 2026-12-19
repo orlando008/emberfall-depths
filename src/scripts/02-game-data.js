@@ -2,7 +2,7 @@
 // ================= Data =================
 const W = 56, H = 36, FLOOR = 0, WALL = 1, STAIRS = 2, MAXD = 10;
 const DOOR = 3, OPEN_DOOR = 4, CHEST = 5, EMPTY_CHEST = 6;
-const BARREL = 7, SPLINTERS = 8, FOUNTAIN = 9, DRY_FOUNTAIN = 10, CRACKED_WALL = 11, MERCHANT = 12;
+const BARREL = 7, SPLINTERS = 8, FOUNTAIN = 9, DRY_FOUNTAIN = 10, CRACKED_WALL = 11, MERCHANT = 12, SITE = 13;
 const MON = {
   rat:      { name:'Rat',      hp:6,   atk:3,  def:0, xp:3,   minD:1, maxD:3 },
   bat:      { name:'Bat',      hp:5,   atk:3,  def:0, xp:4,   minD:1, maxD:4, erratic:true },
@@ -24,7 +24,7 @@ const idx = (x, y) => y * W + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const wallTile = tile => tile === WALL || tile === CRACKED_WALL;
 const isWall = (x, y) => !inb(x, y) || wallTile(map[idx(x, y)]);
-const interactive = tile => tile === DOOR || tile === CHEST || tile === BARREL || tile === MERCHANT || tile === FOUNTAIN || tile === CRACKED_WALL;
+const interactive = tile => tile === SITE || tile === DOOR || tile === CHEST || tile === BARREL || tile === MERCHANT || tile === FOUNTAIN || tile === CRACKED_WALL;
 const solid = (x, y) => isWall(x, y) || interactive(map[idx(x, y)]);
 function targetable(x, y) {
   if (!inb(x, y)) return false;
