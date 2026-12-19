@@ -1,15 +1,16 @@
 # Emberfall Depths — Roadmap 2.0
 
-Phases 6–12 are planned for the second development cycle. The [original five phases](#completed-phases) are complete.
+The [original five phases](#completed-phases) and Phases 6 and 7 are complete. [Phase 7.5](#phase-75) is next, followed by Phases 8–12.
 
 The goal is to make each descent feel different and give players a village to return to between runs. Keep the pixel-art style, turn-based combat, and fully offline play. Continue using a separate branch and merge for each phase.
 
-## Planned phases
+## Second development cycle
 
 | Phase | Focus |
 | --- | --- |
 | [6](#phase-6) | Difficulty, accessibility, and saving runs |
 | [7](#phase-7) | Character skill trees and expanded combat |
+| [7.5](#phase-75) | Class-specific equipment and character artwork |
 | [8](#phase-8) | Advanced loot, enchantments, and crafting |
 | [9](#phase-9) | Dungeon variety and random encounters |
 | [10](#phase-10) | Rebuilding the town of Emberfall |
@@ -40,6 +41,55 @@ Give each hero two specialization paths, each with distinct pixel artwork.
 - Add visual, branching skill trees with choices at level-up.
 - Let heroes use multiple active abilities, upgrade those abilities, and learn passive talents.
 - Expand combat around burning, freezing, bleeding, and stunning.
+
+## Phase 7.5
+
+### Class-specific equipment and character artwork
+
+Give each hero a recognizable weapon and armor progression. Players should be able to see an upgrade on their hero and still recognize the specialization they chose in Phase 7.
+
+Create **30 distinct pixel-art designs** across the three classes. Each class gets five weapons and five armor designs, including its starting outfit. A new run begins with a Common tier 1 weapon and tier 0 armor.
+
+#### Weapons
+
+| Tier | Base ATK | Knight | Rogue | Mage |
+| --- | ---: | --- | --- | --- |
+| 1 | 2 | Rusty Sword | Iron Dagger | Wooden Staff |
+| 2 | 4 | Steel Sword | Twin Daggers | Apprentice Staff |
+| 3 | 6 | Longsword | Serrated Daggers | Crystal Staff |
+| 4 | 9 | Greatsword | Shadow Blades | Archmage Staff |
+| 5 | 12 | Runeblade | Deathfangs | Staff of Eternity |
+
+Keep basic attacks in melee range for all three classes. Give sword swings, dagger strikes, and staff swings distinct animations and sounds. The Mage swings the staff against adjacent enemies and uses spells for ranged attacks. Keep the current turn cost and damage calculation.
+
+#### Armor
+
+| Tier | Base DEF | Knight | Rogue | Mage |
+| --- | ---: | --- | --- | --- |
+| 0 | 0 | Worn Tunic | Tattered Leathers | Faded Robes |
+| 1 | 1 | Chainmail | Leather Armor | Apprentice Robes |
+| 2 | 3 | Scale Armor | Studded Leather | Enchanted Robes |
+| 3 | 5 | Plate Armor | Shadow Garb | Archmage Robes |
+| 4 | 7 | Mythril Plate | Nightweave Armor | Celestial Robes |
+
+Show the equipped weapon and armor on the dungeon sprite. Update both the sprite and inventory artwork when gear changes. Keep the six specialization silhouettes and colors recognizable as equipment improves.
+
+- **Knight — Paladin and Berserker.** Progress from a worn tunic to metal plates, larger pauldrons, and ornate helmets.
+- **Rogue — Assassin and Shadow Ranger.** Build up layers of leather, reinforced bracers, dark cloaks, and detailed hoods.
+- **Mage — Pyromancer and Frost Weaver.** Add embroidered trim, glowing runes, and magical crystals to increasingly elaborate robes.
+
+#### Loot, balance, and saved runs
+
+- Match starting gear, dungeon drops, chest contents, and Copper’s stock to the hero’s class. Both specializations share their class’s equipment.
+- Keep tier and rarity independent. Apply the existing bonuses after the base values above. Common adds 0, Uncommon adds 1, Rare adds 2, Epic adds 3, and Legendary adds 4.
+- Preserve equipment comparisons, automatic equipping, swapping, and salvage values. Phase 8 will introduce class-specific bonuses alongside advanced loot and enchantments.
+- When loading an older save or importing a profile, use the hero’s class and each item’s existing slot and tier to select the new design. Preserve rarity, acquisition depth, and stats for equipped and packed items. Map floor loot and merchant stock the same way without rerolling them.
+
+#### Playtest checks
+
+- Start one run per class. Check the starting gear, first chest, merchant inventory, and basic melee attack.
+- Equip and swap gear before and after specializing. Verify that the weapon, armor, and specialization are readable on all six hero sprites.
+- Resume a Phase 7 save and round-trip it through profile export and import. For example, a Mage’s Epic tier 1 Dagger should become an Epic Wooden Staff and still contribute **5 ATK**.
 
 ## Phase 8
 

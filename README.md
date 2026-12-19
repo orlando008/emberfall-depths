@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for planned phases 6–12 and the [completed phases](ROADMAP.md#completed-phases) for the original development cycle.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. Next up is [Phase 7.5 — Class-specific equipment and character artwork](ROADMAP.md#phase-75).
 
 ## Sound and motion
 
