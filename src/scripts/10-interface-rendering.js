@@ -66,7 +66,13 @@ function mini(x,y,ms,compact,now){
    rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,hazards.has(j)?hazardInfo[realm().hazard].color:wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
  }
  for(const site of dungeon.sites)if(seen[site.k])diamond(x+(site.k%W+.5)*ms,y+((site.k/W|0)+.5)*ms,ms*1.7,SITES[site.kind].color);
- for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:isGear(it)&&map[idx(it.x,it.y)]!==CHEST?quality(it).color:'#ffc353');
+ for(const it of items)if(it.seen){
+   if(it.kind==='folio' || it.kind==='dawn' || it.kind==='amulet'){
+     const u=x+(it.x+.5)*ms,v=y+(it.y+.5)*ms;
+     diamond(u,v,8,'#0b1025');
+     diamond(u,v,6,it.kind==='folio'?'#fff':it.kind==='dawn'?gold:cyan);
+   } else rect(x+it.x*ms,y+it.y*ms,ms,ms,isGear(it)&&map[idx(it.x,it.y)]!==CHEST?quality(it).color:'#ffc353');
+ }
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
  const px=x+(player.x+.5)*ms,py=y+(player.y+.5)*ms;
  glow(px,py,12+2*Math.sin(now/210),'#33ffd6',.83);diamond(px,py,7,'#07474d');diamond(px,py,5,'#fff');
@@ -227,15 +233,15 @@ function drawTitle(now){
  mainButton(x,y,bw,bh,profile.run?'CONTINUE':'CHOOSE HERO',now);
  const miniSize=clamp(VH*.019,11,16);
  if(portrait){
-   type('Descend ten floors. Slay the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
-   type('Claim the Emerald Amulet.',x,y+bh*.95+23,cyan,16,'center',serif,true,VW*.94);
+   type('Descend 25 floors. Face the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
+   type('Bring back the Dawn Ember.',x,y+bh*.95+23,cyan,16,'center',serif,true,VW*.94);
    type('Tap a tile to move, attack or interact',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
  }else{
-   type('Descend ten floors. Slay the Lich. Claim the Emerald Amulet.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
+   type('Descend 25 floors. Face the Lich. Bring back the Dawn Ember.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
    type('Enter for Hall of Heroes    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  sound(VW-55,13,42);
- if(best)type(best>MAXD?'◆  Amulet claimed  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
+ if(best)type(best>MAXD?'◆  Dawn restored  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
 }
 function drawEnd(now){
  buttons=[];
@@ -253,9 +259,9 @@ function drawEnd(now){
      diamond(r*Math.cos(a),-153+r*.63*Math.sin(a),i%3===0?6:3,i%2?cyan:gold);
    }
  }
- icon(won?'amulet':'skull',0,-154,87);
+ icon(won?'dawn':'skull',0,-154,87);
  type(won?'VICTORY':'YOU HAVE FALLEN',0,-93,accent,32,'center',serif);
- const reason=won?'You claimed the Emerald Amulet.':
+ const reason=won?'You brought the Dawn Ember home.':
    player.felledBy?'Felled by '+player.felledBy+'.':'Your descent has ended.';
  type(reason,0,-61,milk,17,'center',serif,true,444);
  rect(-218,-35,436,118,'#080e1f');

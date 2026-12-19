@@ -89,7 +89,14 @@ function drawInventory(body) {
   }
 }
 function drawShop(body) {
-  body.append(el('p','intro','“Best wares in the Depths. Take a look!”'));
+  const advice={
+    bells:'Walk along the length of the bell rope. A wave cuts across it.',
+    brass:'Dodge the first shot, then keep a step back when the Colossus raises its fists.',
+    orchard:'Petals strike the diagonals. Take a straight step out of the bloom.',
+    stars:'A cross first, petals after. Watch the Oracle’s hands.',
+    sun:'When the crown cracks, look for a gap on the diagonal.'
+  };
+  body.append(el('p','intro','“'+(advice[realm().track] || 'Best wares in the Depths. Take a look!')+'”'));
   for (const item of stock) {
     const row = isGear(item) ? gearRow(item, true) : el('div','row');
     if (!isGear(item)) {
@@ -133,7 +140,9 @@ function refreshMenu(message, item) {
   dialog.replaceChildren();
   dialog.className = menu;
   const body = el('div','body');
-  if (menu === 'level') {
+  if (menu==='story') {
+    showChapter(body);
+  } else if (menu === 'level') {
     header('Level ' + player.choices[0].level, 'star');
     const statsPanel=el('div');
     drawLevel(statsPanel);
@@ -167,24 +176,26 @@ function refreshMenu(message, item) {
     dialog.append(body,footer);
   }
   displayedMenu = menu;
-  displayedChoice = player.choices[0];
+  displayedChoice = menu==='story'?player.storyPage:player.choices[0];
   if (!dialog.open) dialog.showModal();
-  body.scrollTop = scroll;
+  body.scrollTop = menu==='story'?0:scroll;
+  if(menu==='story')dialog.querySelector('.primary').focus({preventScroll:true});
 }
 dialog.addEventListener('cancel', e => {
   e.preventDefault();
-  if (menu !== 'level') closeMenu();
+  if (menu==='story') advanceChapter(true);
+  else if (menu !== 'level') closeMenu();
 });
 dialog.addEventListener('click', e => {
-  if (e.target !== dialog || menu === 'level') return;
+  if (e.target !== dialog || menu==='story' || menu === 'level') return;
   const r = dialog.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeMenu();
 });
 function syncMenu() {
-  if (!menu || state !== 'play') {
+  if (!menu || (state !== 'play' && menu!=='story')) {
     if (dialog.open) dialog.close();
     displayedMenu = null;
-  } else if (menu !== displayedMenu || displayedChoice !== player.choices[0]) {
+  } else if (menu !== displayedMenu || displayedChoice !== (menu==='story'?player.storyPage:player.choices[0])) {
     refreshMenu();
   }
 }

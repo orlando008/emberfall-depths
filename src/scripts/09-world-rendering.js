@@ -47,7 +47,7 @@ function sconce(x,y,t){
  rect(-3,10,6,16,'#150d1a');rect(-1,13,2,11,'#985236');rect(-1,16,1,8,'#ffaf48');
  rect(-6,9,12,5,'#180d16');rect(-4,13,8,3,'#432322');rect(-6,10,12,1,'#ffb641');
  for(let i=-4;i<6;i+=3)rect(i,11,1,3,'#96412a');
- const fire=depth<4||depth===10?['#ff561b','#ffb41b','#fffbc0']:depth<7?['#0fbb8f','#4effcc','#ecffff']:['#9035fb','#dc91ff','#fff1e2'];
+ const fire=depth>10?[theme.light,realm().color,'#fffbe0']:depth<4||depth===10?['#ff561b','#ffb41b','#fffbc0']:depth<7?['#0fbb8f','#4effcc','#ecffff']:['#9035fb','#dc91ff','#fff1e2'];
  glow(0,4,15,theme.light,.86);
  for(let i=0;i<12;i++){
   const dx=Math.round(Math.sin(t+i*.46)*i*.19),w=Math.ceil((12-i)/3.4);
@@ -153,11 +153,11 @@ function drawWorld(now){
   if(!it.seen || map[idx(it.x,it.y)]===CHEST)continue;
   const k=idx(it.x,it.y),u=(it.x+.5)*T-camX,v=(it.y+.5)*T-camY;
   const gear=isGear(it);
-  const col=gear?quality(it).color:GEMS[it.kind]?.color||({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1'})[it.kind]||'#98dfff';
+  const col=gear?quality(it).color:GEMS[it.kind]?.color||({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1',dawn:'#ffcf4d',folio:'#ffed9e'})[it.kind]||'#98dfff';
   if(!vis[k])ctx.globalAlpha=.39;
   else{
    const rarity=it.rarity??0;
-   glow(u,v,T*(it.kind==='amulet'?1.3:.62+rarity*.07),col,.3+rarity*.08+Math.sin(k+now/310)*.09);
+   glow(u,v,T*(['amulet','dawn'].includes(it.kind)?1.3:.62+rarity*.07),col,.3+rarity*.08+Math.sin(k+now/310)*.09);
    if(gear && rarity>=2){
     const height=T*(.55+rarity*.16);
     rect(u-T*.17,v-height,T*.34,height,grad(v-height,height,col+'00',col+'74'));
@@ -168,13 +168,13 @@ function drawWorld(now){
    }
    if((now/1700+k*.3)%1<.23)spark(u+T*.24,v-T*.27,4,col);
   }
-  drawSprite(SPR[gear?gearArt(it):it.kind],{rx:it.x,ry:it.y},it.kind==='amulet'?1.12:.87,Math.sin(now/310+k)*T*.04);
+  drawSprite(SPR[gear?gearArt(it):it.kind],{rx:it.x,ry:it.y},['amulet','dawn'].includes(it.kind)?1.12:.87,Math.sin(now/310+k)*T*.04);
   if(gear)rankGems(it,u,v+T*.35,Math.max(4,T*.15));
   ctx.globalAlpha=1;
  }
  for(const m of monsters){
   if(!vis[idx(m.x,m.y)])continue;
-  const flying=['bat','wraith','lich','watcher','drake'].includes(m.type),s=m.boss?1.53:m.type==='sentinel'?1.37:m.type==='rat'?.94:1.11;
+  const flying=['bat','wraith','lich','watcher','drake','rivet','siren','moth','scribe','oracle','flare','eclipse'].includes(m.type),s=m.boss?1.53:m.type==='sentinel'?1.37:m.type==='rat'?.94:1.11;
   const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
   const bob=soundOptions.reduced?0:flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
   if(m.elite)glow(u,v,T*.77,ELITES[m.elite].color,.54);

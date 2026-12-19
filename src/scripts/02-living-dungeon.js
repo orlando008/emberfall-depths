@@ -112,7 +112,7 @@ function populateDungeon(others) {
   if (depth%2) place('shrine',depth===1?[rooms[0],...candidates]:candidates);
   if (depth%3!==0) place('puzzle',candidates);
   if (depth%2===0) place('rescue',candidates);
-  if ([2,5,8,10].includes(depth)) place('duel',candidates);
+  if ([2,5,8,10,12,15,18,21,24].includes(depth)) place('duel',candidates);
   const regular=monsters.filter(m=>!m.boss);
   for (let i=0;i<(depth>=5?2:1) && regular.length;i++) {
     makeElite(regular.splice(R(0,regular.length-1),1)[0],pick(Object.keys(ELITES)));

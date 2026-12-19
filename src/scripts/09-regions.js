@@ -63,6 +63,7 @@ function regionalStone(box, r, tx, ty) {
   const face = wallTile(map[k]) && !isWall(tx,ty+1);
   const floor = map[k] === FLOOR;
   const trim = face && !lamps.has(k) && !flags.has(k);
+  if (depth>10) return beyondStone(box,r,floor,trim);
   if (depth <= 3) {
     if (!trim || r(3)) return;
     // Iron rings, chains and small ember-lit furnace grilles.
@@ -182,6 +183,7 @@ function encounterHUD(small, mx, m) {
   }
   rect(x+51,y+32,w-64,7,'#341e37');
   rect(x+51,y+32,(w-64)*m.hp/m.maxhp,7,warning?'#ff6653':realm().color);
+  if (MON[m.type].skill?.second) rect(x+51+(w-64)/2,y+30,2,11,'#fff1ac');
 }
 
 // Draw in the same 32-pixel grid as the surrounding floor tiles.
@@ -266,11 +268,11 @@ function drawBossBanner(m,x,y,w,warning) {
   diamond(x+42,y+43,45,'#20172f');
   icon(m.type,x+42,y+43,60);
   const mid=cx+35, width=w-98;
-  const subtitle = m.type==='lich'?'FINAL ENCOUNTER':'GUARDIAN  ·  '+realm().name.toUpperCase();
+  const subtitle = m.type==='eclipse'?'FINAL ENCOUNTER':'GUARDIAN  ·  '+realm().name.toUpperCase();
   type(subtitle,mid,y+18,color,11,'center',sans,true,width);
   type(m.name,mid,y+41,milk,24,'center',serif,true,width);
   const cue = warning ? MON[m.type].skill.name+' · Move off red!' :
-    m.type==='lich'?'Claim the Emerald Amulet':'Defeat to unseal the stairs';
+    m.type==='eclipse'?'Recover the Dawn Ember':m.type==='lich'?'Claim the Emerald Amulet':'Defeat to unseal the stairs';
   type(cue,mid,y+64,warning?'#ffab70':gold,13,'center',sans,true,width);
   for (const sign of [-1,1]) {
     const u = cx + sign*(w/2-14)*(1-slide);

@@ -18,6 +18,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (heroHall.open || settingsPanel.open) return;
+  if (menu==='story') {
+    if (e.code==='KeyP' && state==='play' && !e.repeat) saveAndExit();
+    if (e.repeat || KEYS[e.code]) e.preventDefault();
+    return;
+  }
   if (state !== 'play' && e.repeat) return;
   if (state!=='play' && e.code==='KeyV') {e.preventDefault();openHall();openVillage();return;}
   if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); openHall(); } return; }
@@ -73,7 +78,7 @@ addEventListener('keydown', e => {
   if (acted && state === 'play') endTurn();
 });
 cv.addEventListener('mousedown', e => {
-  if (settingsPanel.open || heroHall.open) return;
+  if (settingsPanel.open || heroHall.open || menu==='story') return;
   if (buttons.some(b=>b.code==='settings' && inside(b,e.clientX,e.clientY))) {
     openSettings();
     return;

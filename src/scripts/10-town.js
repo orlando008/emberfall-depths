@@ -246,9 +246,15 @@ function townDetails(message='') {
           const notes=rank===2?' · Base HP '+m.hp+' · ATK '+m.atk+' · DEF '+m.def+(m.skill?' · '+m.skill.name:''):'';
           line(m.name,n+' slain'+notes,null,k);
         }
+        heading('Lost pages · '+t.lore.filter(k=>k.startsWith('page')).length+' / '+Object.keys(FOLIOS).length);
+        for(const [n,page] of Object.entries(FOLIOS)){
+          if(t.lore.includes('page'+n))line(...page,null,'folio');
+          else text('Missing page · Depth '+n,'muted');
+        }
         heading('Chronicles');
         if(!t.lore.length)text('Descend to depth 2 to discover your first page.');
         for(const k of t.lore){
+          if(k.startsWith('page'))continue;
           if(rank===1 && MON[k]){text('Sealed page · Upgrade to read.','muted');continue;}
           line(...CHRONICLES[k]);
         }

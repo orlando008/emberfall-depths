@@ -6,14 +6,25 @@ function strikeTiles(m, skill) {
   if (Math.max(Math.abs(dx), Math.abs(dy)) > skill.range) return [];
   const target = idx(player.x, player.y);
   let tiles = [target];
-  if (skill.shape === 'ring') {
+  const shape=skill.second && m.hp*2<=m.maxhp ? skill.second : skill.shape;
+  if (shape==='wave' || shape==='petals') {
+    // A wave runs across the line of approach. Petals leave cardinal exits.
+    const offsets=shape==='petals' ? DIRS.slice(4) :
+      [-2,-1,1,2].map(n=>Math.abs(dx)>=Math.abs(dy)?[0,n]:[n,0]);
+    for(const [a,b] of offsets) {
+      const x=player.x+a,y=player.y+b;
+      if(solid(x,y) || (x===m.x && y===m.y)) continue;
+      if(shape==='wave' && solid(player.x+Math.sign(a),player.y+Math.sign(b))) continue;
+      tiles.push(idx(x,y));
+    }
+  } else if (shape === 'ring') {
     tiles = DIRS.filter(([a,b]) => canStep(m.x,m.y,a,b)).map(([a,b]) => idx(m.x+a,m.y+b));
-  } else if (skill.shape === 'cross') {
+  } else if (shape === 'cross') {
     for (const [a,b] of DIRS.slice(0,4)) {
       const x = player.x+a, y = player.y+b;
       if (!solid(x,y) && (x !== m.x || y !== m.y)) tiles.push(idx(x,y));
     }
-  } else if (skill.shape === 'ray') {
+  } else if (shape === 'ray') {
     if (dx && dy && Math.abs(dx) !== Math.abs(dy)) return [];
     const a = Math.sign(dx), b = Math.sign(dy);
     let x = m.x, y = m.y;
@@ -93,7 +104,7 @@ function triggerHazard(k) {
   burst(player.x,player.y,color,20);
   if (kind === 'vent') {
     if (legendary('boots')) { addMsg('Ashwalkers shield you from the vent.','#ffb348'); return; }
-    hazardHit(depth === MAXD ? 9 : 4,'Lava vent',color);
+    hazardHit(depth >= 10 ? 9 : 4,'Lava vent',color);
     return;
   }
   hazards.delete(k);

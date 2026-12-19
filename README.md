@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 10 — The town of Emberfall](ROADMAP.md#phase-10).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 11 — Beyond the Lich](ROADMAP.md#phase-11).
 
 ## Sound and motion
 
@@ -19,6 +19,12 @@ The score plays offline using Web Audio. No downloads or audio packs are needed 
 | Ashen Throne | The Last Stair |
 | Guardian battles | Break the Seal |
 | The Lich | Crown of Embers |
+| Drowned Belfry | Two Bells Below |
+| Brass Foundry | Teeth of the Mill |
+| Moon Orchard | The Last Apple |
+| Star Archive | Ink of the Heavens |
+| Hollow Sun | Under a Black Sun |
+| Eclipse King | No Ninth Keeper |
 
 ## Hall of Heroes
 
@@ -55,30 +61,32 @@ Each path branches into two ranks of upgrades for **R** and two ranks of a passi
 
 Choose a difficulty before descending. Your choice lasts for the whole run. Enemy bonuses increase gradually through depth 6. Permanent upgrades always benefit the hero without making enemies stronger.
 
-| Mode | Combat | Embers per boss | Embers for the Amulet | Achievement |
+| Mode | Combat | Embers per boss | Embers for victory | Achievement |
 | --- | --- | ---: | ---: | --- |
 | Normal | Original enemy strength and healing | 2 | 5 | Steady hand — reach depth 6 |
-| Hard | Enemies gain up to 13% health and hit 12.5% harder before rounding | 3 | 8 | Iron oath — claim the Amulet |
-| Nightmare | Enemies gain up to 25% health and hit 23% harder before rounding | 4 | 12 | Nightbreaker — claim the Amulet |
+| Hard | Enemies gain up to 13% health and hit 12.5% harder before rounding | 3 | 8 | Iron oath — bring back the Dawn Ember |
+| Nightmare | Enemies gain up to 25% health and hit 23% harder before rounding | 4 | 12 | Nightbreaker — bring back the Dawn Ember |
 
 On Nightmare, you recover 1 HP every 14 turns and potions restore 35% of maximum HP with a minimum of 12. On Normal and Hard, you recover 1 HP every 9–11 turns depending on level and potions restore 45% with a minimum of 15.
 
 ### Legacy and achievements
 
-In addition to boss and Amulet rewards, earn 1 Ember per floor descended and 2 for each new achievement. Between runs, spend Embers on starting bonuses shared by all heroes.
+In addition to boss and victory rewards, earn 1 Ember per floor descended and 2 for each new achievement. Between runs, spend Embers on starting bonuses shared by all heroes.
 
 - **Hearthstone** grants 2 maximum HP per rank, up to 6.
 - **Coin pouch** adds 6 gold per rank, up to 18.
 - **Wayfinder** adds a Scroll of Mapping.
 - **Apothecary** adds a healing potion.
 
-The Achievements tab tracks 16 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Levels reset each run. The Treasury can carry spare gear into a new run.
+The Achievements tab tracks 22 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Levels reset each run. The Treasury can carry spare gear into a new run.
 
 ### Saving and profiles
 
 Press **P** or open the backpack and choose **Save & exit** to return to the Hall. Select **Resume** to continue without spending a turn. The browser also saves after every turn, floor change, purchase, gear change and level-up choice. Resuming preserves the dungeon, enemy attacks, cooldowns and any choices you still need to make. Automatic movement stops.
 
 Open **Profiles** in the Hall to choose or rename one of three slots. Each keeps one unfinished run, separate upgrades and achievements, lifetime statistics and the last 20 victories, deaths and retirements. Starting over requires confirmation if a run is saved. Retiring ends the run and keeps your earned Embers. Legacy purchases apply when you start a new run.
+
+A save from the original ten-floor campaign keeps its village, inventory, wins and achievements. A previous victory displays as depth 10 in the Hall. If you saved at the Ashen Throne, collecting the Amulet creates a staircase under your feet. If you already finished that run, start a new one to explore the expanded campaign.
 
 Phase 5 progress in the same browser storage carries into the first slot. Previous wins count as Normal. Run history starts with Phase 6.
 
@@ -124,7 +132,7 @@ Look for a floating diamond over an encounter. Move into the object or tap it to
 | Shrine of Embers | A glowing altar on odd depths | Invoke it for a two-in-three chance of +2 ATK and +1 DEF. Otherwise a curse adds 2 damage to incoming melee hits. Both effects expire on descent. |
 | Stranded scout | A wounded adventurer on even depths | Spend one potion to rescue the scout and earn 2 Embers and a Scroll of Mapping. |
 | Hall of Seals | A blue obelisk and a floor mosaic | Read the clues and press Sun, Moon and Leaf in the correct order. A wrong answer resets the seals. Solving the puzzle opens a passage through the wall and awards a gemstone. |
-| Gilded Sentinel | A gold warrior on depths 2, 5, 8 and 10 | Choose whether to awaken this miniboss. Step away from its marked Sunburst. Defeat it to earn an Epic or Legendary weapon or armor. The Sentinel never seals the stairs. |
+| Gilded Sentinel | A gold warrior on depths 2, 5, 8, 10, 12, 15, 18, 21 and 24 | Choose whether to awaken this miniboss. Step away from its marked Sunburst. Defeat it to earn an Epic or Legendary weapon or armor. The Sentinel never seals the stairs. |
 
 The game saves your partial puzzle answers, shrine outcome, rescued scouts and active encounters with the floor. Phase 8 saves keep their current layout. Descend to generate the first floor with the new encounters.
 
@@ -142,17 +150,30 @@ The game saves your partial puzzle answers, shrine outcome, rescued scouts and a
 | 1–3 | Cinder Keep | Cinder Imps aim firebolts at your tile. | On 3, back away from the Iron Warden’s hammer sweep. |
 | 4–6 | Sunken Grove | Sporecaps mark a cross around you. | On 6, step diagonally out of the Briar Queen’s thorn bloom. |
 | 7–9 | Prism Vaults | Prism Eyes fire along a straight line. | On 9, sidestep the Prism Drake’s breath. |
-| 10 | Ashen Throne | Wraiths haunt the final floor. | Slay the Lich and step onto the Emerald Amulet to win. |
+| 10 | Ashen Throne | Wraiths and summoned skeletons guard the throne. | Slay the Lich and pick up the Emerald Amulet to unseal the stairs. |
+| 11–13 | Drowned Belfry | Bell Sirens cast waves across your path. Anchor Crabs move slowly. | The Bell Leviathan switches from waves to crosses. |
+| 14–16 | Brass Foundry | Rivet Drones fire down straight lines while Kiln Guards close in. | The Brass Colossus changes from a ray to a close-range slam. |
+| 17–19 | Moon Orchard | Moon Moths scatter petals around Briar Lynxes. | The Winter Stag trades diagonal petals for waves. |
+| 20–22 | Star Archive | Ink Scribes mark crosses while Quill Knights pursue you. | The Blind Oracle switches from crosses to petals. |
+| 23–25 | Hollow Sun | Sun Kites cast waves over the Ashbound Guard. | The Eclipse King switches from petals to crosses. Step onto the Dawn Ember to win. |
+
+### Beyond the Lich
+
+The Emerald Amulet is the key to the last fifteen floors. You keep your hero, gear, supplies and skill tree. A story scene opens at the start of each new region. Press **Enter** or tap **Continue** to advance. **Esc** or **Skip scene** returns you to play. Reading dialogue costs no turns. You can save with **P** during a chapter and resume at the same line. The final victory saves before the epilogue.
+
+Five lost pages appear on depths **12, 15, 18, 21 and 24**. Look for a sealed parchment and a white diamond on the minimap. Walk over the page to collect it. Read it in **Equipment → Lost pages** or in the village Library. Pages stay with your profile even if you die. The upgraded Library also reveals a chronicle for each defeated guardian.
+
+The five new bosses change attack patterns at half health. A gold tick marks the threshold on the health bar. A wave cuts across the direction of attack. Petals hit your square and the diagonal tiles, leaving straight steps open. A cross leaves the diagonals open. Trust the highlighted tiles in narrow passages.
 
 Red tiles with exclamation marks show where a special attack will land **after your next turn**. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
 
-When a boss first comes into view, its entrance interrupts automatic travel. You can act immediately. A skull marks sealed stairs on depths 3, 6 and 9. Defeat the guardian to break the seal and earn a potion plus 8 gold per depth. Stand on the stairs and press **Enter** or tap **Down**.
+When a boss first comes into view, its entrance interrupts automatic travel. You can act immediately. A skull marks sealed stairs. Guardians on depths 3, 6, 9, 13, 16, 19 and 22 award a potion plus 8 gold per depth and remove the seal. On depth 10 you must pick up the Amulet after defeating the Lich. Stand on the stairs and press **Enter** or tap **Down**.
 
 ### Regional hazards
 
 Look for glowing corner marks on the floor. Automatic travel routes around these tiles unless you select one as the destination. They never spawn in the starting room or a boss arena.
 
-- **Lava vents** burn for 4 HP every time you cross one in Cinder Keep, or 9 HP in the Ashen Throne.
+- **Lava vents** burn for 4 HP every time you cross one in Cinder Keep, or 9 HP in the Ashen Throne, Brass Foundry and Hollow Sun.
 - **Spore pods** burst once. Poison costs 2 HP per turn for three turns, including the step onto the pod. It stops passive healing. Drink a potion or use a fountain to clear it early.
 - **Crystal traps** shatter once for 7 damage to you and 14 to each adjacent enemy. Lure a group next to a crystal to turn the trap against them.
 
@@ -202,7 +223,7 @@ Look for a helmet in the first room. The starting accessory rotates through glov
 | Ring | Percentage bonus to gold pickups |
 | Amulet | Extra HP per potion |
 
-Wearable amulets are separate from the Emerald Amulet that wins the run. Each accessory belongs to one set. The third piece adds its bonus while keeping the two-piece bonus. The equipment panel highlights active bonuses.
+Wearable amulets are separate from the Emerald Amulet that opens the way past the Lich. Each accessory belongs to one set. The third piece adds its bonus while keeping the two-piece bonus. The equipment panel highlights active bonuses.
 
 | Set | Two pieces | Three pieces |
 | --- | --- | --- |
@@ -220,7 +241,7 @@ Open **Inventory → Blacksmith** or visit Copper and choose **Blacksmith**. Sel
 
 ### Legendary powers
 
-The Briar Queen drops a Legendary class weapon on depth 6. The Prism Drake drops a Legendary accessory on depth 9. Legendary gear also appears in random loot and merchant stock from depth 4 onward. Its power works while equipped and survives rerolls.
+The Briar Queen drops a Legendary class weapon on depth 6. The Prism Drake drops a Legendary accessory on depth 9. Guardians on depths 13, 16, 19 and 22 drop a Legendary item for a random slot. Legendary gear also appears in random loot and merchant stock from depth 4 onward. Its power works while equipped and survives rerolls.
 
 | Item | Power |
 | --- | --- |
@@ -263,15 +284,15 @@ Your backpack, gold and level-up choices carry between floors. A new run starts 
 8. Keyboard and pointer input
 9. Per-frame state updates
 10. Dungeon objects, regional artwork, attack warnings, equipped hero sprites, melee animations, hero power effects, village artwork and world rendering
-11. Equipment display, HUD, native dialogs, Hall of Heroes, village exploration, sound settings, title screen and run recap
+11. Equipment display, HUD, native dialogs, Hall of Heroes, village exploration, cinematic dialogue, sound settings, title screen and run recap
 12. Animation loop and run restoration
 
 There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence and the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. Playing requires only a browser.
 
-Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
+Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
 To simulate a specialization, pass the hero, difficulty, starting upgrades and path, for example `node tools/balance.cjs 24 mage nightmare fresh frost`. Use `paladin` or `berserker` for Knight, `assassin` or `ranger` for Rogue, and `pyro` or `frost` for Mage. The simulated player learns the power, one rank in each branch, the mastery and then the remaining ranks.

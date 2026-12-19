@@ -120,9 +120,9 @@ function gameTrack() {
   if (state!=='play') return null;
   const boss=floorBoss();
   if (boss?.introduced && (boss.aware>0 || vis[idx(boss.x,boss.y)])) {
-    return boss.type==='lich' ? 'lich' : 'guardian';
+    return ['eclipse','lich'].includes(boss.type) ? boss.type : 'guardian';
   }
-  return depth<4?'keep':depth<7?'grove':depth<10?'vaults':'throne';
+  return realm().track || (depth<4?'keep':depth<7?'grove':depth<10?'vaults':'throne');
 }
 
 // The audio clock schedules eighth notes ahead of the next frame. Never

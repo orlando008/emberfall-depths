@@ -46,7 +46,8 @@ function drawSiteMenu(body,site,message) {
         el('p','risk','1 in 3 · Curse adds 2 damage to every melee hit you take.'));
       label='Invoke the shrine';
     } else if (kind==='rescue') {
-      line('“I know the way out, but I can barely stand. Can you spare a healing potion?”');
+      line(depth>10?'“Mara sent me to mark the way home. Spare a potion? I’ll give you my map.”':
+        '“I know the way out, but I can barely stand. Can you spare a healing potion?”');
       line('Help the scout escape to receive 2 Embers and a Scroll of Mapping.');
       label=player.potions?'Give 1 potion · '+player.potions+' carried':'Return with a potion';
       disabled=!player.potions;

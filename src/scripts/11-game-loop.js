@@ -13,6 +13,7 @@ function frame(now) {
     if (state === 'dead' || state === 'win') drawEnd(now);
   }
   syncMenu();
+  if (menu==='story') drawChapter(now);
   updateScore();
   requestAnimationFrame(frame);
 }

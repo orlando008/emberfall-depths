@@ -18,11 +18,15 @@ function newGame(hero='knight',difficulty='normal') {
 }
 function descend() {
   if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
-  if (stairsSealed()) { addMsg('Defeat the ' + floorBoss().name + ' to break the seal.', '#ffac70'); return; }
-  depth++; recordFloor(); sfx('stairs'); genLevel(); checkpoint();
+  if (depth>=MAXD || menu) return;
+  if (stairsSealed()) { addMsg(sealHint(), '#ffac70'); return; }
+  depth++; recordFloor(); sfx('stairs'); genLevel();
+  if (depth<MAXD && CHAPTERS[depth]) beginChapter();
+  checkpoint();
   const boss = floorBoss();
-  const goal = depth === MAXD ? 'Defeat the Lich and claim the Amulet.' :
-    boss ? 'Defeat the ' + boss.name + ' to unseal the stairs.' : 'Find the stairs.';
+  const goal = depth === MAXD ? 'Defeat the Eclipse King and reclaim the Dawn Ember.' :
+    depth===10 ? 'Defeat the Lich and take the Emerald Amulet.' :
+    boss ? sealHint() : 'Find the stairs.';
   addMsg(`${realm().name} · Depth ${depth}. ${goal}`, realm().color);
 }
 function gainXP(n) {
@@ -55,12 +59,18 @@ function kill(m) {
   }
   if (player.path==='ranger') player.skillReady=Math.max(0,player.skillReady-player.passive);
   gainXP(m.xp);
-  if (m.type === 'lich') { items.unshift({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
+  if (m.type==='lich' || m.type==='eclipse') {
+    const final=m.type==='eclipse';
+    items.unshift({x:m.x,y:m.y,kind:final?'dawn':'amulet',seen:true});
+    addMsg(final?'The crown breaks! Pick up the Dawn Ember.':'Claim the Emerald Amulet to unlock the stairs.', '#7f7');
+    return;
+  }
   if (m.boss) {
     player.gold += depth * 8;
     player.potions++;
-    if (m.type==='briar' || m.type==='drake') {
-      const relic=makeGear(m.type==='briar'?'weapon':pick(Object.keys(ACCESSORIES)),true,false,4);
+    if (m.type==='briar' || m.type==='drake' || depth>10) {
+      const kind=m.type==='briar'?'weapon':pick(Object.keys(depth>10?SLOTS:ACCESSORIES));
+      const relic=makeGear(kind,true,false,4);
       const pos=itemAt(m.x,m.y) ? freeIn(m.arena || rooms.at(-1)) : {x:m.x,y:m.y};
       if (pos) {
         items.push({...relic,...pos,seen:true});
@@ -131,7 +141,22 @@ function pickup(it = itemAt(player.x, player.y)) {
     case 'potion': player.potions++; addMsg('You find a healing potion. [1] to drink.', '#ff8a9a'); break;
     case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. [2] to read.', '#7ac0ff'); break;
     case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. [3] to read.', '#d890ff'); break;
-    case 'amulet': win(); break;
+    case 'amulet':
+      player.amulet=true;
+      unlock('amulet');sfx('seal');
+      // Phase 10 saves have no staircase on the original final floor.
+      if (!map.includes(STAIRS)) {
+        map=map.slice();map[idx(player.x,player.y)]=STAIRS;
+      }
+      addMsg('The Amulet reveals a passage beneath the throne. Descend the stairs.','#72ffe4');
+      break;
+    case 'folio': {
+      const key='page'+depth;
+      recordLore(key);travel=[];
+      addMsg(CHRONICLES[key][0]+' · Read in Equipment or the Library.','#ffe498');
+      break;
+    }
+    case 'dawn': win();beginChapter();break;
   }
 }
 function onEnter() {
@@ -143,12 +168,12 @@ function onEnter() {
   if (traps.has(k)) {
     traps.delete(k); trapFound.add(k);
     if (legendary('boots')) { addMsg('Ashwalkers deflect the spikes.','#ffb348'); return; }
-    const dmg = R(2, 4) + depth; player.hp -= dmg; player.flash = 1; shake = 8; sfx('hurt');
+    const dmg = R(2, 4) + Math.min(depth,12); player.hp -= dmg; player.flash = 1; shake = 8; sfx('hurt');
     floatT(player.x, player.y, String(dmg), '#ff5050');
     if (player.hp<=0) player.felledBy='floor spikes';
     addMsg(`Spikes shoot from the floor! You take ${dmg} damage.`, '#f77');
   }
-  if (map[k] === STAIRS) addMsg(stairsSealed() ? 'Sealed by the ' + floorBoss().name + '.' :
+  if (map[k] === STAIRS) addMsg(stairsSealed() ? sealHint() :
     'Stairs lead down. Press [Enter] to descend.', '#ffd24a');
 }
 function breakObstacle(x, y) {

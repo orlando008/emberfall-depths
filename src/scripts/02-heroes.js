@@ -29,10 +29,16 @@ const FEATS = {
   briar: ['Thornbreaker','Defeat the Briar Queen','briar'],
   drake: ['Shattered prism','Defeat the Prism Drake','drake'],
   lich: ['Ashes to ashes','Slay the Lich','lich'],
+  leviathan:['Sound the depths','Free the Drowned Belfry','leviathan'],
+  colossus:['Cold iron','Silence the Brass Colossus','colossus'],
+  stag:['First bloom','Defeat the Winter Stag','stag'],
+  oracle:['Open book','Defeat the Blind Oracle','oracle'],
+  eclipse:['Empty throne','Break the Eclipse King’s crown','eclipse'],
+  dawn:['First light','Bring the Dawn Ember home','dawn'],
   amulet: ['Emerald light','Claim the Emerald Amulet','amulet'],
   steady: ['Steady hand','Reach depth 6 on Normal','armor'],
-  oath: ['Iron oath','Claim the Amulet on Hard','warden'],
-  night: ['Nightbreaker','Claim the Amulet on Nightmare','lich'],
+  oath: ['Iron oath','Return the Dawn Ember on Hard','warden'],
+  night: ['Nightbreaker','Return the Dawn Ember on Nightmare','lich'],
   trio: ['Three legends','Win with all three heroes','ember']
 };
 
@@ -85,6 +91,6 @@ function recordVictory() {
   awardEmbers(mode().win);
   if (player.difficulty==='hard') unlock('oath');
   if (player.difficulty==='nightmare') unlock('night');
-  unlock('amulet');
+  unlock('dawn');
   if (Object.values(profile.wins).every(n=>n>0)) unlock('trio');
 }

@@ -145,7 +145,7 @@ function genLevel() {
   }
   placeDoors();
   const others = guardian ? rooms.slice(1,-1) : rooms.slice(1);
-  const nm = 4 + Math.floor(depth * 1.6);
+  const nm = 4 + Math.floor(Math.min(depth,12) * 1.6);
   const pool = Object.keys(MON).filter(k => !MON[k].boss && !MON[k].special && MON[k].minD <= depth && MON[k].maxD >= depth);
   for (let i = 0; i < nm; i++) { const p = freeIn(pick(others)); if (p) spawn(i === 0 ? realm().native : pick(pool), p.x, p.y); }
   const ni = 6 + R(0, 3);
@@ -175,12 +175,13 @@ function genLevel() {
     const pos=freeIn(room) || others.map(freeIn).find(Boolean);
     if (pos) items.push({...item,...pos,seen:false});
   }
-  const nt = Math.floor(depth * 0.9);
+  const nt = Math.floor(Math.min(depth,12) * 0.9);
   for (let i = 0; i < nt; i++) { const p = freeIn(pick(others)); if (p && map[idx(p.x, p.y)] === FLOOR) traps.add(idx(p.x, p.y)); }
   placeProps();
   placeMerchant();
   placeHazards(others);
   populateDungeon(others);
+  placeFolio();
   computeFOV(); computeDist();
 }
 
