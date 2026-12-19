@@ -193,6 +193,11 @@ function drawWorld(now){
   const walk=Math.abs(player.rx-player.x)+Math.abs(player.ry-player.y);
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;
+  if(player.companion){
+   const bob=soundOptions.reduced?0:Math.sin(now/230)*T*.035;
+   const u=(player.rx+.5)*T-camX-facing*T*.46,v=(player.ry+.5)*T-camY;
+   icon(player.companion,u,v+(player.companion==='fox' ? .22 : -.44)*T+bob,T*.48);
+  }
   drawEquippedHero(now,walk);
  }
  drawPower(now);

@@ -12,7 +12,7 @@ function game(localStorage, start=true) {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -1844,5 +1844,226 @@ test('pre-encounter runs resume and malformed encounter data is rejected',()=>{
     restoreRun(parseProfile(JSON.stringify(old)).run);
     assert.deepEqual(dungeon,freshDungeon());
     assert.ok(validRun(captureRun()));
+  `);
+});
+
+test('Emberfall rebuilds in two stages per profile and only between runs',()=>{
+  const store=memoryStorage();
+  game(store,false)(`
+    const t=profile.town;
+    assert.equal(t.wood,4);
+    assert.equal(townAction('brew'),false);
+    assert.ok(townAction('build','alchemist'));
+    assert.equal(t.wood,1);
+    assert.equal(townAction('build','alchemist'),false);
+    assert.ok(townAction('brew'));
+    newGame();
+    assert.equal(player.potions,2);
+    assert.equal(t.potions,0);
+    t.wood=10;
+    assert.equal(townAction('build','alchemist'),false);
+    die();
+    assert.ok(townAction('build','alchemist'));
+    assert.equal(townAction('build','alchemist'),false);
+    for(let i=0;i<3;i++)assert.ok(townAction('brew'));
+    assert.equal(townAction('brew'),false);
+    assert.equal(t.wood,2);
+    selectSlot(1);assert.deepEqual(profile.town,freshTown());
+    selectSlot(0);
+  `);
+  game(store,false)(`
+    assert.equal(profile.town.ranks.alchemist,2);
+    newGame();assert.equal(player.potions,4);
+    die();newGame();assert.equal(player.potions,1);
+  `);
+});
+
+test('the village smith charges only for valid work and prepares one class weapon',()=>{
+  game(memoryStorage(),false)(`
+    const t=profile.town,it=t.starter;
+    t.wood=14;
+    assert.equal(townAction('temper',it),false);
+    townAction('build','smith');
+    assert.ok(townAction('temper',it));
+    assert.equal(townAction('temper',it),false);
+    assert.equal(townAction('temper',{...it}),false);
+    townAction('build','smith');
+    assert.ok(townAction('temper',it));
+    assert.equal(townAction('enchant',it,1),false);
+    assert.ok(townAction('enchant',it,0));
+    const old=it.affixes[0];
+    assert.ok(townAction('enchant',it,0));assert.notEqual(it.affixes[0],old);
+    assert.equal(t.wood,2);
+    assert.ok(validTown(t));
+    newGame('mage');
+    assert.equal(gearName(equipped('weapon')),'Wooden Staff');
+    assert.equal(equipped('weapon').forge,2);
+    assert.deepEqual(equipped('weapon').affixes,it.affixes);
+    assert.deepEqual(t.starter,freshStarter());
+    die();newGame('knight');assert.equal(pAtk(),5);
+  `);
+});
+
+test('Temple blessings stack with Legacy and preparations wait for a new run',()=>{
+  const store=memoryStorage();
+  game(store)(`
+    checkpoint();state='title';
+    profile.embers=10;profile.town.wood=20;profile.upgrades.heart=1;
+    townAction('build','temple');
+    assert.equal(townAction('bless','stone'),false);
+    assert.ok(townAction('bless','life'));
+    assert.equal(townAction('bless','life'),false);
+    townAction('build','temple');
+    assert.ok(townAction('bless','stone'));
+    townAction('build','tavern');
+    assert.equal(townAction('hire','owl'),false);
+    assert.ok(townAction('hire','fox'));
+    assert.equal(profile.embers,0);
+    townAction('build','alchemist');townAction('brew');
+  `);
+  game(store,false)(`
+    restoreRun(profile.run);
+    assert.deepEqual([player.hp,player.baseDef,player.companion,player.potions],[30,0,null,1]);
+    die();newGame();
+    assert.deepEqual([player.hp,player.maxhp,player.baseDef,player.companion,player.potions],[35,35,1,'fox',2]);
+    hall(FLOOR);player.hp-=6;
+    for(let i=0;i<2;i++)kill(spawn('rat',4,5));
+    assert.equal(player.hp,29);
+    kill(spawn('rat',4,5));assert.equal(player.hp,31);
+    die();newGame('rogue');
+    assert.deepEqual([player.hp,player.baseDef,player.companion,player.potions],[31,1,null,1]);
+  `);
+});
+
+test('the dusk owl empowers F and cannot be hired alongside a fox',()=>{
+  game(memoryStorage(),false)(`
+    profile.embers=2;profile.town.wood=8;
+    townAction('build','tavern');townAction('build','tavern');
+    assert.ok(townAction('hire','owl'));
+    assert.equal(townAction('hire','fox'),false);
+    assert.equal(profile.embers,1);
+    newGame('mage');hall(FLOOR);
+    const target=spawn('rat',4,5);
+    target.hp=target.maxhp=50;target.def=0;
+    assert.ok(usePower());
+    assert.equal(target.hp,50-pAtk()-3);
+  `);
+});
+
+test('Guild contracts span deaths, stop at their target and pay exactly once',()=>{
+  const store=memoryStorage();
+  game(store,false)(`
+    townAction('build','guild');
+    assert.equal(townAction('accept','boss'),false);
+    assert.ok(townAction('accept','hunt'));
+    assert.equal(townAction('accept','aid'),false);
+    newGame();hall(FLOOR);
+    for(let i=0;i<4;i++)kill(spawn('rat',4,5));
+    die();assert.equal(townAction('claim','hunt'),false);
+  `);
+  game(store,false)(`
+    const t=profile.town;
+    assert.equal(t.contract.progress,4);
+    newGame();hall(FLOOR);
+    for(let i=0;i<8;i++)kill(spawn('rat',4,5));
+    assert.equal(t.bestiary.rat,12);assert.equal(t.contract.progress,10);
+    die();
+    const before=profile.embers,total=profile.earned;
+    assert.equal(townAction('claim','aid'),false);
+    assert.ok(townAction('claim','hunt'));
+    assert.equal(townAction('claim','hunt'),false);
+    assert.equal(t.wood,3);assert.equal(profile.embers,before+1);assert.equal(profile.earned,total+1);
+  `);
+});
+
+test('guardian and elite bounties distinguish targets and record timber and lore',()=>{
+  game(memoryStorage(),false)(`
+    const t=profile.town;
+    t.wood=8;townAction('build','guild');townAction('build','guild');
+    townAction('accept','boss');newGame();
+    for(const d of [3,6]){
+      depth=d;recordFloor();genLevel();
+      const guardian=floorBoss();
+      kill(guardian);kill(guardian);
+    }
+    assert.equal(t.contract.progress,2);
+    assert.equal(t.wood,6);assert.equal(player.timber,6);
+    assert.deepEqual(t.lore,['descent','warden','briar']);
+    die();assert.ok(townAction('claim','boss'));
+    assert.ok(townAction('accept','elite'));
+    newGame();hall(FLOOR);
+    kill(spawn('rat',4,5));kill(spawn('sentinel',4,5));
+    assert.equal(t.contract.progress,0);
+    for(let i=0;i<3;i++){
+      const rat=spawn('rat',4,5);makeElite(rat,'iron');kill(rat);
+    }
+    die();assert.ok(townAction('claim','elite'));
+    assert.equal(t.wood,15);
+  `);
+});
+
+test('scout rescue gives timber, a chronicle and Guild credit once',()=>{
+  encounterGame(memoryStorage())(`
+    die();townAction('build','guild');townAction('accept','aid');newGame();
+    const s=approach('rescue',2);
+    assert.ok(chooseSite(s,'rescue'));
+    assert.equal(chooseSite(s,'rescue'),false);
+    const t=parseProfile(JSON.stringify(profile)).town;
+    assert.equal(t.wood,2);assert.equal(t.contract.progress,1);
+    assert.deepEqual(t.lore,['scout']);
+    die();assert.ok(townAction('claim','aid'));
+  `);
+});
+
+test('Treasury moves gear without duplication and limits returns to the original save',()=>{
+  const store=memoryStorage();
+  game(store)(`
+    depth=6;genLevel();
+    collectGear({kind:'ring',tier:1,rarity:3,set:'grove'});
+    for(let i=0;i<3;i++)collectGear({kind:'ring',tier:1,rarity:2,set:'prism',gem:'emerald',affixes:['keen']});
+    checkpoint();state='title';
+    const t=profile.town,bag=profile.run.player.pack;
+    t.wood=10;townAction('build','treasury');townAction('build','smith');
+    const ring=bag[0];
+    assert.equal(townAction('deposit',player.trinkets.ring),false);
+    assert.ok(townAction('deposit',ring));
+    assert.equal(townAction('deposit',ring),false);
+    assert.ok(townAction('return',t.vault[0]));
+    assert.equal(bag.at(-1).found,6);
+    assert.ok(townAction('deposit',ring));
+    assert.ok(townAction('temper',ring));
+    assert.ok(townAction('deposit',bag[0]));
+    assert.equal(townAction('deposit',bag[0]),false);
+    assert.ok(townAction('pack',t.vault[0]));
+    assert.equal(bag.length,1);
+  `);
+  game(store,false)(`
+    const t=profile.town;
+    restoreRun(profile.run);assert.equal(player.pack.length,1);
+    assert.equal(t.vault.length,2);
+    die();newGame('rogue');
+    assert.equal(player.pack.length,1);assert.equal(t.vault.length,1);
+    const it=player.pack[0];
+    assert.deepEqual([it.found,it.set,it.gem,it.affixes[0],it.forge],[1,'prism','emerald','keen',1]);
+    checkpoint();state='title';
+    assert.equal(townAction('return',t.vault[0]),false);
+    finishRun('retired',profile.run);newGame();
+    assert.equal(player.pack.length,0);assert.equal(t.vault.length,1);
+  `);
+});
+
+test('pre-village saves migrate and malformed town records are rejected',()=>{
+  game(memoryStorage())(`
+    const old=JSON.parse(JSON.stringify(profile));
+    delete old.town;delete old.run.player.timber;delete old.run.player.companion;
+    const migrated=parseProfile(JSON.stringify(old));
+    assert.deepEqual(migrated.town,freshTown());
+    assert.deepEqual(migrated.run,old.run);
+    for(const bad of [
+      {wood:-1},{potions:1},{companion:'fox'},{blessings:['life']},{bestiary:{rat:-1}},
+      {lore:['warden','warden']},{starter:{...freshStarter(),affixes:['keen']}},
+      {ranks:{...freshTown().ranks,guild:1},contract:{id:'hunt',progress:11}},
+      {ranks:{...freshTown().ranks,treasury:1},vault:[{item:freshStarter(),packed:'yes',returnable:true}]}
+    ])assert.throws(()=>parseProfile(JSON.stringify({...old,town:{...freshTown(),...bad}})),/Invalid village/);
   `);
 });

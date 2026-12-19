@@ -82,7 +82,13 @@ function showHall(page, message='') {
   info.setAttribute('role','status');
   const begin=page==='heroes' ? control(startLabel(),'begin',startDescent) :
     control('Heroes','begin',()=>{showHall('heroes'); focusStart();});
-  foot.append(info,begin);
+  foot.append(info);
+  if (page==='heroes') {
+    const visit=control('','visit',openVillage);
+    visit.append(art('timber'),'Visit Emberfall');
+    foot.append(visit);
+  }
+  foot.append(begin);
   heroHall.replaceChildren(head,tabs,body);
   if (!canSave) heroHall.append(el('small','warning','Progress is temporary here. Export it from Legacy before leaving.'));
   heroHall.append(foot);
@@ -138,7 +144,7 @@ function heroCards(body) {
     portrait.append(art(outfitArt({hero:id,wpn:1,arm:0})));
     const bio=el('span','bio');
     bio.append(el('strong','',spec.name),
-      el('span','numbers',(spec.hp+profile.upgrades.heart*2)+' HP  ·  '+(8+spec.crit)+'% crit'),
+      el('span','numbers',(spec.hp+profile.upgrades.heart*2+(profile.town.blessings.includes('life')?3:0))+' HP  ·  '+(8+spec.crit)+'% crit'),
       el('b','',spec.power),el('span','desc',spec.detail),
       el('small','',spec.cooldown+' turn cooldown'));
     b.append(portrait,bio);
@@ -261,6 +267,7 @@ function achievementRows(body) {
 }
 heroHall.addEventListener('keydown',e=>{
   if (e.key==='Enter' && e.repeat) { e.preventDefault(); return; }
+  if (hallPage==='heroes' && e.code==='KeyV') {e.preventDefault();openVillage();return;}
   if (hallPage==='heroes' && ['1','2','3'].includes(e.key)) {
     e.preventDefault();
     heroHall.querySelectorAll('.hero')[Number(e.key)-1].click();

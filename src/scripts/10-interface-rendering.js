@@ -271,10 +271,13 @@ function drawEnd(now){
  });
  icon('ember',-159,109,25);
  type('+'+player.earned+' Embers this run   ·   '+profile.embers+' total',9,109,gold,16,'center',sans,true,304);
- mainButton(0,166,300,55,'HALL OF HEROES',now);
+ type('+'+(player.timber||0)+' timber for Emberfall',0,130,'#ecc38a',13,'center',sans);
+ mainButton(-113,171,211,48,'VISIT EMBERFALL',now);
+ mainButton(113,171,211,48,'HALL OF HEROES',now);
  ctx.restore();
  if(VW/2-247*sc>56 || VH/2-218*sc>56) sound(VW-55,12,42);
- buttons.push({code:'replay',x:x-150*sc,y:y+138*sc,w:300*sc,h:56*sc});
+ buttons.push({code:'village',x:x-219*sc,y:y+147*sc,w:211*sc,h:48*sc});
+ buttons.push({code:'replay',x:x+7*sc,y:y+147*sc,w:211*sc,h:48*sc});
  cv.style.cursor=pointer&&buttons.some(b=>inside(b,pointer.x,pointer.y))?'pointer':'default';
 }
 

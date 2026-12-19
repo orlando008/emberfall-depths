@@ -11,11 +11,24 @@
 <link rel="stylesheet" href="src/styles/forge.css">
 <link rel="stylesheet" href="src/styles/sites.css">
 <link rel="stylesheet" href="src/styles/hall.css">
+<link rel="stylesheet" href="src/styles/town.css">
 <link rel="stylesheet" href="src/styles/settings.css">
 </head>
 <body>
-<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero or resume a run. P to save and exit. F for class power. T for skill tree. R for specialization power. O for audio and motion options. M to mute. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
+<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero or resume a run. V to visit Emberfall between runs. P to save and exit. F for class power. T for skill tree. R for specialization power. O for audio and motion options. M to mute. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
 <dialog id="hall" aria-label="Hall of Heroes"></dialog>
+<dialog id="village" aria-labelledby="villageTitle">
+  <header>
+    <h2 id="villageTitle">Emberfall</h2>
+    <div class="funds"></div>
+    <button class="back">Back to Hall</button>
+  </header>
+  <div class="town-body">
+    <div class="land"><canvas width="432" height="320" tabindex="0" aria-label="Village map. Use arrows or WASD to walk between buildings."></canvas></div>
+    <section class="services" aria-label="Village services"></section>
+  </div>
+  <footer><span role="status"></span><button class="square">Village square</button></footer>
+</dialog>
 <dialog id="menu" aria-labelledby="menuTitle"></dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <header>
@@ -52,6 +65,7 @@
 <script src="src/scripts/02-heroes.js"></script>
 <script src="src/scripts/02-skills.js"></script>
 <script src="src/scripts/02-living-dungeon.js"></script>
+<script src="src/scripts/02-town.js"></script>
 <script src="src/scripts/02-saves.js"></script>
 <script src="src/scripts/03-score.js"></script>
 <script src="src/scripts/03-synth.js"></script>
@@ -70,6 +84,7 @@
 <script src="src/scripts/09-equipment-art.js"></script>
 <script src="src/scripts/09-loot-art.js"></script>
 <script src="src/scripts/09-encounter-art.js"></script>
+<script src="src/scripts/09-town-art.js"></script>
 <script src="src/scripts/09-world-rendering.js"></script>
 <script src="src/scripts/10-equipment-rendering.js"></script>
 <script src="src/scripts/10-interface-rendering.js"></script>
@@ -77,6 +92,7 @@
 <script src="src/scripts/10-sites.js"></script>
 <script src="src/scripts/10-forge.js"></script>
 <script src="src/scripts/10-skill-tree.js"></script>
+<script src="src/scripts/10-town.js"></script>
 <script src="src/scripts/10-hall.js"></script>
 <script src="src/scripts/10-settings.js"></script>
 <script src="src/scripts/11-game-loop.js"></script>

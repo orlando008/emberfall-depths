@@ -63,6 +63,7 @@ function unlock(id) {
 }
 function recordKill(m) {
   profile.kills++;
+  townKill(m);
   unlock('first');
   if (profile.kills>=50) unlock('hunter');
   if (m.boss) {
@@ -72,7 +73,7 @@ function recordKill(m) {
 }
 function recordFloor() {
   profile.best = Math.max(profile.best,depth);
-  if (depth>1) awardEmbers(1);
+  if (depth>1) {awardEmbers(1);gainTimber(1);recordLore('descent');}
   if (depth===6 && player.difficulty==='normal') unlock('steady');
 }
 function recordVictory() {

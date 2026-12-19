@@ -188,12 +188,14 @@ function chooseSite(site,choice) {
     const gem=pick(Object.keys(GEMS));
     player.gems[gem]++;
     cue='seal';
+    recordLore('puzzle');
     message='Secret passage opened! +1 '+GEMS[gem].name+'.';
   } else if (choice!==kind) return false;
   else if (kind==='rescue') {
     if (!player.potions) return false;
     player.potions--;
     awardEmbers(2);
+    gainTimber(1);recordLore('scout');advanceQuest('aid');
     player.scrollMap++;
     message='Scout rescued! +2 Embers and a Scroll of Mapping.';
   } else if (kind==='shrine') {

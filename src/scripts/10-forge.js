@@ -61,7 +61,7 @@ function drawLoadout(body) {
   const extras=el('div','totals');
   for (const [stat,label] of Object.entries({dodge:'Dodge',impact:'Crit damage',healing:'Potion HP',fortune:'Loot gold',skill:'Power (F)',ward:'Charge resist'})) {
     const line=el('div');
-    line.append(label,el('b','','+'+effects[stat]+(['dodge','fortune'].includes(stat)?'%':'')));
+    line.append(label,el('b','','+'+(effects[stat]+(stat==='skill' && player.companion==='owl'?1:0))+(['dodge','fortune'].includes(stat)?'%':'')));
     extras.append(line);
   }
   panel.append(extras);
@@ -82,7 +82,17 @@ function drawLoadout(body) {
     powers.append(el('summary','',spec.power+' · F'+(pathOf()?'   /   '+pathOf().power+' · R':'')),
       el('p','',spec.detail+' '+(cooldown()?cooldown()+' turns left.':'Ready.')));
     if (pathOf()) powers.append(el('p','',pathOf().detail+' '+(skillCooldown()?skillCooldown()+' turns left.':'Ready.')));
+    if(player.companion){
+      const ally=COMPANIONS[player.companion];
+      powers.append(el('p','',ally.name+' · '+ally.effect));
+    }
     panel.append(powers);
+    const quest=profile.town.contract;
+    if (quest) {
+      const q=CONTRACTS[quest.id];
+      const label=quest.progress===q.goal?'Claim at Guild Hall':quest.progress+'/'+q.goal;
+      panel.append(el('p','',q.task+' · '+label));
+    }
   }
   body.append(panel);
 }

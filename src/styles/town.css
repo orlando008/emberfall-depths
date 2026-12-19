@@ -1,0 +1,97 @@
+#hall .visit {display:flex;justify-content:center;align-items:center;gap:7px;margin-left:auto;color:#a2ffe1;background:linear-gradient(#214843,#152834);border-color:#55b198}
+#hall .visit canvas {width:23px;height:23px}
+#village {
+  box-sizing:border-box;width:min(1200px,calc(100vw - 32px),calc(135dvh + 100px));max-width:none;
+  max-height:calc(100dvh - 28px);padding:0;overflow:hidden;color:#ffefcc;background:#0c1425;
+  border:1px solid #f7bf74;border-radius:9px;box-shadow:0 0 0 3px #251620,0 0 0 4px #9b6541,0 24px 70px #000c;
+  font:15px/1.45 Arial,sans-serif
+}
+#village[open] {display:flex;flex-direction:column}
+#village::backdrop {background:#040618eb;backdrop-filter:blur(7px)}
+#village * {box-sizing:border-box}
+#village header,#village footer,#village .funds,#village .place,#village .v-row,#village .work {
+  display:flex;align-items:center;gap:10px
+}
+#village header,#village footer {padding:10px 16px;justify-content:space-between;background:linear-gradient(115deg,#41212b,#201e36);border-bottom:1px solid #835340}
+#village h2,#village h3 {font:bold 27px Georgia,serif;color:#ffdb91;margin:0}
+#village h2 {margin-right:auto;letter-spacing:1px}
+#village .funds {font:bold 15px monospace;color:#ffdd9e;gap:5px}
+#village canvas {width:40px;height:40px;cursor:inherit;flex:none}
+#village .funds canvas {width:24px;height:24px;margin-left:8px}
+#village button {cursor:pointer;min-height:39px;padding:8px 12px;touch-action:manipulation;
+  background:linear-gradient(#2e3c55,#17253c);border-radius:5px;border:1px solid #516989;
+  color:#ffe7b6;font:bold 14px Arial,sans-serif}
+#village button:hover:enabled,#village button:focus-visible {outline:2px solid #ffc674;outline-offset:1px;filter:brightness(1.13)}
+#village button:disabled {cursor:default;color:#aab3c7;background:#161d2e;border-color:#3a465b}
+#village .town-body {display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29%,360px);min-height:0;overflow:auto}
+#village .land {position:relative;align-self:center;background:#172d31;isolation:isolate}
+#village .land canvas {cursor:pointer;width:100%;height:auto;outline:none}
+#village .land canvas:focus-visible {outline:2px solid #ffcc7c;outline-offset:-2px}
+#village .land button {position:absolute;transform:translate(-50%,-94%);padding:0;min-height:0;height:24%;width:22.5%;
+  display:flex;align-items:flex-end;justify-content:center;box-shadow:none;border:0;background:none;outline:none}
+#village .land button:hover:enabled {outline:none}
+#village .land span {display:block;padding:3px 8px;border-radius:4px;border:1px solid #97775e;
+  background:#181622ee;color:#fff1d0;font:bold clamp(12px,1.13vw,16px) Georgia,serif;white-space:nowrap;
+  box-shadow:0 2px #100e19}
+#village .land [data-rank="1"] span {border-color:#7ed9c0;color:#adffe0}
+#village .land [data-rank="2"] span {border-color:#ffdf84;color:#ffdf84}
+#village .land button:is(:hover,:focus-visible,[aria-pressed=true]) span {background:#6a3517;border-color:#ffdc75;color:#fff;box-shadow:0 0 0 1px #ffc977,0 3px 0 1px #221825}
+#village .services {height:0;min-height:100%;overflow:auto;background:linear-gradient(#1c2a43,#0b1323);border-left:1px solid #a0754b;scrollbar-color:#916c49 #0b101f}
+#village .place {padding:16px;background:linear-gradient(125deg,#33436666,transparent);border-bottom:1px solid #4b5472}
+#village .place canvas {width:49px;height:49px;filter:drop-shadow(0 4px 1px #090a15)}
+#village .place small,#village h4 {display:block;font:bold 12px monospace;text-transform:uppercase;letter-spacing:1px;color:var(--hue,#f4cb8b)}
+#village h3 {font-size:24px;margin-top:4px;color:var(--hue)}
+#village h4 {margin:18px 0 10px}
+#village .service-list {padding:14px 16px}
+#village p {margin:0 0 12px;color:#d1ddf5}
+#village .muted {color:#b4c2df;font-size:13px}
+#village .restore {width:100%;font-size:15px;min-height:44px;margin-bottom:9px}
+#village .restore:enabled {background:linear-gradient(#b75229,#74271e);border-color:#eeba73}
+#village .v-row {padding:9px;margin:8px 0 5px;border:1px solid #374563;border-radius:6px;background:#0c1628ba;flex-wrap:wrap;gap:7px}
+#village .v-row div {flex:1;min-width:110px}
+#village .v-row strong {font:bold 16px Georgia,serif}
+#village .v-row small {display:block;font-size:13px;color:#b7cbe4;margin-top:4px}
+#village .work {flex-wrap:wrap;gap:5px}
+#village .work button,#village .v-row button {font-size:13px;padding:7px}
+#village .rumor {font:italic 17px/1.5 Georgia,serif;color:#efce9e}
+#village footer {font-size:13px;color:#fdd595;background:#0c1120;border:0;border-top:1px solid #644234}
+#village footer button {flex:none}
+@media(max-width:740px) and (min-height:521px) {
+  #village {width:min(530px,calc(100vw - 20px),max(330px,calc(135dvh - 430px)));height:calc(100dvh - 26px)}
+  #village .town-body {display:flex;flex:1;flex-direction:column;overflow:hidden}
+  #village .land {width:100%}
+  #village .services {height:auto;min-height:0;flex:1;border-left:none;border-top:1px solid #6e543f}
+  #village .place {padding:9px 12px}
+  #village .service-list {padding:11px 13px}
+}
+@media(max-width:880px),(max-height:580px){
+  #village header,#village footer {padding:7px 9px;gap:6px}
+  #village h2 {font-size:19px;letter-spacing:0}
+  #village h3 {font-size:20px}
+  #village .funds {font-size:12px;gap:3px}
+  #village .funds canvas {width:17px;height:17px;margin-left:3px}
+  #village button {padding:6px 8px;font-size:12px;min-height:35px}
+  #village footer {font-size:12px}
+  #village .land span {font-size:clamp(10px,3vw,12px);padding:2px 4px}
+  #village .place canvas {width:36px;height:36px}
+  #village .service-list {font-size:14px}
+}
+@media(max-height:520px){
+  #village {height:calc(100dvh - 24px);width:calc(100vw - 22px)}
+  #village .town-body {grid-template-columns:minmax(0,1fr) 44%;flex:1}
+  #village .land {width:min(100%,calc(135dvh - 175px));justify-self:center}
+  #village .services {min-height:0;height:100%;max-height:calc(100dvh - 130px)}
+  #village .place {padding:6px}
+  #village .land span {font-size:10px;padding:2px}
+}
+@media(max-width:620px) {
+  #hall .visit {font-size:12px;padding:8px;gap:3px}
+  #hall .visit canvas {display:none}
+  #hall footer:has(.visit) {flex-wrap:wrap}
+  #hall footer:has(.visit) .status {width:100%;text-align:center}
+  #hall .visit,#hall .visit+.begin {flex:1;margin:0}
+}
+@media(max-width:370px) {
+  #village header {flex-wrap:wrap}
+  #village .funds {order:3;flex-basis:100%;justify-content:center}
+}

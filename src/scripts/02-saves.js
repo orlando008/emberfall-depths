@@ -6,7 +6,7 @@ const validCount = (n,max=999999999) => Number.isSafeInteger(n) && n>=0 && n<=ma
 const known = (table,key) => typeof key==='string' && Object.hasOwn(table,key);
 const listOf = (xs,check) => Array.isArray(xs) && xs.every(check);
 function freshProfile(index=0) {
-  return {version:2, name:'Player '+(index+1), difficulty:'normal', embers:0, earned:0, kills:0, best:0,
+  return {version:2, town:freshTown(), name:'Player '+(index+1), difficulty:'normal', embers:0, earned:0, kills:0, best:0,
     last:'knight', feats:[], upgrades:{heart:0,purse:0,map:0,flask:0}, wins:{knight:0,rogue:0,mage:0},
     modeWins:{normal:0,hard:0,nightmare:0}, deaths:0, retired:0, history:[], run:null};
 }
@@ -21,6 +21,7 @@ function validRun(d) {
     && ['earned','kills','readyTurn','baseAtk','baseDef','lvl','xp','next','critBonus','drain','gold','potions',
       'scrollMap','scrollTele','poison','regen'].every(k=>validCount(p[k])) && p.lvl>0 && p.next>0
     && validEquipment({kind:'weapon',tier:p.wpn,rarity:p.wpnRarity}) && validEquipment({kind:'armor',tier:p.arm,rarity:p.armRarity})
+    && (p.companion==null || known(COMPANIONS,p.companion)) && (p.timber===undefined || validCount(p.timber))
     && listOf(p.pack,o=>validEquipment(o) && validCount(o.found,MAXD) && o.found>0)
     && listOf(p.choices,c=>validCount(c?.level) && ['vigor','precision','drain'].includes(c.extra))
     && (!p.newFeats || listOf(p.newFeats,id=>known(FEATS,id)))
@@ -56,6 +57,10 @@ function parseProfile(raw,index=0) {
     out.modeWins.normal+=out.wins[key];
   }
   if (data.version===1) return out;
+  if (data.town!==undefined) {
+    if (!validTown(data.town)) throw Error('Invalid village');
+    out.town=data.town;
+  }
   if (typeof data.name!=='string' || !data.name.trim() || data.name.length>18 || !known(MODES,data.difficulty)
       || !['deaths','retired','earned'].every(k=>validCount(data[k]))
       || !listOf(data.history,h=>known(HEROES,h?.hero) && known(MODES,h.difficulty)

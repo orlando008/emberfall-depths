@@ -11,6 +11,7 @@ function newGame(hero='knight',difficulty='normal') {
   player = { x: 0, y: 0, rx: 0, ry: 0, hero, difficulty, ...freshSkills(), ...freshLoot(), earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
     pack: [], choices: [], critBonus: spec.crit, drain: 0,
     wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: perks.purse*6, potions: 1+perks.flask, scrollMap: perks.map, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
+  prepareDescent();
   genLevel();
   state = 'play'; recordFloor(); checkpoint();
   addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');

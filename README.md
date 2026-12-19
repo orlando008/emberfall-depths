@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 9 — A living dungeon](ROADMAP.md#phase-9).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 10 — The town of Emberfall](ROADMAP.md#phase-10).
 
 ## Sound and motion
 
@@ -72,7 +72,7 @@ In addition to boss and Amulet rewards, earn 1 Ember per floor descended and 2 f
 - **Wayfinder** adds a Scroll of Mapping.
 - **Apothecary** adds a healing potion.
 
-The Achievements tab tracks 16 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Gear and levels reset each run.
+The Achievements tab tracks 16 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Levels reset each run. The Treasury can carry spare gear into a new run.
 
 ### Saving and profiles
 
@@ -83,6 +83,26 @@ Open **Profiles** in the Hall to choose or rename one of three slots. Each keeps
 Phase 5 progress in the same browser storage carries into the first slot. Previous wins count as Normal. Run history starts with Phase 6.
 
 **Moving to a new ZIP or browser?** Use **Legacy → Export profile** in the old copy first. In the new copy, select the destination slot and choose **Legacy → Import profile**. Confirm to replace only that slot. Export each profile separately. Phase 6 exports include the saved run. If browser storage is unavailable, use **Save & exit** and export before closing the page.
+
+## The town of Emberfall
+
+Choose **Visit Emberfall** in the Hall of Heroes or after a run. **V** also opens the village from the title, hero selection or results screen. Click a building to walk there, tap a road to explore, or use the arrows or **WASD** to move between buildings. **Enter** focuses a service. **Esc** returns to the Hall.
+
+Each profile starts with seven ruins and **4 timber**. Spend 3 timber to restore a building and 5 more to upgrade it to Masterwork. Earn 1 timber each time you descend a floor, 1 for rescuing a scout and 2 for defeating a floor guardian. Timber, buildings, contracts, the Library and stored equipment survive death. Older saves start with a fresh village and keep their dungeon progress.
+
+| Building | Restored | Masterwork |
+| --- | --- | --- |
+| Blacksmith | Spend 1 timber to temper, enchant or reroll your next starting weapon or a spare item in the Treasury or saved backpack. | Temper up to +2. |
+| Alchemist | Brew an extra healing potion for 1 timber. | Prepare up to three extra potions. |
+| Tavern | Listen to rumors or hire Pip the fox for 1 Ember. Pip heals 2 HP every third kill. | Hear more rumors or hire Vale the owl for 1 Ember to add 1 damage to each **F** hit. |
+| Guild Hall | Accept one hunt or rescue contract at a time. Track it in Equipment and return to claim timber and Embers. | Hunt elites or floor guardians. |
+| Library | Browse the creatures you have defeated and stories you have uncovered. | Read enemy stats, special attacks and guardian stories. |
+| Temple | Spend 3 Embers on the permanent Blessing of Life for +3 HP. | Spend 6 Embers on the permanent Blessing of Stone for +1 defense. |
+| Treasury | Store two pieces of spare gear. | Store five pieces. |
+
+**Preparing a run.** Visit the village square to see what is ready. A starting weapon, extra potions and one hired companion last for one new run. Temple blessings apply to every new run. Resuming a save leaves these preparations untouched.
+
+**Saving gear.** Before a run ends, use **P** to save and exit. Open the Treasury and choose **Store** on a spare item. You can return it to the same save, leave it in the vault or **Pack for next run**. Packed gear moves into the new backpack once. Its class appearance adapts to the new hero and its acquisition depth resets to 1 for salvage and smithing prices. It retains its tier, rarity, enchantments, upgrades, set and gem.
 
 ## Exploring the dungeon
 
@@ -222,7 +242,7 @@ Each level grants 6 maximum HP and heals 35% of your new maximum, rounded up. Ev
 - **Guard** adds 1 defense.
 - The third choice varies. **Vitality** adds 8 maximum HP and heals 8 HP, **Keen edge** raises critical hit chance by 8 percentage points, and **Soul harvest** restores 1 additional HP per kill.
 
-Your backpack, gold and upgrades carry between floors and reset on a new run.
+Your backpack, gold and level-up choices carry between floors. A new run starts with your Legacy bonuses and village preparations.
 
 ## Project layout
 
@@ -235,22 +255,22 @@ Your backpack, gold and upgrades carry between floors and reset on a new run.
 
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
-3. Game data, regions, gear, merchant stock, level-up choices, heroes, skill trees, dungeon encounters and persistent profiles
+3. Game data, regions, gear, merchant stock, level-up choices, heroes, skill trees, dungeon encounters, town services and persistent profiles
 4. Original score, Web Audio synthesis, sound cues and combat effects
 5. Procedural level generation
 6. Field of view, pathfinding, enemy special attacks, hero powers and status effects
 7. Game flow and turn-based mechanics
 8. Keyboard and pointer input
 9. Per-frame state updates
-10. Dungeon objects, regional artwork, attack warnings, equipped hero sprites, melee animations, hero power effects and world rendering
-11. Equipment display, HUD, native dialogs, Hall of Heroes, sound settings, title screen and run recap
+10. Dungeon objects, regional artwork, attack warnings, equipped hero sprites, melee animations, hero power effects, village artwork and world rendering
+11. Equipment display, HUD, native dialogs, Hall of Heroes, village exploration, sound settings, title screen and run recap
 12. Animation loop and run restoration
 
 There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence and connectivity across all ten depths. Playing requires only a browser.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
