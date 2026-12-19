@@ -1,5 +1,6 @@
 'use strict';
 
+let selectedSlot='weapon';
 let menu = null, stock = [], atShop = false;
 function closeMenu() {
   atShop = false;
@@ -7,6 +8,7 @@ function closeMenu() {
   buttons = [];
 }
 function openMenu(name) {
+  if (name==='pack' || name==='trade') selectedSlot='weapon';
   atShop = name === 'trade';
   travel = []; help = false; buttons = []; gearNotice = null;
   menu = name;
@@ -26,15 +28,16 @@ function placeMerchant() {
     if (!spot) continue;
     map[idx(spot.x, spot.y)] = MERCHANT;
     const wares = ['weapon', 'armor'].map(kind => {
-      const item = makeGear(kind, true);
-      item.rarity = Math.max(1, item.rarity);
+      const item = makeGear(kind, true, false, 1);
       return {...item, price: (12 + 6 * item.tier + 5 * item.rarity) * depth, left: 1};
     });
     stock = [
       {kind: 'potion', price: 9 * depth, left: 2},
       {kind: 'scrollMap', price: 5 * depth, left: 1},
       {kind: 'scrollTele', price: 7 * depth, left: 1},
-      ...wares
+      ...wares,
+      {...makeGear(pick(Object.keys(ACCESSORIES)),true,false,1),price:16*depth,left:1},
+      ...Object.keys(GEMS).map(kind=>({kind,price:6*depth,left:1}))
     ];
     return;
   }
@@ -50,6 +53,11 @@ function purchase(item) {
     const message=gearTitle(item) + ' · ' + collectGear(item);
     checkpoint();
     return message;
+  }
+  if (isGem(item.kind)) {
+    player.gems[item.kind]++;
+    checkpoint();
+    return GEMS[item.kind].name+' added to your pouch.';
   }
   const supply = supplies[item.kind];
   player[supply.slot]++;

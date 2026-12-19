@@ -21,8 +21,10 @@ const EQUIPMENT = {
     swing:'staff'
   }
 };
-const gearName = (it,hero=player.hero) => EQUIPMENT[hero][it.kind][it.tier];
-const gearArt = (it,hero=player.hero) => hero+'-'+it.kind+'-'+it.tier;
+const gearName = (it,hero=player.hero) => isAccessory(it.kind) ?
+  SETS[it.set].name+' '+SLOTS[it.kind] : EQUIPMENT[hero][it.kind][it.tier];
+const itemName = it => legendOf(it)?.name || gearName(it);
+const gearArt = (it,hero=player.hero) => isAccessory(it.kind) ? it.set+'-'+it.kind : hero+'-'+it.kind+'-'+it.tier;
 
 // Base equipment tier and rarity are independent. Old runs lack rarity and
 // retain their original stats as Common gear.
@@ -53,35 +55,49 @@ function rollRarity(floor, chest) {
   throw new Error('Rarity weights must total 100');
 }
 
-const isGear = it => it.kind === 'weapon' || it.kind === 'armor';
+const isGear = it => Object.hasOwn(SLOTS,it.kind);
 const quality = it => RARITIES[it.rarity ?? 0];
 
-function makeGear(kind, chest, starting = false) {
+function makeGear(kind, chest, starting = false, minimum = 0) {
+  if (isAccessory(kind)) {
+    const rarity=Math.max(minimum,rollRarity(depth,chest));
+    return {kind,tier:1,rarity,...rollMods(kind,rarity)};
+  }
   const weapon = kind === 'weapon';
   const tier = Math.floor(depth / (weapon ? 2 : 2.2)) + R(0, 1);
   const maxTier = (weapon ? WEAPONS : ARMORS).length - 1;
-  const rarity = Math.max(starting ? 1 : 0, rollRarity(depth, chest));
-  return {kind, tier: clamp(tier, 1, maxTier), rarity};
+  const rarity = Math.max(minimum,starting ? 1 : 0, rollRarity(depth, chest));
+  return {kind, tier: clamp(tier, 1, maxTier), rarity, ...rollMods(kind,rarity)};
 }
 
 function equipped(kind) {
-  return kind === 'weapon'
-    ? {kind, tier: player.wpn, rarity: player.wpnRarity ?? 0, found: player.wpnFound ?? 1}
-    : {kind, tier: player.arm, rarity: player.armRarity ?? 0, found: player.armFound ?? 1};
+  if (isAccessory(kind)) {
+    const it=player.trinkets[kind];
+    return it ? {...it,...copyMods(it)} : null;
+  }
+  const slot=kind==='weapon'?'wpn':'arm';
+  return {kind,tier:player[slot],rarity:player[slot+'Rarity']??0,found:player[slot+'Found']??1,
+    ...copyMods(player[slot+'Mods'] || {})};
 }
-const gearBase = it => (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier];
-const gearPower = it => gearBase(it) + quality(it).bonus;
-const pAtk = () => player.baseAtk + gearPower(equipped('weapon'));
-const pDef = () => player.baseDef + gearPower(equipped('armor'));
+const gearBase = it => isAccessory(it.kind) ? 1 : (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier];
+const gearPower = it => it ? gearBase(it) + quality(it).bonus + (it.forge||0) : 0;
+const pAtk = () => player.baseAtk + gearPower(equipped('weapon')) + gearBonuses().attack;
+const pDef = () => player.baseDef + gearPower(equipped('armor')) + gearBonuses().defense;
 
 let gearNotice = null;
-const gearTitle = it => quality(it).name + ' ' + gearName(it);
-const gearStat = it => it.kind === 'weapon' ? 'ATK' : 'DEF';
+const gearTitle = it => quality(it).name + ' ' + itemName(it);
+const gearStat = it => isAccessory(it.kind) ? ACCESSORIES[it.kind].stat : it.kind==='weapon' ? 'attack' : 'defense';
+const gearValue = (it,amount=gearPower(it)) => bonusText({[gearStat(it)]:amount});
 // Lock the salvage value to the depth of acquisition, even after swapping.
 const salvageValue = it => (5 * it.tier + 3 * quality(it).bonus) * it.found;
 
 function wear(it) {
+  if (isAccessory(it.kind)) {
+    player.trinkets[it.kind]=it;
+    return;
+  }
   const slot = it.kind === 'weapon' ? 'wpn' : 'arm';
+  player[slot+'Mods']=copyMods(it);
   player[slot] = it.tier;
   player[slot + 'Rarity'] = it.rarity;
   player[slot + 'Found'] = it.found;
@@ -89,17 +105,20 @@ function wear(it) {
 
 function collectGear(it) {
   if (it.rarity >= 3) unlock('epic');
-  const item = {kind: it.kind, tier: it.tier, rarity: it.rarity ?? 0, found: depth};
+  const item = {kind: it.kind, tier: it.tier, rarity: it.rarity ?? 0, found: depth, ...copyMods(it)};
   const current = equipped(it.kind);
   const diff = gearPower(item) - gearPower(current);
   const title = gearTitle(item), rank = quality(item);
   let detail = 'Added to pack';
-  if (diff > 0) {
+  if (!current) {
+    wear(item);
+    detail='Equipped · '+gearValue(item);
+  } else if (!isAccessory(it.kind) && diff>0 && !current.gem && !current.forge && !legendOf(current)) {
     const before = it.kind === 'weapon' ? pAtk() : pDef();
     if (current.tier) player.pack.unshift(current);
     wear(item);
-    detail = `Equipped  ·  ${gearStat(it)} ${before} → ${before + diff}`;
-    floatT(player.x, player.y, '+' + diff + ' ' + gearStat(it), rank.color);
+    detail = `Equipped  ·  ${BONUS[gearStat(it)].trim()} ${before} → ${before + diff}`;
+    floatT(player.x, player.y, gearValue(it,diff), rank.color);
     burst(player.x, player.y, rank.color, 5 + 3 * rank.bonus);
   } else {
     player.pack.unshift(item);
@@ -113,7 +132,7 @@ function equipFromPack(item) {
   const i = player.pack.indexOf(item);
   if (i < 0 || menu !== 'pack') return;
   const old = equipped(item.kind);
-  if (old.tier) player.pack[i] = old;
+  if (old?.tier) player.pack[i] = old;
   else player.pack.splice(i, 1);
   wear(item);
   addMsg('Equipped ' + gearTitle(item) + '.', quality(item).color);
@@ -125,6 +144,7 @@ function salvage(item) {
   const i = player.pack.indexOf(item);
   if (i < 0 || menu !== 'pack') return;
   player.pack.splice(i, 1);
+  if (item.gem) player.gems[item.gem]++;
   const price = salvageValue(item);
   player.gold += price;
   addMsg(`Salvaged ${gearTitle(item)} for ${price} gold.`, '#ffd56b');

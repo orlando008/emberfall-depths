@@ -12,7 +12,7 @@ function game(localStorage, start=true) {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -1336,10 +1336,10 @@ test('weapon attacks are single melee strikes with class-specific feedback and n
   `);
 });
 
-test('all 30 item icons and 225 equipped hero sprites have distinct, unclipped pixel designs', () => {
+test('all 49 equipment, gem and forge icons and 225 equipped hero sprites have distinct, unclipped pixel designs', () => {
   const run=game();
   run(`document.createElement=()=>({getContext:()=>({fillRect(){}})});`);
-  for (const file of ['01-pixel-art','01-hero-art','01-path-art','09-equipment-art']) {
+  for (const file of ['01-pixel-art','01-hero-art','01-path-art','09-equipment-art','09-loot-art']) {
     run(readFileSync(join(__dirname,'../src/scripts',file+'.js'),'utf8'));
   }
   run(`
@@ -1371,5 +1371,255 @@ test('all 30 item icons and 225 equipped hero sprites have distinct, unclipped p
     }
     assert.equal(icons.size,30);
     assert.equal(portraits.size,225);
+    const accessoryIcons=new Set();
+    for (const kind of Object.keys(ACCESSORIES)) {
+      for (const set of Object.keys(SETS)) {
+        const key=gearArt({kind,set});
+        accessoryIcons.add(checkArt(key).replace(/[A-Za-z]/g,ch=>finishes[set][ch] || paint[ch]));
+      }
+    }
+    assert.equal(accessoryIcons.size,15);
+    assert.equal(new Set([...Object.keys(GEMS),'anvil'].map(checkArt)).size,4);
+  `);
+});
+
+test('each depth offers set pieces, loose stones and gem stock with valid rarity rolls',()=>{
+  game()(`
+    for (depth=1;depth<=MAXD;depth++) {
+      genLevel();
+      const pieces=items.filter(it=>isAccessory(it.kind));
+      assert.equal(pieces.length,2);
+      assert.equal(pieces[0].kind,Object.keys(ACCESSORIES)[(depth-1)%5]);
+      assert.ok(items.some(it=>isGem(it.kind)));
+      assert.equal(stock.filter(it=>isGem(it.kind)).length,3);
+      assert.ok(stock.some(it=>isAccessory(it.kind)));
+      for (const it of [...items,...stock].filter(isGear)) {
+        assert.ok(validEquipment(it));
+        assert.equal(it.affixes.length,[0,1,1,2,2][it.rarity]);
+      }
+      assert.ok(validRun(captureRun()));
+    }
+    for (const kind of Object.keys(SLOTS)) {
+      const it=makeGear(kind,true,false,4);
+      assert.equal(new Set(it.affixes).size,2);
+      assert.ok(legendOf(it)?.text);
+    }
+  `);
+});
+
+test('matching set thresholds follow swaps and a wearable amulet never grants victory',()=>{
+  game()(`
+    hall(FLOOR);
+    const piece=(kind,set)=>({kind,tier:1,rarity:0,set});
+    const base=pAtk();
+    for (const kind of ['helmet','boots','pendant']) {
+      const it=piece(kind,'cinder');
+      items.push(it);pickup(it);
+    }
+    assert.equal(state,'play');
+    assert.equal(gearBonuses().impact,3);assert.equal(pAtk(),base+1);
+    openMenu('pack');
+    for (const kind of ['helmet','boots','pendant']) {
+      collectGear(piece(kind,'grove'));
+      const changes=setChanges(player.pack[0]);
+      if (kind==='helmet') assert.deepEqual(changes,['Lose Cinder · +1 ATK']);
+      if (kind==='boots') assert.deepEqual(changes,['Lose Cinder · +3 critical damage','Gain Wildwood · +4 potion HP']);
+      if (kind==='pendant') assert.deepEqual(changes,['Gain Wildwood · +1 HP per kill']);
+      equipFromPack(player.pack[0]);
+      assert.equal(pAtk(),base);
+    }
+    assert.equal(gearBonuses().impact,0);assert.equal(gearBonuses().drain,1);
+    assert.equal(potionHealing(),20);
+    player.hp-=3;kill(spawn('rat',4,5));
+    assert.equal(player.hp,player.maxhp-2);
+    for (const kind of ['helmet','boots','pendant']) {
+      collectGear(piece(kind,'prism'));equipFromPack(player.pack[0]);
+    }
+    assert.equal(gearBonuses().dodge,5);assert.equal(pDef(),1);
+    assert.equal(gearBonuses().drain,0);assert.equal(player.pack.length,6);
+    closeMenu();
+    const quest={kind:'amulet'};items.push(quest);pickup(quest);
+    assert.equal(state,'win');
+  `);
+});
+
+test('the blacksmith checks costs, slot and enchantment bounds without spending turns',()=>{
+  game()(`
+    const base=pAtk();
+    player.gold=100;
+    assert.equal(forgeGear('weapon','upgrade'),false);
+    openMenu('forge');
+    assert.equal(forgeGear('armor','upgrade'),false);
+    assert.equal(forgeGear('helmet','upgrade'),false);
+    assert.equal(forgeGear('weapon','reroll',-1),false);
+    assert.equal(forgeGear('weapon','reroll',1),false);
+    assert.ok(forgeGear('weapon','reroll',0));
+    assert.equal(equipped('weapon').affixes.length,1);
+    assert.ok(forgeGear('weapon','upgrade'));assert.ok(forgeGear('weapon','upgrade'));
+    assert.equal(forgeGear('weapon','upgrade'),false);
+    assert.equal(player.gold,61);assert.equal(pAtk(),base+2);
+    collectGear({kind:'weapon',tier:5,rarity:3,affixes:['keen','cruel']});
+    assert.equal(equipped('weapon').forge,2);
+    menu='pack';equipFromPack(player.pack[0]);menu='forge';
+    assert.ok(forgeGear('weapon','reroll',1));
+    const mods=equipped('weapon').affixes;
+    assert.equal(mods[0],'keen');assert.ok(!['keen','cruel'].includes(mods[1]));
+    assert.equal(player.gold,54);
+    player.gold=6;
+    assert.equal(forgeGear('weapon','reroll',0),false);
+    assert.equal(forgeGear('weapon','upgrade'),false);
+    assert.deepEqual(equipped('weapon').affixes,mods);
+    assert.equal(player.gold,6);assert.equal(turn,0);
+  `);
+});
+
+test('buying, socketing, exchanging and salvaging conserve every gemstone',()=>{
+  game()(`
+    player.gold=100;
+    openMenu('trade');
+    const ruby=stock.find(it=>it.kind==='ruby');
+    assert.ok(purchase(ruby));assert.equal(purchase(ruby),undefined);
+    assert.equal(player.gold,94);assert.equal(player.gems.ruby,1);
+    const stone={kind:'sapphire'};items.push(stone);pickup(stone);
+    menu='forge';
+    assert.equal(forgeGear('weapon','socket','emerald'),false);
+    assert.ok(forgeGear('weapon','socket','ruby'));
+    assert.equal(gearBonuses().impact,3);
+    assert.ok(forgeGear('weapon','socket','sapphire'));
+    assert.equal(gearBonuses().impact,0);assert.equal(gearBonuses().ward,1);
+    assert.equal(player.gems.ruby,1);
+    assert.ok(forgeGear('weapon','remove'));assert.equal(forgeGear('weapon','remove'),false);
+    assert.equal(player.gems.sapphire,1);
+    assert.ok(forgeGear('weapon','socket','ruby'));
+    collectGear({kind:'weapon',tier:3,rarity:2});
+    assert.equal(equipped('weapon').gem,'ruby');
+    menu='pack';equipFromPack(player.pack[0]);
+    assert.equal(gearBonuses().impact,0);
+    const old=player.pack[0];salvage(old);salvage(old);
+    assert.deepEqual(player.gems,{ruby:1,sapphire:1,emerald:0});
+    assert.equal(player.gold,99);assert.equal(turn,0);
+  `);
+});
+
+test('Briar Queen and Prism Drake award legendary gear while the Lich drops the quest item',()=>{
+  game()(`
+    for (const floor of [6,9,10]) {
+      depth=floor;genLevel();
+      const boss=floorBoss(), old=new Set(items);
+      if (floor===9) items.push({kind:'potion',x:boss.x,y:boss.y});
+      kill(boss);
+      const reward=items.find(it=>!old.has(it) && it.kind!=='potion');
+      if (floor===10) {assert.equal(reward.kind,'amulet');continue;}
+      assert.equal(reward.rarity,4);
+      assert.ok(floor===6?reward.kind==='weapon':isAccessory(reward.kind));
+      assert.equal(itemAt(reward.x,reward.y),reward);
+      assert.ok(validEquipment(reward));
+    }
+  `);
+});
+
+test('legendary weapons modify their class power and Attuned adds damage',()=>{
+  game()(`
+    for (const hero of Object.keys(HEROES)) {
+      newGame(hero);hall(FLOOR);
+      collectGear({kind:'weapon',tier:2,rarity:4,affixes:['attuned','keen']});
+      assert.equal(itemName(equipped('weapon')),LEGENDS[hero].name);
+      const foe=spawn('orc',4,5);
+      foe.hp=foe.maxhp=100;
+      player.hp-=5;
+      assert.ok(usePower());
+      const base=hero==='mage'?pAtk()+2:(hero==='rogue'?2:1)*pAtk()-foe.def;
+      assert.equal(foe.hp,100-base-1);
+      assert.equal(player.hp,player.maxhp-(hero==='knight'?3:5));
+      assert.equal(cooldown(),heroOf().cooldown-(hero==='mage'?2:0));
+      if (hero==='rogue') assert.deepEqual(foe.effects.bleed,{left:3,damage:3});
+    }
+  `);
+});
+
+test('legendary armor and accessories protect against hazards and alter combat and potion effects',()=>{
+  game()(`
+    hall(FLOOR);
+    const relic=kind=>collectGear({kind,tier:1,rarity:4,...(kind==='armor'?{}:{set:'cinder'})});
+    const foe=spawn('drake',4,5);
+    relic('helmet');relic('boots');
+    foe.cast=[idx(3,5)];resolveStrike(foe);
+    traps.add(idx(3,5));hazards.add(idx(3,5));onEnter();
+    assert.equal(player.hp,player.maxhp-6);
+    relic('gloves');relic('armor');
+    Math.random=()=>.1;
+    attack(player,foe);
+    assert.deepEqual(foe.effects.burn,{left:3,damage:3});
+    player.hp=9;attack(foe,player);
+    assert.equal(player.hp,9-Math.ceil((foe.atk-pDef()-1)/2));
+    relic('ring');relic('pendant');
+    turn=13;player.readyTurn=18;
+    kill(spawn('rat',5,5));assert.equal(cooldown(),4);
+    assert.ok(useItem(1));assert.equal(cooldown(),0);
+    assert.equal(player.skillReady,0);
+    assert.ok(validRun(captureRun()));
+    player.lvl=2;openMenu('skills');assert.ok(learnSkill('paladin'));closeMenu();
+    player.skillReady=20;
+    kill(spawn('rat',6,5));assert.equal(skillCooldown(),6);
+    player.potions++;player.hp=1;
+    assert.ok(useItem(1));assert.equal(skillCooldown(),0);
+  `);
+});
+
+test('old saves gain empty slots and a forged loadout survives export, reload and profile switching',()=>{
+  const storage=memoryStorage();
+  game(storage)(`
+    const old=JSON.parse(JSON.stringify(profile));
+    delete old.run.player.trinkets; delete old.run.player.gems;
+    restoreRun(parseProfile(JSON.stringify(old)).run);
+    assert.deepEqual(player.trinkets,{});assert.equal(player.gems.ruby,0);
+    depth=3;genLevel();
+    collectGear({kind:'ring',tier:1,rarity:2,set:'grove',affixes:['gilded']});
+    player.gold=200;player.gems.emerald=1;openMenu('forge');
+    assert.ok(forgeGear('ring','socket','emerald'));assert.ok(forgeGear('ring','upgrade'));
+    assert.ok(forgeGear('weapon','upgrade'));
+    assert.equal(player.gold,152);
+    const raw=JSON.stringify(profile);
+    restoreRun(parseProfile(raw).run);
+    assert.equal(gearBonuses().fortune,14);assert.equal(gearBonuses().crit,3);
+    for (const corrupt of [
+      p=>p.gems.ruby=-1,p=>p.wpnMods.forge=3,p=>p.trinkets.ring.kind='boots',
+      p=>p.trinkets.ring.found=0,p=>p.trinkets.ring.set='unknown',
+      p=>p.trinkets.ring.affixes=['keen','keen'],p=>p.trinkets.ring.gem='glass'
+    ]) {
+      const copy=JSON.parse(raw);corrupt(copy.run.player);
+      assert.throws(()=>parseProfile(JSON.stringify(copy)));
+    }
+    state='title';selectSlot(1);newGame('mage');
+    assert.equal(equipped('ring'),null);
+    state='title';selectSlot(0);
+  `);
+  game(storage,false)(`
+    restoreRun(profile.run);
+    assert.equal(equipped('ring').gem,'emerald');
+    assert.equal(equipped('weapon').forge,1);
+    const money={kind:'gold',amt:100};items.push(money);pickup(money);
+    assert.equal(player.gold,266);
+  `);
+});
+
+test('sockets alter actual critical hits and charged damage only while equipped',()=>{
+  game()(`
+    hall(FLOOR);
+    const foe=spawn('watcher',4,5);
+    foe.hp=100;
+    player.gems={ruby:1,emerald:1,sapphire:1};
+    collectGear({kind:'ring',tier:1,set:'grove',rarity:0});
+    openMenu('forge');
+    assert.ok(forgeGear('weapon','socket','ruby'));
+    assert.ok(forgeGear('ring','socket','emerald'));
+    closeMenu();Math.random=()=>.10;
+    const damage=Math.max(1,pAtk()-foe.def-1);
+    attack(player,foe);assert.equal(foe.hp,100-2*damage-3);
+    openMenu('forge');assert.ok(forgeGear('ring','socket','sapphire'));closeMenu();
+    const hp=foe.hp;
+    attack(player,foe);assert.equal(foe.hp,hp-damage);
+    foe.cast=[idx(3,5)];resolveStrike(foe);
+    assert.equal(player.hp,player.maxhp-10);
   `);
 });

@@ -1,0 +1,73 @@
+#menu.pack,#menu.forge {width:min(850px,calc(100vw - 24px))}
+#menu .gear-tabs {display:flex;gap:6px;padding:9px 13px;background:#11182b;border-bottom:1px solid #39415b}
+#menu .gear-tabs button {display:flex;align-items:center;justify-content:center;gap:6px;flex:1;margin:0;padding:5px 7px;min-height:36px;background:#18243b;border-color:#465779;color:#c8d4ed}
+#menu .gear-tabs button[aria-pressed=true] {background:#472e2d;color:#ffdb91;border-color:#ecb36a}
+#menu .gear-tabs canvas,#menu .inspect canvas {width:23px;height:23px}
+#menu:is(.pack,.forge) .body {display:grid;grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);gap:14px}
+#menu .loadout {align-self:start;padding:12px;border-radius:6px;border:1px solid #3d4d6d;background:linear-gradient(140deg,#192944,#101629)}
+#menu .hero-line,#menu .service,#menu .totals div,#menu .set-line {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#menu .hero-line strong {font:bold 20px Georgia;color:#ffda97}
+#menu .gear-slots {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+#menu .gear-slots .slot,#menu .gear-slots .portrait {display:flex;position:relative;flex-direction:column;gap:4px;align-items:center;justify-content:center;min-width:0;border-radius:5px;padding:6px 1px;font-size:11px;
+  color:#f0e8d8;border:1px solid var(--rank);background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--rank) 22%,#101525),#0c1121 80%)}
+#menu .gear-slots .slot[aria-pressed=true] {outline:2px solid #ffd68a;outline-offset:1px}
+#menu .gear-slots .slot[aria-pressed=true] span {color:#ffda91}
+#menu .gear-slots .portrait {background:radial-gradient(#4f3443,#101528);border:1px solid #996446}
+#menu .gear-slots .portrait canvas {width:100%;height:auto;background:none}
+#menu .gear-slots .slot canvas {width:44px;height:44px;background:none}
+#menu .gear-slots .empty-slot {border-style:dashed;color:#9daac8}
+#menu .gear-slots .empty-slot canvas {opacity:.34;filter:grayscale(1)}
+#menu .gear-slots .slot .pin {position:absolute;right:0;top:1px;width:17px;height:17px}
+#menu .plus {position:absolute;left:3px;top:1px;color:#fff1b2;text-shadow:0 1px 2px #000}
+#menu .loadout .stats {font-size:12px;color:#86f9da;margin:13px 0 9px}
+#menu .totals {display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;border-top:1px solid #384763;padding-top:9px;color:#b9c7e0;font-size:12px}
+#menu .totals b {color:#eee4d5;font-family:monospace}
+#menu .set-line {align-items:baseline;padding:5px 0;color:#a2afc8;font-size:11px}
+#menu .set-line b,#menu .set-line .live {color:var(--set)}
+#menu .powers {font-size:12px;line-height:1.4;margin-top:10px;color:#c2d1eb}
+#menu .powers summary {cursor:pointer;color:#ffd78d;padding:6px 0}
+#menu .gear-detail {min-width:0}
+#menu .gear-detail>.row:first-child {margin-top:0}
+#menu .gear-detail>.gear:first-child>canvas {width:55px;height:55px}
+#menu .info .enchant {color:#b8aafc}
+#menu .info .relic,#menu .info .set-change {color:#ffce80;line-height:1.35}
+#menu .info .stone,#menu .inspect {display:flex;align-items:center;gap:5px}
+#menu .info .stone canvas {height:17px;width:17px;background:none}
+#menu .inspect {justify-content:center;width:100%;margin-top:7px;color:#ffdc98}
+#menu .missing {color:#bdcae3;line-height:1.4}
+#menu .missing canvas {filter:grayscale(1);opacity:.65}
+#menu .gear-detail .actions {flex-wrap:wrap;justify-content:end;max-width:105px}
+#menu .gear-detail .actions button {width:100%;font-size:12px;padding:6px;min-height:35px}
+#menu .service {background:#131c31;border:1px solid #3d4f69;border-radius:5px;padding:7px 9px;margin:5px 0;font-size:13px}
+#menu .service small {display:block;font-size:12px;margin-top:4px;color:#bac7e1}
+#menu .service button {flex:none}
+#menu .service button:disabled {background:#191d28;color:#b2b5c1;border-color:#494d61}
+#menu .gems {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#menu .gems button {display:grid;justify-items:center;align-content:start;gap:5px;background:#132038;border-color:var(--gem);color:var(--gem);padding:7px 3px;font-size:12px}
+#menu .gems button:disabled {background:#101625;border-color:#45526a}
+#menu .gems button:disabled canvas {opacity:.55}
+#menu .gems canvas {width:32px;height:32px}
+#menu .gems small {font-size:11px;line-height:1.35}
+#menu .remove {width:100%;margin-top:8px}
+#menu .forge-note {font-size:12px;line-height:1.4;color:#bccbe4;margin:10px 0 2px}
+@media(max-width:759px){
+  #menu:is(.pack,.forge) {width:min(480px,calc(100vw - 22px))}
+  #menu:is(.pack,.forge) .body {display:block;padding:9px}
+  #menu .gear-tabs {gap:4px;padding:6px 8px}
+  #menu .gear-tabs button {font-size:12px;padding:5px 3px}
+  #menu .gear-tabs:has([data-tab=trade]) canvas {display:none}
+  #menu .gear-tabs:has([data-tab=trade]) button {font-size:11px}
+  #menu .loadout {padding:9px;margin-bottom:10px}
+  #menu .hero-line strong {font-size:17px}
+  #menu .gear-slots {margin:9px 0}
+  #menu .gear-slots .slot canvas {width:35px;height:35px}
+  #menu .gear-slots .portrait canvas {width:58px}
+  #menu .loadout .stats {font-size:11px}
+  #menu .gear-detail .actions {max-width:none;width:100%}
+  #menu .gear-detail .actions button {flex:1}
+  #menu .gear-detail>.row.gear {flex-wrap:wrap}
+  #menu .totals {font-size:11px;gap:4px 10px}
+  #menu .service button {padding:6px;font-size:12px}
+  #menu .set-line {flex-wrap:wrap}
+  #menu footer {font-size:12px;padding:7px 10px}
+}

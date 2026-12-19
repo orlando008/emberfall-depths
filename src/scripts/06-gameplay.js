@@ -8,7 +8,7 @@ function newGame(hero='knight',difficulty='normal') {
   featNotices=[];
   closeMenu(); gearNotice = null;
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
-  player = { x: 0, y: 0, rx: 0, ry: 0, hero, difficulty, ...freshSkills(), earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
+  player = { x: 0, y: 0, rx: 0, ry: 0, hero, difficulty, ...freshSkills(), ...freshLoot(), earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
     pack: [], choices: [], critBonus: spec.crit, drain: 0,
     wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: perks.purse*6, potions: 1+perks.flask, scrollMap: perks.map, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
@@ -40,8 +40,13 @@ function kill(m) {
   monsters.splice(monsters.indexOf(m), 1); player.kills++; recordKill(m);
   burst(m.x, m.y, m.boss ? '#a060ff' : '#c8c0d8', m.boss ? 40 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
-  if (player.drain && player.hp < player.maxhp) {
-    const restored = Math.min(player.drain, player.maxhp - player.hp);
+  const drain=player.drain+gearBonuses().drain;
+  if (legendary('ring')) {
+    player.readyTurn=Math.max(0,player.readyTurn-1);
+    player.skillReady=Math.max(0,player.skillReady-1);
+  }
+  if (drain && player.hp < player.maxhp) {
+    const restored = Math.min(drain, player.maxhp - player.hp);
     player.hp += restored;
     floatT(player.x, player.y, '+' + restored, '#75f5ab');
   }
@@ -51,6 +56,14 @@ function kill(m) {
   if (m.boss) {
     player.gold += depth * 8;
     player.potions++;
+    if (m.type==='briar' || m.type==='drake') {
+      const relic=makeGear(m.type==='briar'?'weapon':pick(Object.keys(ACCESSORIES)),true,false,4);
+      const pos=itemAt(m.x,m.y) ? freeIn(m.arena || rooms.at(-1)) : {x:m.x,y:m.y};
+      if (pos) {
+        items.push({...relic,...pos,seen:true});
+        addMsg(itemName(relic)+' dropped!','#ffbf66');
+      } else collectGear(relic);
+    }
     sfx('seal');
     addMsg(`Stairs unsealed! +${depth * 8} gold and a potion.`, '#ffd682');
     return;
@@ -67,16 +80,19 @@ function attack(a, d, weakened=false) {
     sfx(EQUIPMENT[player.hero].swing);
   }
   a.bx = Math.sign(d.x - a.x); a.by = Math.sign(d.y - a.y); a.bt = 1;
-  if (Math.random() > (isP ? 0.9 : 0.8)) {
+  const bonus=gearBonuses();
+  if (Math.random() > (isP ? 0.9 : 0.8-bonus.dodge/100)) {
     floatT(d.x, d.y, 'miss', '#aaa'); sfx('miss');
     addMsg(isP ? `You miss the ${d.name}.` : `The ${a.name} misses you.`, '#888'); return;
   }
   const atk = isP ? pAtk() : a.atk, def = d === player ? pDef() : d.def;
   let dmg = Math.max(1, atk - def + R(-1, 2));
-  const crit = Math.random() < (isP ? (8 + player.critBonus) / 100 : 0.08); if (crit) dmg *= 2;
+  const crit = Math.random() < (isP ? critChance(bonus)/100 : 0.08);
+  if (crit) dmg = dmg*2 + (isP ? bonus.impact : 0);
   if (isP) dmg+=meleeBonus(d);
   else if (weakened) dmg=Math.max(1,dmg-3);
   else if (player.path==='frost' && skillCooldown()) dmg=Math.max(1,dmg-player.passive);
+  if (!isP && legendary('armor') && player.hp<=player.maxhp*.3) dmg=Math.ceil(dmg/2);
   d.hp -= dmg; d.flash = 1;
   if (d === player) {
     if (player.hp<=0) player.felledBy='the '+a.name;
@@ -88,6 +104,7 @@ function attack(a, d, weakened=false) {
     floatT(d.x, d.y, (crit ? '!' : '') + dmg, crit ? '#ffd24a' : '#ffffff');
     addMsg(`You ${crit ? 'CRIT' : 'hit'} the ${d.name} for ${dmg}.`, crit ? '#ffd24a' : '#ddd');
     if (d.hp <= 0) kill(d);
+    else if (crit && legendary('gloves')) inflict(d,'burn',3,3);
     else if (player.path==='pyro' && player.passive) inflict(d,'burn',2,player.passive);
   }
 }
@@ -95,15 +112,17 @@ function pickup(it = itemAt(player.x, player.y)) {
   if (!it) return;
   items.splice(items.indexOf(it), 1);
   if (it.kind!=='amulet') sfx(isGear(it) ? (it.rarity>=3?'rare':'gear') : it.kind==='gold'?'gold':'pick');
+  if (isGear(it)) { collectGear(it); return; }
+  if (isGem(it.kind)) {
+    player.gems[it.kind]++;
+    addMsg(GEMS[it.kind].name+' found · Socket it at the forge.',GEMS[it.kind].color);
+    return;
+  }
   switch (it.kind) {
-    case 'gold': player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
+    case 'gold': it.amt+=Math.round(it.amt*gearBonuses().fortune/100); player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
     case 'potion': player.potions++; addMsg('You find a healing potion. [1] to drink.', '#ff8a9a'); break;
     case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. [2] to read.', '#7ac0ff'); break;
     case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. [3] to read.', '#d890ff'); break;
-    case 'weapon':
-    case 'armor':
-      collectGear(it);
-      break;
     case 'amulet': win(); break;
   }
 }
@@ -114,6 +133,7 @@ function onEnter() {
   if (hazards.has(k)) triggerHazard(k);
   if (traps.has(k)) {
     traps.delete(k); trapFound.add(k);
+    if (legendary('boots')) { addMsg('Ashwalkers deflect the spikes.','#ffb348'); return; }
     const dmg = R(2, 4) + depth; player.hp -= dmg; player.flash = 1; shake = 8; sfx('hurt');
     floatT(player.x, player.y, String(dmg), '#ff5050');
     if (player.hp<=0) player.felledBy='floor spikes';
@@ -282,7 +302,9 @@ function useItem(n) {
   if (n === 1) {
     if (!player.potions) { addMsg('You have no potions.', '#888'); return false; }
     if (player.hp >= player.maxhp) { addMsg('You are already at full health.', '#888'); return false; }
-    player.potions--; player.poison = 0; const h = potionHealing();
+    player.potions--; player.poison = 0;
+    if (legendary('pendant')) player.readyTurn=player.skillReady=0;
+    const h = potionHealing();
     player.hp = Math.min(player.maxhp, player.hp + h); sfx('potion'); burst(player.x, player.y, '#ff8a9a', 10);
     floatT(player.x, player.y, '+' + h, '#7f7'); addMsg(`You drink a potion and recover ${h} HP.`, '#7f7'); return true;
   }

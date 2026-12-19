@@ -149,7 +149,7 @@ function drawWorld(now){
   if(!it.seen || map[idx(it.x,it.y)]===CHEST)continue;
   const k=idx(it.x,it.y),u=(it.x+.5)*T-camX,v=(it.y+.5)*T-camY;
   const gear=isGear(it);
-  const col=gear?quality(it).color:({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1'})[it.kind]||'#98dfff';
+  const col=gear?quality(it).color:GEMS[it.kind]?.color||({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1'})[it.kind]||'#98dfff';
   if(!vis[k])ctx.globalAlpha=.39;
   else{
    const rarity=it.rarity??0;

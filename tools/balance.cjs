@@ -5,7 +5,7 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {compileFunction} = require('node:vm');
-const files = ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-saves',
+const files = ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-saves',
   '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay'];
 const code = files.map(f => readFileSync(join(__dirname, '../src/scripts', f + '.js'), 'utf8'));
 

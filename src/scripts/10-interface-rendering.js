@@ -46,7 +46,7 @@ function heroPanel(x,y,w,compact){
  icon(gearArt(equipped('armor')),x+25,y+117,24);type('DEF '+pDef(),x+43,y+118,milk,13);
  for(const [kind,cy] of [['weapon',y+96],['armor',y+118]]){
    const item=equipped(kind);
-   type(gearName(item),x+103,cy,quality(item).color,13,'left',sans,true,79);
+   type(itemName(item),x+103,cy,quality(item).color,13,'left',sans,true,79);
    rankGems(item,x+25,cy+9,5);
  }
  icon('coin',v-55,y+95,18);icon('skull',v-55,y+117,18);
