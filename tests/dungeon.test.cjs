@@ -12,7 +12,7 @@ function game() {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-equipment', '02-progression', '03-audio-and-effects', '04-level-generation',
     '05-visibility-and-pathing', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -104,6 +104,9 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       assert.ok(map.includes(DOOR));
       assert.ok(map.includes(CHEST));
       assert.ok(map.includes(BARREL));
+      assert.equal(map.filter(t => t === MERCHANT).length, 1);
+      const shop = map.indexOf(MERCHANT);
+      assert.ok(!itemAt(shop % W, shop / W | 0));
       assert.equal(map.filter(t => t === FOUNTAIN).length, 1);
       assert.equal(map.filter(t => t === CRACKED_WALL).length, 1);
       assert.equal(map[idx(player.x, player.y)], FLOOR);
@@ -120,11 +123,12 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       const reachable = new Set([idx(player.x, player.y)]);
       for (const k of reachable) {
         for (const d of [1, -1, W, -W]) {
-          if (!wallTile(map[k + d]) && map[k + d] !== FOUNTAIN) reachable.add(k + d);
+          if (!wallTile(map[k + d]) && map[k + d] !== FOUNTAIN && map[k + d] !== MERCHANT) reachable.add(k + d);
         }
       }
       assert.ok(reachable.has(idx(end.cx, end.cy)));
-      assert.equal(reachable.size, map.filter(t => !wallTile(t) && t !== FOUNTAIN).length);
+      assert.ok([1, -1, W, -W].some(d => reachable.has(shop + d)));
+      assert.equal(reachable.size, map.filter(t => !wallTile(t) && t !== FOUNTAIN && t !== MERCHANT).length);
       // Explore all cardinal paths, opening every obstacle using real movement.
       monsters = []; traps.clear();
       const queue = new Set([idx(player.x, player.y)]);
@@ -132,7 +136,7 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
         for (const [dx, dy] of DIRS.slice(0, 4)) {
           player.x = k % W; player.y = k / W | 0;
           const n = idx(player.x + dx, player.y + dy);
-          if (queue.has(n) || map[n] === WALL) continue;
+          if (queue.has(n) || map[n] === WALL || map[n] === MERCHANT) continue;
           if (map[n] === CRACKED_WALL) computeFOV();
           if (map[n] === FOUNTAIN) player.hp--;
           if (interactive(map[n])) assert.ok(playerMove(dx, dy));
@@ -142,7 +146,7 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
         }
       }
       assert.equal(queue.size, reachable.size + 11); // fountain, entrance and 3x3 vault
-      assert.equal(queue.size, map.filter(tile => tile !== WALL).length);
+      assert.equal(queue.size, map.filter(tile => tile !== WALL && tile !== MERCHANT).length);
       assert.ok(queue.has(idx(end.cx, end.cy)));
       assert.equal(items.length, 0);
     }
@@ -222,5 +226,235 @@ test('the vault stays sealed through mapping and opens only from the marked wall
     const count = items.length;
     assert.ok(playerMove(dx, dy));
     assert.equal(items.length, count);
+  `);
+});
+
+test('the starting chest is a colored upgrade and all generated equipment has a stable rarity', () => {
+  game()(`
+    for (let run = 0; run < 20; run++) {
+      newGame();
+      const r = rooms[0];
+      const gift = items.find(it => it.x >= r.x && it.x < r.x + r.w && it.y >= r.y &&
+        it.y < r.y + r.h && map[idx(it.x, it.y)] === CHEST);
+      assert.ok(gift && isGear(gift) && gift.rarity >= 1);
+      assert.ok(gearPower(gift) > gearPower(equipped(gift.kind)));
+      for (depth = 1; depth <= MAXD; depth++) {
+        genLevel();
+        for (const it of items.filter(isGear)) {
+          assert.ok(Number.isInteger(it.rarity) && RARITIES[it.rarity]);
+          assert.ok(it.tier > 0 && gearName(it));
+          const saved = JSON.parse(JSON.stringify(it));
+          assert.equal(gearPower(it), gearPower(saved));
+          assert.equal(quality(it), quality(saved));
+        }
+      }
+    }
+  `);
+});
+
+test('deeper floors favor better gear, and chests keep the higher of two rolls', () => {
+  game()(`
+    for (const floor of [1, 4, 7, 10]) {
+      const counts = [0, 0, 0, 0, 0];
+      for (let i = 0; i < 100; i++) {
+        Math.random = () => (i + .5) / 100;
+        counts[rollRarity(floor, false)]++;
+      }
+      assert.deepEqual(counts, RARITY_ODDS[Math.floor((floor-1)/3)]);
+    }
+    const rolls = [.1, .99, .99, .1];
+    Math.random = () => rolls.shift();
+    assert.equal(rollRarity(10, true), 4);
+    assert.equal(rollRarity(10, true), 4);
+    assert.equal(rolls.length, 0);
+  `);
+});
+
+test('weapons and armor upgrade by effective power, including lower base tiers', () => {
+  game()(`
+    function take(kind, tier, rarity) {
+      const it = {kind, tier, rarity};
+      items.push(it);
+      pickup(it);
+      assert.ok(!items.includes(it));
+    }
+    assert.equal(pAtk(), 5);
+    assert.equal(pDef(), 0);
+    take('weapon', 2, 0);  // Common Short Sword, 4
+    take('weapon', 1, 3);  // Epic Dagger, 5
+    assert.equal(player.wpn, 1);
+    assert.equal(pAtk(), 8);
+    take('weapon', 2, 1);  // Equal power
+    take('weapon', 2, 0);  // Weaker
+    assert.equal(player.wpnRarity, 3);
+    assert.equal(player.gold, 0);
+    assert.equal(player.pack.length, 4);
+    openMenu('pack');
+    salvage(player.pack[0]);
+    salvage(player.pack[0]);
+    closeMenu();
+    assert.equal(player.gold, 23);
+    take('weapon', 3, 0);  // Stronger, even at Common
+    assert.equal(pAtk(), 9);
+    assert.equal(player.wpnRarity, 0);
+    take('armor', 1, 4);
+    take('armor', 2, 0);
+    assert.equal(player.arm, 1);
+    assert.equal(pDef(), 5);
+    openMenu('pack');
+    salvage(player.pack[0]);
+    closeMenu();
+    assert.equal(player.gold, 33);
+    assert.equal(pAtk(), 9);
+    depth++;
+    genLevel();
+    assert.equal(pDef(), 5);
+    newGame();
+    assert.equal(pDef(), 0);
+    assert.equal(pAtk(), 5);
+    assert.equal(gearNotice, null);
+  `);
+});
+
+test('combat applies rarity to both sides of a hit and legacy gear stays Common', () => {
+  game()(`
+    hall(CHEST);
+    delete player.wpnRarity;
+    delete player.armRarity;
+    assert.equal(pAtk(), 5);
+    assert.equal(pDef(), 0);
+    items.push({kind:'weapon', tier:2, x:4, y:5});
+    assert.ok(playerMove(1, 0));
+    assert.equal(pAtk(), 7);
+    assert.equal(player.wpnRarity, 0);
+    player.wpnRarity = 2;
+    player.arm = 1; player.armRarity = 3;
+    const orc = spawn('orc', 4, 5);
+    Math.random = () => .4; // No miss, crit or damage variation.
+    attack(player, orc);
+    assert.equal(orc.hp, orc.maxhp - (4 + 2 + 3 - orc.def));
+    attack(orc, player);
+    assert.equal(player.hp, player.maxhp - (orc.atk - 1 - 3));
+  `);
+});
+
+test('pack swaps preserve stats and original value, and salvage can only happen once', () => {
+  game()(`
+    collectGear({kind:'weapon', tier:3, rarity:1});
+    const dagger = player.pack[0];
+    assert.equal(pAtk(), 10);
+    depth = 5; genLevel();
+    openMenu('pack');
+    equipFromPack(dagger);
+    assert.equal(pAtk(), 5);
+    const sword = player.pack[0];
+    assert.equal(salvageValue(sword), 18);
+    salvage(dagger);
+    assert.equal(player.gold, 0);
+    equipFromPack(sword);
+    assert.equal(pAtk(), 10);
+    const spare = player.pack[0];
+    salvage(spare); salvage(spare);
+    assert.equal(player.gold, 5);
+    assert.equal(player.pack.length, 0);
+    assert.equal(turn, 0);
+    newGame();
+    assert.equal(player.pack.length, 0);
+    assert.equal(menu, null);
+  `);
+});
+
+test('trading costs no turns and honors prices, limited stock and floor changes', () => {
+  game()(`
+    hall(MERCHANT);
+    const [potion, mapping, teleport, sword, armor] = stock;
+    player.gold = 0;
+    travel = findPath(4, 5);
+    update(.05);
+    assert.equal(menu, 'trade');
+    assert.equal(player.x, 3);
+    assert.equal(turn, 0);
+    assert.equal(findPath(5, 5).length, 0);
+    assert.equal(purchase(potion), undefined);
+    assert.equal(potion.left, 2);
+    player.gold = 500;
+    purchase(potion); purchase(potion); purchase(potion);
+    assert.equal(player.potions, 3);
+    assert.equal(player.gold, 500 - 2*potion.price);
+    purchase(mapping); purchase(teleport);
+    assert.equal(player.scrollMap, 1);
+    assert.equal(player.scrollTele, 1);
+    purchase(sword); purchase(armor);
+    assert.equal(pAtk(), 3 + gearPower(sword));
+    assert.equal(pDef(), gearPower(armor));
+    const gold = player.gold;
+    closeMenu();
+    playerMove(1, 0);
+    assert.equal(purchase(sword), undefined);
+    assert.equal(player.gold, gold);
+    assert.equal(turn, 0);
+    closeMenu();
+    depth++; genLevel();
+    assert.equal(stock[0].left, 2);
+    openMenu('trade');
+    assert.equal(purchase(sword), undefined);
+    assert.equal(player.gold, gold);
+    assert.equal(stock[3].left, 1);
+  `);
+});
+
+test('multiple levels pause a kill until all choices resolve, then enemies respond once', () => {
+  game()(`
+    hall(FLOOR);
+    const foe = spawn('rat', 4, 5);
+    foe.hp = 1;
+    foe.xp = 53;
+    const other = spawn('rat', 2, 5);
+    Math.random = () => .4;
+    travel = [idx(5, 5)];
+    assert.ok(playerMove(1, 0));
+    endTurn();
+    assert.equal(menu, 'level');
+    assert.equal(player.choices.length, 2);
+    assert.equal(player.lvl, 3);
+    assert.equal(travel.length, 0);
+    assert.equal(turn, 0);
+    assert.equal(other.bt, 0);
+    const atk = pAtk(), def = pDef();
+    chooseUpgrade(0);
+    assert.equal(pAtk(), atk+1);
+    assert.equal(turn, 0);
+    chooseUpgrade(1);
+    assert.equal(pDef(), def+1);
+    assert.equal(menu, null);
+    assert.equal(turn, 1);
+    assert.equal(other.bt, 1);
+    chooseUpgrade(0);
+    assert.equal(turn, 1);
+    assert.equal(pAtk(), atk+1);
+  `);
+});
+
+test('special upgrades affect healing, player crits and per-kill recovery', () => {
+  game()(`
+    hall(FLOOR);
+    player.choices = ['vigor','precision','drain'].map(extra => ({extra}));
+    openMenu('level');
+    chooseUpgrade(2); chooseUpgrade(2); chooseUpgrade(2);
+    assert.equal(player.hp, 38);
+    assert.equal(player.maxhp, 38);
+    assert.equal(player.critBonus, 8);
+    assert.equal(player.drain, 1);
+    const random = Math.random;
+    Math.random = () => .12;
+    const rat = spawn('rat',4,5);
+    player.hp = 10;
+    attack(player, rat); // 4 damage doubled by the new critical chance
+    assert.equal(monsters.length, 0);
+    assert.equal(player.hp, 11);
+    Math.random = random;
+    newGame();
+    assert.equal(player.drain, 0);
+    assert.equal(player.critBonus, 0);
   `);
 });

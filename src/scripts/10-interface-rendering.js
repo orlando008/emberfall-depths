@@ -22,7 +22,10 @@ function bar(x,y,w,frac,hp){
 }
 function heroPanel(x,y,w,compact){
  const p=player,tiny=w<240;
- panel(x,y,w,compact?83:136);
+ const height = compact ? 83 : 136;
+ const touchHeight = compact && VH>=510 ? 111 : height;
+ buttons.push({x,y,w,h:touchHeight,code:'KeyG'});
+ panel(x,y,w,height,menu==='pack'||hover(x,y,w,touchHeight));
  if(!tiny){
   rect(x+13,y+12,56,56,'#876441');rect(x+14,y+13,54,54,'#10101f');
   glow(x+41,y+41,27,'#ae4123',.67);
@@ -39,8 +42,11 @@ function heroPanel(x,y,w,compact){
  rect(x+14,y+79,w-28,1,'#445067');
  icon('weapon',x+25,y+95,24);type('ATK '+pAtk(),x+43,y+96,milk,13);
  icon('armor',x+25,y+117,24);type('DEF '+pDef(),x+43,y+118,milk,13);
- type(WEAPONS[p.wpn].n,x+103,y+96,mutedInk,13,'left',sans,true,79);
- type(ARMORS[p.arm].n,x+103,y+118,mutedInk,13,'left',sans,true,79);
+ for(const [kind,cy] of [['weapon',y+96],['armor',y+118]]){
+   const item=equipped(kind);
+   type(gearName(item),x+103,cy,quality(item).color,13,'left',sans,true,79);
+   rankGems(item,x+25,cy+9,5);
+ }
  icon('coin',v-55,y+95,18);icon('skull',v-55,y+117,18);
  type(p.gold,v,y+96,gold,14,'right');type(p.kills,v,y+118,milk,14,'right')
 }
@@ -52,9 +58,9 @@ function mini(x,y,ms,compact,now){
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
  for(let j=0;j<W*H;j++){
    if(!seen[j])continue;
-   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,wallTile(map[j])?'#2d344c':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
+   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
  }
- for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:'#ffc353');
+ for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:isGear(it)&&map[idx(it.x,it.y)]!==CHEST?quality(it).color:'#ffc353');
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
  const px=x+(player.x+.5)*ms,py=y+(player.y+.5)*ms;
  glow(px,py,12+2*Math.sin(now/210),'#33ffd6',.83);diamond(px,py,7,'#07474d');diamond(px,py,5,'#fff');
@@ -123,33 +129,39 @@ function drawHUD(now){
  heroPanel(pad,pad,small?Math.min(276,mx-pad-8):276,small);
  mini(mx+10,pad+36,ms,small,now);
  const onStairs=map[idx(player.x,player.y)]===STAIRS;
- const s=small?Math.min(54,Math.floor((VW-74)/4)-6):66,gap=small?6:10;
- const n=small||onStairs?4:3,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap-(small?50:0))/2);
+ const s=small?Math.min(54,Math.floor((VW-130)/4)):66,gap=small?6:10;
+ const n=small||onStairs?4:3,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap)/2);
  for(let i=0;i<n;i++)slot(sx+i*(s+gap),sy,s,i,small,onStairs);
  if(small){
+  packButton(sx-48,sy+(s-42)/2,true);
   sound(sx+n*(s+gap),sy+(s-42)/2,42);
   messages(pad,sy-8,Math.min(480,VW-pad*2),VH<460?1:2,true);
   if(VH>=510){
    const w=Math.min(276,mx-pad-8);
    rect(pad+3,pad+85,w-6,26,'#050918bf');let a=pad+3;
    for(const [ico,val] of [['weapon',pAtk()],['armor',pDef()],['coin',player.gold],['skull',player.kills]]){
-    icon(ico,a+9,pad+99,20);type(val,a+21,pad+100,milk,12);a+=w/4
+    const gear=ico==='weapon'||ico==='armor'?equipped(ico):null;
+    icon(ico,a+9,pad+99,20);
+    if(gear)rankGems(gear,a+9,pad+108,4);
+    type(val,a+21,pad+100,gear?quality(gear).color:milk,12,'left',mono,true,w/4-22);a+=w/4
    }
   }
  }else{
   messages(pad,VH-pad,Math.min(452,sx-pad*2),5,false);
   const x=VW-pad-165,y=VH-pad-42;
+  packButton(x-115,y,false);
   buttons.push({x,y,w:114,h:42,code:'help'});
   panel(x,y,114,42,help||hover(x,y,114,42));
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
-   const left=VW-pad-298,top=y-226;
-   panel(left,top,298,215);buttons.push({x:left,y:top,w:298,h:215,code:'help'});
+   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Descend','Enter'],['Sound','M']];
+   const left=VW-pad-298,top=y-250;
+   panel(left,top,298,239);buttons.push({x:left,y:top,w:298,h:239,code:'help'});
    lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
   }
  }
+ if(state==='play'&&!menu)drawGearNotice(now,small,mx);
  cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
 }
 function mainButton(x,y,w,h,name,now){

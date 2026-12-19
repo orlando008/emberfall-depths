@@ -7,6 +7,22 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') { muted = !muted; addMsg(muted ? 'Sound off.' : 'Sound on.', '#888'); return; }
   if (state === 'title') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); newGame(); } return; }
   if (state === 'dead' || state === 'win') { if (e.code === 'KeyR' || e.code === 'Enter') { e.preventDefault(); newGame(); } return; }
+  if (menu) {
+    if (e.code === 'Escape' || e.code === 'KeyG' || e.code === 'KeyI') {
+      e.preventDefault();
+      if (!e.repeat && menu !== 'level') closeMenu();
+    } else if (menu === 'level' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+      e.preventDefault();
+      if (!e.repeat) chooseUpgrade(Number(e.code.slice(-1)) - 1);
+    } else if (KEYS[e.code]) e.preventDefault();
+    return;
+  }
+  if (e.code === 'KeyG' || e.code === 'KeyI') {
+    e.preventDefault();
+    if (!e.repeat) openMenu('pack');
+    return;
+  }
+  if (e.repeat && ['Digit1','Digit2','Digit3'].includes(e.code)) return;
   const now = performance.now();
   if (e.repeat && now - lastKey < 110) { e.preventDefault(); return; }
   travel = [];
@@ -27,6 +43,7 @@ cv.addEventListener('mousedown', e => {
     if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))newGame();
     return
   }
+  if (menu) return;
   const b=buttons.find(b=>inside(b,e.clientX,e.clientY));
   if(b){action(b.code);return}
   if (state !== 'play') return;

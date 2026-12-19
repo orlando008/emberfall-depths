@@ -1,0 +1,175 @@
+'use strict';
+
+// Use native buttons for focus, keyboard activation and touch scrolling.
+const dialog = document.getElementById('menu');
+let displayedMenu = null, displayedChoice = null, confirming = null;
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+function art(kind) {
+  const image = SPR[kind].img;
+  const c = cnv(image.width, image.height);
+  c.getContext('2d').drawImage(image, 0, 0);
+  c.setAttribute('aria-hidden', 'true');
+  return c;
+}
+function control(label, cls, action) {
+  const b = el('button', cls, label);
+  b.onclick = action;
+  return b;
+}
+function gearInfo(item, compare) {
+  const node = el('div','info');
+  const rank = quality(item);
+  const stat = gearStat(item);
+  const delta = gearPower(item) - gearPower(equipped(item.kind));
+  const diff = compare ? (delta ? '  (' + (delta > 0 ? '+' : '') + delta + ')' : '  (equal)') : '';
+  node.append(el('small','rank',rank.name), el('strong','',gearName(item)),
+    el('span','power','+' + gearPower(item) + ' ' + stat + diff));
+  node.title = gearBase(item) + ' base + ' + rank.bonus + ' rarity bonus';
+  return node;
+}
+function gearRow(item, compare) {
+  const row = el('div','row gear');
+  row.style.setProperty('--accent', quality(item).color);
+  row.append(art(item.kind), gearInfo(item, compare));
+  return row;
+}
+function header(title, badge) {
+  const head = el('header');
+  const h = el('h2','',title);
+  h.id = 'menuTitle';
+  if (badge) head.append(art(badge));
+  head.append(h);
+  if (menu !== 'level') {
+    const purse = el('span','purse');
+    purse.append(art('coin'), String(player.gold));
+    const exit = control('×','exit',closeMenu);
+    exit.setAttribute('aria-label','Close');
+    head.append(purse,exit);
+  }
+  dialog.append(head);
+}
+function stats() {
+  return el('div','stats', 'ATK ' + pAtk() + '   DEF ' + pDef() + '   CRIT ' +
+    (8 + player.critBonus) + '%   HP/KILL +' + player.drain);
+}
+function drawInventory(body) {
+  body.append(stats());
+  const worn = el('div','worn');
+  for (const kind of ['weapon', 'armor']) {
+    const item = equipped(kind);
+    const row = gearRow(item, false);
+    row.querySelector('.power').textContent = gearBase(item) + ' base + ' + quality(item).bonus + ' bonus';
+    worn.append(row);
+  }
+  body.append(worn, el('h3','', 'Backpack  ·  ' + player.pack.length));
+  if (!player.pack.length) {
+    body.append(el('p','empty','Your pack is empty. Stronger finds equip automatically. Spare gear goes here.'));
+  }
+  for (const item of player.pack) {
+    const row = gearRow(item, true);
+    const actions = el('div','actions');
+    if (item === confirming) {
+      actions.append(control('Cancel','',() => refreshMenu()),
+        control('Confirm +' + salvageValue(item) + 'g','danger',() => {
+          salvage(item);
+          refreshMenu('Salvaged ' + gearName(item) + ' for ' + salvageValue(item) + ' gold.');
+        }));
+    } else {
+      actions.append(control('Equip','primary',() => {
+        equipFromPack(item);
+        refreshMenu('Equipped ' + gearTitle(item) + '.');
+      }), control('Salvage +' + salvageValue(item) + 'g','',() => refreshMenu('Destroy ' + gearTitle(item) + '?', item)));
+    }
+    row.append(actions);
+    body.append(row);
+  }
+}
+function drawShop(body) {
+  body.append(el('p','intro','“Best wares in the Depths. Take a look!”'));
+  for (const item of stock) {
+    const row = isGear(item) ? gearRow(item, true) : el('div','row');
+    if (!isGear(item)) {
+      const info = el('div','info'), supply = supplies[item.kind];
+      info.append(el('strong','',supply.name), el('span','',supply.effect),
+        el('small','',item.left + ' left  ·  ' + player[supply.slot] + ' owned'));
+      row.append(art(item.kind),info);
+    }
+    const buy = control(item.left ? 'Buy ' + item.price + 'g' : 'Sold out','primary buy',() => {
+      const message = purchase(item);
+      if (message) refreshMenu(message);
+    });
+    buy.disabled = !item.left || item.price > player.gold;
+    row.append(buy);
+    body.append(row);
+  }
+}
+function drawLevel(body) {
+  const choice = player.choices[0];
+  const bonus = choice.level % 2 === 0 ? '  ·  +1 attack' : '';
+  body.append(el('div','reward','+6 maximum HP  ·  Health restored' + bonus),
+    stats(), el('h3','','Choose one upgrade'));
+  levelOptions().forEach((option,i) => {
+    const b = control('', 'row choice', () => {
+      if (choice === player.choices[0]) chooseUpgrade(i);
+    });
+    b.style.setProperty('--accent',option.color);
+    const label = el('div','info');
+    label.append(el('strong','',option.name), el('span','',option.effect));
+    b.append(art(option.icon),label,el('kbd','',String(i+1)));
+    body.append(b);
+  });
+}
+function refreshMenu(message, item) {
+  const previous = dialog.querySelector('.body');
+  const scroll = previous && displayedMenu === menu ? previous.scrollTop : 0;
+  confirming = item;
+  dialog.replaceChildren();
+  dialog.className = menu;
+  const body = el('div','body');
+  if (menu === 'level') {
+    header('Level ' + player.choices[0].level, 'star');
+    drawLevel(body);
+    dialog.append(body);
+  } else {
+    const trade = menu === 'trade';
+    header(trade ? 'Copper’s Shop' : 'Inventory', trade ? 'merchant' : null);
+    if (trade) drawShop(body); else drawInventory(body);
+    const footer = el('footer');
+    const status = el('span','',message || (trade ? 'Stock refreshes on the next floor.' : 'Compare gear with your equipped items.'));
+    status.setAttribute('role','status');
+    footer.append(status);
+    if (trade || atShop) {
+      footer.append(control(trade ? 'Inventory' : 'Shop', '', () => {
+        menu = trade ? 'pack' : 'trade';
+        syncMenu();
+      }));
+    }
+    dialog.append(body,footer);
+  }
+  displayedMenu = menu;
+  displayedChoice = player.choices[0];
+  if (!dialog.open) dialog.showModal();
+  body.scrollTop = scroll;
+}
+dialog.addEventListener('cancel', e => {
+  e.preventDefault();
+  if (menu !== 'level') closeMenu();
+});
+dialog.addEventListener('click', e => {
+  if (e.target !== dialog || menu === 'level') return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeMenu();
+});
+function syncMenu() {
+  if (!menu || state !== 'play') {
+    if (dialog.open) dialog.close();
+    displayedMenu = null;
+  } else if (menu !== displayedMenu || displayedChoice !== player.choices[0]) {
+    refreshMenu();
+  }
+}
