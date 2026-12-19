@@ -22,6 +22,7 @@ addEventListener('keydown', e => {
     if (!e.repeat) openMenu('pack');
     return;
   }
+  if (e.repeat && castingEnemy()) { e.preventDefault(); return; }
   if (e.repeat && ['Digit1','Digit2','Digit3'].includes(e.code)) return;
   const now = performance.now();
   if (e.repeat && now - lastKey < 110) { e.preventDefault(); return; }

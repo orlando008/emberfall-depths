@@ -52,7 +52,8 @@ function heroPanel(x,y,w,compact){
 }
 function mini(x,y,ms,compact,now){
  const w=W*ms,h=H*ms;
- panel(x-10,y-36,w+20,h+46);
+ panel(x-10,y-36,w+20,h+67);
+ type(realm().name,x+w/2,y+h+15,realm().color,compact?12:15,'center',serif,true,w-4);
  type('DEPTH '+String(depth).padStart(2,'0'),x+3,y-17,gold,compact?12:15);
  type(compact?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
@@ -84,7 +85,7 @@ function slot(x,y,s,j,small,onStairs){
   type(count,x+s-8,y+s-12,count?'#ffffff':mutedInk,15,'right')
  }else{
   type(onStairs?'↓':'Ⅱ',x+s/2,y+s*.4,gold,small?18:24,'center',serif);
-  type(onStairs?'Down':'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
+  type(onStairs?(stairsSealed()?'Sealed':'Down'):'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
  }
 }
 function sound(x,y,s){
@@ -161,7 +162,11 @@ function drawHUD(now){
    lines.forEach(([k,v],i)=>{type(k,left+18,top+23+24*i,gold,14,'left',sans);type(v,VW-pad-18,top+23+24*i,milk,13,'right')})
   }
  }
- if(state==='play'&&!menu)drawGearNotice(now,small,mx);
+ if(state==='play'&&!menu){
+   const boss=floorBoss();
+   if(castingEnemy() || (boss && vis[idx(boss.x,boss.y)]))encounterHUD(small,mx);
+   else drawGearNotice(now,small,mx);
+ }
  cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
 }
 function mainButton(x,y,w,h,name,now){

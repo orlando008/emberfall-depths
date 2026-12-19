@@ -12,8 +12,12 @@ function newGame() {
 }
 function descend() {
   if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
+  if (stairsSealed()) { addMsg('Defeat the ' + floorBoss().name + ' to break the seal.', '#ffac70'); return; }
   depth++; sfx('stairs'); genLevel();
-  addMsg(depth === MAXD ? 'Depth 10. A cold presence waits in the dark...' : `You descend to depth ${depth}.`, depth === MAXD ? '#c9b8ff' : '#ffd24a');
+  const boss = floorBoss();
+  const goal = depth === MAXD ? 'Defeat the Lich and claim the Amulet.' :
+    boss ? 'Defeat the ' + boss.name + ' to unseal the stairs.' : 'Find the stairs.';
+  addMsg(`${realm().name} · Depth ${depth}. ${goal}`, realm().color);
 }
 function gainXP(n) {
   player.xp += n;
@@ -36,7 +40,14 @@ function kill(m) {
     floatT(player.x, player.y, '+' + restored, '#75f5ab');
   }
   gainXP(m.xp);
-  if (m.boss) { items.push({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
+  if (m.type === 'lich') { items.unshift({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
+  if (m.boss) {
+    player.gold += depth * 8;
+    player.potions++;
+    sfx('seal');
+    addMsg(`Stairs unsealed! +${depth * 8} gold and a potion.`, '#ffd682');
+    return;
+  }
   if (itemAt(m.x, m.y)) return;
   const r = Math.random();
   if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
@@ -89,7 +100,8 @@ function onEnter() {
     floatT(player.x, player.y, String(dmg), '#ff5050');
     addMsg(`Spikes shoot from the floor! You take ${dmg} damage.`, '#f77');
   }
-  if (map[k] === STAIRS) addMsg('Stairs lead down. Press [Enter] to descend.', '#ffd24a');
+  if (map[k] === STAIRS) addMsg(stairsSealed() ? 'Sealed by the ' + floorBoss().name + '.' :
+    'Stairs lead down. Press [Enter] to descend.', '#ffd24a');
 }
 function breakObstacle(x, y) {
   player.bx = x - player.x; player.by = y - player.y; player.bt = 1;
@@ -182,15 +194,22 @@ function randomStep(m) {
   if (opts.length) { const [dx, dy] = pick(opts); m.x += dx; m.y += dy; }
 }
 function monstersAct() {
+  let charging = null;
   for (const m of monsters.slice()) {
     if (player.hp <= 0 || state !== 'play') return;
     if (m.hp <= 0) continue;
     if (vis[idx(m.x, m.y)]) m.aware = 20; else if (m.aware > 0) m.aware--;
+    if (m.cast) { resolveStrike(m); continue; }
+    const skill = MON[m.type].skill;
+    if (skill && !charging && turn >= (m.readyAt ?? 0) && vis[idx(m.x,m.y)] && strikeTiles(m,skill).length) {
+      charging = m;
+      continue;
+    }
     if (m.slow && turn % 2) continue;
     const dx = Math.sign(player.x - m.x), dy = Math.sign(player.y - m.y);
     const adj = Math.max(Math.abs(player.x - m.x), Math.abs(player.y - m.y)) === 1 && canStep(m.x, m.y, dx, dy);
     if (m.aware > 0) {
-      if (m.boss && turn % 7 === 0 && summons < 4) {
+      if (m.type === 'lich' && turn % 7 === 0 && summons < 4) {
         const spots = DIRS.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !solid(x, y) && !monsterAt(x, y) && !(x === player.x && y === player.y));
         if (spots.length) { const [sx, sy] = pick(spots); const s = spawn('skeleton', sx, sy); s.aware = 20; summons++; burst(sx, sy, '#40ff90', 10); sfx('magic'); addMsg('The Lich raises a skeleton!', '#c9b8ff'); }
       }
@@ -200,13 +219,14 @@ function monstersAct() {
       let best = null;
       for (const [ddx, ddy] of DIRS) {
         const nx = m.x + ddx, ny = m.y + ddy;
-        if (!canStep(m.x, m.y, ddx, ddy) || monsterAt(nx, ny) || (nx === player.x && ny === player.y)) continue;
+        if (!insideArena(m,nx,ny) || !canStep(m.x, m.y, ddx, ddy) || monsterAt(nx, ny) || (nx === player.x && ny === player.y)) continue;
         const nd = dist[idx(nx, ny)];
         if (nd >= 0 && nd < bd) { bd = nd; best = [nx, ny]; }
       }
       if (best) { m.x = best[0]; m.y = best[1]; }
-    } else if (Math.random() < 0.3) randomStep(m);
+    } else if (!m.boss && Math.random() < 0.3) randomStep(m);
   }
+  if (charging && player.hp > 0) prepareStrike(charging);
 }
 function endTurn() {
   // A killing blow can award multiple choices. Resolve them before the

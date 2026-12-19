@@ -25,10 +25,12 @@ function drawGearNotice(now, small, mx) {
   const age = now - start;
   if (age >= 2600) { gearNotice = null; return; }
   const w = Math.min(274, VW - 20);
-  const x = Math.round((VW - w) / 2);
-  const fits = x >= (small ? 292 : 304) && x + w < mx - 6;
+  const left = small ? 292 : 304;
+  const fits = mx - 8 - left >= w;
+  const center = Math.round((VW - w) / 2);
+  const x = fits ? clamp(center, left, mx - 8 - w) : center;
   if (!fits && VH < 560) return; // Leave room around the player in landscape.
-  const y = (fits ? 18 : 143) - Math.round(7 * Math.max(0, 1 - age / 175));
+  const y = (fits ? 18 : 162) - Math.round(7 * Math.max(0, 1 - age / 175));
   ctx.save();
   ctx.globalAlpha = clamp((2600 - age) / 380, 0, 1);
   buttons.push({x, y, w, h: 66, code: 'KeyG'});

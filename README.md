@@ -13,6 +13,19 @@ Move with WASD or the arrow keys, or click or tap a destination. Move into an ob
 - Strike a glowing crack in the masonry to reveal a hidden vault with a chest and gold. Mapping and teleport scrolls cannot reveal or enter a sealed vault.
 - A Scroll of Mapping reveals the main floor layout. Automatic travel stops at closed doors and avoids using objects along the way.
 
+## Regions and guardians
+
+| Depths | Region | Enemy | Boss |
+| --- | --- | --- | --- |
+| 1–3 | Cinder Keep | Cinder Imps aim firebolts at your tile. | On 3, back away from the Iron Warden’s hammer sweep. |
+| 4–6 | Sunken Grove | Sporecaps mark a cross around you. | On 6, step diagonally out of the Briar Queen’s thorn bloom. |
+| 7–9 | Prism Vaults | Prism Eyes fire along a straight line. | On 9, sidestep the Prism Drake’s breath. |
+| 10 | Ashen Throne | Wraiths haunt the final floor. | Slay the Lich and step onto the Emerald Amulet to win. |
+
+Red tiles with exclamation marks show where a special attack will land **after your next turn**. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
+
+A skull marks sealed stairs on depths 3, 6 and 9. Defeat the guardian to break the seal and earn a potion plus 8 gold per depth. Stand on the stairs and press **Enter** or tap **Down**.
+
 ## Equipment rarity
 
 Open the backpack with **I** or **G**, or tap the pack button, hero panel or pickup banner. Inventory and trade actions cost no turns. Press **Esc** or use the close button to resume.
@@ -54,14 +67,14 @@ Your backpack, gold and upgrades carry between floors and reset on a new run.
 
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
-3. Game data, gear, merchant stock and level-up choices
+3. Game data, regions, gear, merchant stock and level-up choices
 4. Audio and combat effects
 5. Procedural level generation
-6. Field of view and pathfinding
+6. Field of view, pathfinding and special attacks
 7. Game flow and turn-based mechanics
 8. Keyboard and pointer input
 9. Per-frame state updates
-10. Dungeon object sprites and animations, then world rendering
+10. Dungeon objects, regional artwork, attack warnings and world rendering
 11. Equipment display, HUD, native dialogs, title screen and end screen
 12. Animation loop and run restoration
 
@@ -69,4 +82,4 @@ There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks and connectivity across all ten depths. Playing requires only a browser.
