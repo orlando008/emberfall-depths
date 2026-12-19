@@ -1,19 +1,24 @@
 'use strict';
 // ================= Game flow =================
-function newGame() {
+function newGame(hero='knight') {
+  if (!Object.hasOwn(HEROES,hero)) return;
+  const spec=HEROES[hero], perks=profile.upgrades;
+  const health=spec.hp+2*perks.heart;
+  profile.last=hero;
+  featNotices=[];
   closeMenu(); gearNotice = null;
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
-  player = { x: 0, y: 0, rx: 0, ry: 0, hp: 30, maxhp: 30, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
-    pack: [], choices: [], critBonus: 0, drain: 0,
-    wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
+  player = { x: 0, y: 0, rx: 0, ry: 0, hero, earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
+    pack: [], choices: [], critBonus: spec.crit, drain: 0,
+    wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: perks.purse*6, potions: 1+perks.flask, scrollMap: perks.map, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
-  state = 'play';
+  state = 'play'; recordFloor();
   addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
 }
 function descend() {
   if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
   if (stairsSealed()) { addMsg('Defeat the ' + floorBoss().name + ' to break the seal.', '#ffac70'); return; }
-  depth++; sfx('stairs'); genLevel();
+  depth++; recordFloor(); sfx('stairs'); genLevel();
   const boss = floorBoss();
   const goal = depth === MAXD ? 'Defeat the Lich and claim the Amulet.' :
     boss ? 'Defeat the ' + boss.name + ' to unseal the stairs.' : 'Find the stairs.';
@@ -23,6 +28,7 @@ function gainXP(n) {
   player.xp += n;
   while (player.xp >= player.next) {
     player.xp -= player.next; player.lvl++; player.next = Math.round(player.next * 1.35 + 6);
+    if (player.lvl>=5) unlock('veteran');
     player.maxhp += 6; player.hp = Math.min(player.maxhp, player.hp + Math.ceil(player.maxhp * 0.35));
     if (player.lvl % 2 === 0) player.baseAtk++;
     player.choices.push({level: player.lvl, extra: pick(['vigor', 'precision', 'drain'])});
@@ -31,7 +37,7 @@ function gainXP(n) {
   }
 }
 function kill(m) {
-  monsters.splice(monsters.indexOf(m), 1); player.kills++;
+  monsters.splice(monsters.indexOf(m), 1); player.kills++; recordKill(m);
   burst(m.x, m.y, m.boss ? '#a060ff' : '#c8c0d8', m.boss ? 40 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
   if (player.drain && player.hp < player.maxhp) {
@@ -135,6 +141,7 @@ function breakObstacle(x, y) {
   for (const side of [-1, 1]) {
     items.push({x: cx + dx + side * dy, y: cy + dy + side * dx, kind: 'gold', amt: R(3, 6) * depth, seen: false});
   }
+  unlock('vault');
   sfx('crumble'); shake = 7;
   burst(x, y, '#9fa6be', 16); burst(x, y, '#ffcb67', 8);
   addMsg('The wall gives way. A hidden vault!', '#ffd56b');
@@ -199,6 +206,7 @@ function monstersAct() {
   for (const m of monsters.slice()) {
     if (player.hp <= 0 || state !== 'play') return;
     if (m.hp <= 0) continue;
+    if (m.stunned) { m.stunned=false; continue; }
     if (vis[idx(m.x, m.y)]) m.aware = 20; else if (m.aware > 0) m.aware--;
     if (m.cast) { resolveStrike(m); continue; }
     const skill = MON[m.type].skill;
@@ -244,11 +252,11 @@ function endTurn() {
 function die() {
   state = 'dead'; player.hp = 0; travel = []; sfx('die'); burst(player.x, player.y, '#ff5050', 24);
   addMsg('You have fallen...', '#f55');
-  if (depth > best) { best = depth; try { localStorage.setItem('emberfall_best', String(best)); } catch (e) {} }
+  saveProfile();
 }
 function win() {
   state = 'win'; travel = []; sfx('level');
-  best = MAXD + 1; try { localStorage.setItem('emberfall_best', String(best)); } catch (e) {}
+  recordVictory();
 }
 function useItem(n) {
   if (n === 1) {

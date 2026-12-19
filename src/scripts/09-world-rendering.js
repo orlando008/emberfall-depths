@@ -185,7 +185,7 @@ function drawWorld(now){
   const walk=Math.abs(player.rx-player.x)+Math.abs(player.ry-player.y);
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;
-  drawSprite(SPR.player,player,1.21,Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
+  drawSprite(SPR[player.hero],player,1.21,Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
  }
  drawDanger(now);
  // Angle a short slash along the attacker's actual lunge.

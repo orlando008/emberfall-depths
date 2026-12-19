@@ -58,7 +58,13 @@ function stats() {
     (8 + player.critBonus) + '%   HP/KILL +' + player.drain);
 }
 function drawInventory(body) {
-  body.append(stats());
+  const spec=heroOf();
+  const summary=el('div','row');
+  const text=el('div','info');
+  text.append(el('strong','',spec.name+' · '+spec.power),
+    el('span','',spec.detail),el('small','', 'F · '+(cooldown() ? cooldown()+' turns left' : 'Ready')+'  ·  '+player.earned+' Embers this run'));
+  summary.append(art(player.hero),text);
+  body.append(stats(),summary);
   const worn = el('div','worn');
   for (const kind of ['weapon', 'armor']) {
     const item = equipped(kind);

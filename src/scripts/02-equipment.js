@@ -65,6 +65,7 @@ function wear(it) {
 }
 
 function collectGear(it) {
+  if (it.rarity >= 3) unlock('epic');
   const item = {kind: it.kind, tier: it.tier, rarity: it.rarity ?? 0, found: depth};
   const current = equipped(it.kind);
   const diff = gearPower(item) - gearPower(current);

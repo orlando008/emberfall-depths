@@ -5,17 +5,17 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {compileFunction} = require('node:vm');
-const files = ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression',
-  '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '06-gameplay'];
+const files = ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-heroes',
+  '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay'];
 const code = files.map(f => readFileSync(join(__dirname, '../src/scripts', f + '.js'), 'utf8'));
 
 // Compile the classic scripts in one scope. Isolate the simulated random stream
 // and stub the canvas, keyboard and menu globals used by the browser.
-const simulate = compileFunction([...code, 'return (' + play.toString() + ')(seed, explore);'].join('\n'),
+const simulate = compileFunction([...code, 'return (' + play.toString() + ')(seed, explore, hero);'].join('\n'),
   ['Math', 'document', 'window', 'innerWidth', 'innerHeight', 'addEventListener',
-    'buttons', 'facing', 'help', 'seed', 'explore']);
+    'buttons', 'facing', 'help', 'seed', 'explore', 'hero']);
 
-function play(seed, explore) {
+function play(seed, explore, hero) {
   muted = true;
   Math.random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
   const distance = m => Math.max(Math.abs(m.x-player.x),Math.abs(m.y-player.y));
@@ -51,7 +51,7 @@ function play(seed, explore) {
     return options.sort((a,b) => score(a)-score(b))[0];
   }
 
-  newGame();
+  newGame(hero);
   let floor = 0, shop = false, loot, potionsAtLich;
   while (state === 'play' && turn < 1800) {
     if (menu === 'level') {
@@ -86,6 +86,11 @@ function play(seed, explore) {
     }
     const enemy = monsters.filter(m => distance(m) === 1 && canStep(player.x,player.y,m.x-player.x,m.y-player.y))
       .sort((a,b) => a.hp-b.hp)[0];
+    if (hero && !cooldown() && (!caster || hero==='knight') &&
+        (enemy || hero==='mage' && monsters.some(m=>vis[idx(m.x,m.y)] && distance(m)<=4)) && usePower()) {
+      endTurn();
+      continue;
+    }
     let step = caster && evade(caster);
     if (!step && enemy) step = [enemy.x-player.x,enemy.y-player.y];
     if (!step) {
@@ -111,12 +116,14 @@ function play(seed, explore) {
 
 const count = Number(process.argv[2] ?? 20);
 if (!Number.isSafeInteger(count) || count < 1) throw Error('Supply a positive run count');
+const hero = process.argv[3];
+if (hero && !['knight','rogue','mage'].includes(hero)) throw Error('Choose knight, rogue or mage');
 const documentStub = {getElementById: () => ({getContext() {}})};
 for (const explore of [false,true]) {
   const deaths = Array(10).fill(0);
   let wins = 0, potions = 0, encounters = 0;
   for (let n=0; n<count; n++) {
-    const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore);
+    const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero);
     if (result.state === 'win') wins++;
     else deaths[result.depth-1]++;
     if (result.potionsAtLich !== undefined) {
@@ -124,7 +131,7 @@ for (const explore of [false,true]) {
       encounters++;
     }
   }
-  console.log(explore ? 'Explore and shop' : 'Direct', {
+  console.log(hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
     wins, count, deaths, encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
   });
 }

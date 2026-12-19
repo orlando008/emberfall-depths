@@ -6,14 +6,14 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 // Load the game's classic scripts in their own shared scope, without a DOM.
-function game() {
+function game(localStorage) {
   const context = vm.createContext({
-    assert, performance, innerWidth: 800, innerHeight: 600,
+    assert, performance, localStorage, innerWidth: 800, innerHeight: 600,
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '03-audio-and-effects', '04-level-generation',
-    '05-visibility-and-pathing', '05-encounters', '06-gameplay', '08-update']) {
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-heroes', '03-audio-and-effects', '04-level-generation',
+    '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
   }
@@ -705,4 +705,167 @@ test('first sight introduces each boss once without spending a turn or revealing
       assert.ok(!introducingBoss());
     }
   `);
+});
+
+test('Shield Bash interrupts attacks, stuns survivors and spends one turn', () => {
+  game()(`
+    hall(FLOOR);
+    assert.equal(player.hero,'knight');
+    assert.equal(usePower(),false);
+    assert.equal(cooldown(),0);
+    const imp=spawn('imp',4,5), bat=spawn('bat',2,5);
+    imp.cast=[idx(3,5)];
+    assert.ok(usePower());
+    assert.equal(imp.cast,null);
+    assert.ok(!monsters.includes(bat));
+    endTurn();
+    assert.equal(imp.hp,2);
+    assert.equal(player.hp,30);
+    assert.equal(turn,1);
+    assert.equal(cooldown(),5);
+    assert.equal(usePower(),false);
+    assert.equal(turn,1);
+    assert.equal(profile.kills,1);
+    assert.ok(profile.feats.includes('power') && profile.feats.includes('first'));
+  `);
+});
+
+test('a multi-kill from one power defers the monster response through all pending choices', () => {
+  game()(`
+    hall(FLOOR);
+    player.xp=player.next-1;
+    for (const x of [2,4]) {
+      const bat=spawn('bat',x,5);
+      bat.xp=20;
+    }
+    usePower(); endTurn();
+    assert.equal(player.kills,2);
+    assert.equal(player.choices.length,2);
+    assert.equal(turn,0);
+    chooseUpgrade(0); chooseUpgrade(1);
+    assert.equal(turn,1);
+    assert.equal(menu,null);
+    assert.equal(profile.embers,4);
+  `);
+});
+
+test('Ambush selects the weakest neighbor, refunds two turns on a kill and resets next run', () => {
+  game()(`
+    newGame('rogue'); hall(FLOOR);
+    assert.equal(player.maxhp,26);
+    assert.equal(player.critBonus,12);
+    const orc=spawn('orc',4,5),rat=spawn('rat',2,5);
+    usePower(); endTurn();
+    assert.equal(orc.hp,orc.maxhp);
+    assert.ok(!monsters.includes(rat));
+    assert.equal(cooldown(),2);
+    monsters=[];
+    endTurn(); endTurn();
+    assert.equal(cooldown(),0);
+    const slime=spawn('slime',4,5);
+    usePower();
+    assert.equal(slime.hp,4);
+    assert.equal(cooldown(),5);
+    newGame('knight');
+    assert.equal(cooldown(),0);
+    assert.equal(player.critBonus,0);
+    assert.equal(player.kills,0);
+    assert.equal(profile.last,'knight');
+  `);
+});
+
+test('Arc Bolt prioritizes charging enemies and refuses targets beyond its range or behind doors', () => {
+  game()(`
+    newGame('mage'); hall(DOOR);
+    assert.equal(player.maxhp,24);
+    spawn('imp',6,5);
+    assert.equal(usePower(),false);
+    hall(FLOOR);
+    spawn('imp',8,5);
+    assert.equal(usePower(),false);
+    const rat=spawn('rat',4,5), imp=spawn('imp',7,5);
+    imp.cast=[idx(player.x,player.y)];
+    assert.ok(usePower());
+    assert.equal(rat.hp,rat.maxhp);
+    assert.ok(!monsters.includes(imp));
+    assert.ok(!castingEnemy());
+    assert.equal(cooldown(),5);
+  `);
+});
+
+test('Embers, one-time achievements and permanent upgrades survive a reload and preserve the old best', () => {
+  const values = new Map([['emberfall_best','6']]);
+  const storage = {getItem: k=>values.get(k),setItem: (k,v)=>values.set(k,v)};
+  game(storage)(`
+    assert.equal(best,6);
+    hall(FLOOR);
+    kill(spawn('rat',4,5));
+    kill(spawn('rat',2,5));
+    assert.equal(profile.embers,2);
+    collectGear({kind:'armor',tier:1,rarity:3});
+    assert.equal(profile.embers,4);
+    assert.equal(buyLegacy('heart'),false);
+    die();
+    assert.equal(buyLegacy('heart'),true);
+    assert.equal(buyLegacy('heart'),false);
+    assert.equal(profile.embers,0);
+  `);
+  game(storage)(`
+    assert.equal(player.maxhp,32);
+    assert.equal(player.hp,32);
+    assert.equal(player.arm,0);
+    assert.equal(player.earned,0);
+    assert.equal(profile.kills,2);
+    assert.equal(best,6);
+    hall(FLOOR); kill(spawn('rat',4,5));
+    assert.equal(profile.embers,0);
+    assert.deepEqual(profile.feats,['first','epic']);
+    die();profile.embers=100;
+    for (const key of Object.keys(LEGACY)) {
+      for (let n=profile.upgrades[key];n<LEGACY[key].prices.length;n++) assert.ok(buyLegacy(key));
+      assert.equal(buyLegacy(key),false);
+    }
+    newGame('mage');
+    assert.equal(player.hp,30);
+    assert.equal(player.potions,2);
+    assert.equal(player.scrollMap,1);
+    assert.equal(player.gold,18);
+  `);
+});
+
+test('guardian and descent awards repeat, while milestones and victory records are counted once', () => {
+  game()(`
+    for (const hero of ['knight','rogue','mage']) {
+      newGame(hero);
+      depth=3;genLevel();
+      const boss=floorBoss();
+      kill(boss);
+      player.x=rooms.at(-1).cx;player.y=rooms.at(-1).cy;
+      descend();
+      assert.equal(player.earned,hero==='knight'?7:3);
+      win();win();
+      assert.equal(profile.wins[hero],1);
+    }
+    assert.equal(profile.best,11);
+    assert.ok(profile.feats.includes('trio'));
+    assert.equal(profile.embers,32);
+  `);
+});
+
+test('corrupt or unavailable browser storage leaves the run playable and rejects invalid imports', () => {
+  for (const storage of [
+    {getItem:()=>'{'},
+    {getItem:()=>null,setItem(){throw Error('storage full')}}
+  ]) {
+    game(storage)(`
+      assert.equal(canSave,false);
+      assert.equal(state,'play');
+      assert.throws(()=>parseProfile('{}'));
+      assert.throws(()=>parseProfile(JSON.stringify({...profile,embers:-2})));
+      assert.throws(()=>parseProfile(JSON.stringify({...profile,feats:['fake']})));
+      assert.throws(()=>parseProfile(JSON.stringify({...profile,upgrades:{...profile.upgrades,heart:42}})));
+      assert.deepEqual(parseProfile(JSON.stringify(profile)),profile);
+      assert.ok(player.hp>0);
+    `);
+  }
 });

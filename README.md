@@ -2,6 +2,31 @@
 
 A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [ROADMAP.md](ROADMAP.md) for the planned development phases.
 
+## Hall of Heroes
+
+Choose a hero on the title screen or after a run. Tap a card or press **1**, **2** or **3**, then select **Descend**. All three heroes are available from the start.
+
+| Hero | Base HP | Critical chance | Power | Cooldown |
+| --- | --- | --- | --- | --- |
+| Knight | 30 | 8% | Shield Bash hits all adjacent foes, interrupts charged attacks and stuns survivors for a turn. | 6 turns |
+| Rogue | 26 | 20% | Ambush strikes the weakest adjacent foe for twice your attack before defense. A kill shortens the cooldown by two turns. | 5 turns |
+| Mage | 24 | 8% | Arc Bolt hits the nearest visible target within four clear steps for attack plus two, ignoring armor. It prioritizes foes charging attacks. | 5 turns |
+
+Press **F** or tap the hero portrait on the action bar. A successful power costs one turn. A failed attempt costs nothing. The portrait counts down until the next use. Open the backpack to review your power and Embers earned this run.
+
+### Legacy and achievements
+
+Earn 1 Ember for descending a floor, 2 for defeating a boss, 2 for each new achievement and 5 for claiming the Emerald Amulet. Between runs, spend Embers on starting bonuses shared by all heroes.
+
+- **Hearthstone** grants 2 maximum HP per rank, up to 6.
+- **Coin pouch** adds 6 gold per rank, up to 18.
+- **Wayfinder** adds a Scroll of Mapping.
+- **Apothecary** adds a healing potion.
+
+The Achievements tab tracks 13 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Gear and levels reset each run.
+
+The browser saves progress locally as you play. Before switching browsers or extracting a new ZIP, use **Legacy → Export profile**. Use **Import profile** in the new copy to restore permanent progress. Importing replaces the current profile after confirmation. The profile does not include an active dungeon run. If browser storage is unavailable, export before closing the game.
+
 ## Exploring the dungeon
 
 Move with WASD or the arrow keys, or click or tap a destination. Move into an object from an adjacent tile to use it. This takes one turn and leaves you in place. Clicking or tapping the object walks you up to it and performs the action.
@@ -75,21 +100,21 @@ Your backpack, gold and upgrades carry between floors and reset on a new run.
 
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
-3. Game data, regions, gear, merchant stock and level-up choices
+3. Game data, regions, gear, merchant stock, level-up choices, hero definitions and persistent profiles
 4. Audio and combat effects
 5. Procedural level generation
-6. Field of view, pathfinding and special attacks
+6. Field of view, pathfinding, enemy special attacks and hero powers
 7. Game flow and turn-based mechanics
 8. Keyboard and pointer input
 9. Per-frame state updates
 10. Dungeon objects, regional artwork, attack warnings and world rendering
-11. Equipment display, HUD, native dialogs, title screen and end screen
+11. Equipment display, HUD, native dialogs, Hall of Heroes, title screen and end screen
 12. Animation loop and run restoration
 
 There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
 
-Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
+Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Each run starts with a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
