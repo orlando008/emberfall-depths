@@ -19,7 +19,7 @@ function validRun(d) {
   const alive=o=>point(o) && validCount(o.maxhp) && validCount(o.hp,o.maxhp) && o.hp>0;
   const p=d?.player;
   return d?.state==='play' && validCount(d.depth,MAXD) && d.depth>0 && validCount(d.turn) && validCount(d.summons)
-    && alive(p) && !p.victory && known(HEROES,p.hero) && known(MODES,p.difficulty)
+    && alive(p) && validSkills(p) && !p.victory && known(HEROES,p.hero) && known(MODES,p.difficulty)
     && ['earned','kills','readyTurn','baseAtk','baseDef','lvl','xp','next','critBonus','drain','gold','potions',
       'scrollMap','scrollTele','poison','regen'].every(k=>validCount(p[k])) && p.lvl>0 && p.next>0
     && gear({kind:'weapon',tier:p.wpn,rarity:p.wpnRarity}) && gear({kind:'armor',tier:p.arm,rarity:p.armRarity})
@@ -30,7 +30,7 @@ function validRun(d) {
     && d.seen?.length===size && listOf(d.seen,n=>validCount(n,1))
     && ['torches','traps','trapFound','hazards'].every(k=>listOf(d[k],tile))
     && listOf(d.rooms,r=>point(r) && validCount(r.w,W-r.x) && validCount(r.h,H-r.y)) && d.rooms.length>0
-    && listOf(d.monsters,m=>alive(m) && known(MON,m.type) && ['atk','def','xp'].every(k=>validCount(m[k]))
+    && listOf(d.monsters,m=>alive(m) && validEffects(m) && known(MON,m.type) && ['atk','def','xp'].every(k=>validCount(m[k]))
       && (!m.cast || (MON[m.type].skill && listOf(m.cast,tile))))
     && listOf(d.items,o=>point(o) && (goods(o) || o.kind==='amulet' || (o.kind==='gold' && validCount(o.amt))))
     && listOf(d.stock,o=>goods(o) && validCount(o.left) && validCount(o.price));
@@ -56,9 +56,11 @@ function parseProfile(raw,index=0) {
   if (typeof data.name!=='string' || !data.name.trim() || data.name.length>18 || !known(MODES,data.difficulty)
       || !['deaths','retired','earned'].every(k=>validCount(data[k]))
       || !listOf(data.history,h=>known(HEROES,h?.hero) && known(MODES,h.difficulty)
+        && (h.path==null || (known(PATHS,h.path) && PATHS[h.path].hero===h.hero))
         && ['win','dead','retired'].includes(h.result) && validCount(h.depth,MAXD) && h.depth>0
         && ['turn','kills','level','earned'].every(k=>validCount(h[k])) && validCount(h.date,8640000000000000))
       || data.history.length>HISTORY_LIMIT || (data.run!==null && !validRun(data.run))) throw Error('Invalid save');
+  if (data.run && data.run.player.path===undefined) Object.assign(data.run.player,freshSkills());
   for (const key of Object.keys(MODES)) {
     if (!validCount(data.modeWins?.[key])) throw Error('Invalid difficulty record');
     out.modeWins[key]=data.modeWins[key];
@@ -131,7 +133,7 @@ function finishRun(result,run) {
   const p=run.player;
   if (result==='dead') profile.deaths++;
   if (result==='retired') profile.retired++;
-  profile.history.unshift({result,hero:p.hero,difficulty:p.difficulty,depth:run.depth,turn:run.turn,
+  profile.history.unshift({result,hero:p.hero,path:p.path,difficulty:p.difficulty,depth:run.depth,turn:run.turn,
     level:p.lvl,kills:p.kills,earned:p.earned,date:Date.now()});
   profile.history=profile.history.slice(0,HISTORY_LIMIT);
   profile.run=null;

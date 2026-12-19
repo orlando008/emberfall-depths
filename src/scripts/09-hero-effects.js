@@ -12,7 +12,8 @@ function drawPower(now) {
   ctx.scale(T,T);
   ctx.globalAlpha=Math.min(1,(1-t)*1.8);
   ctx.lineCap='round';
-  if (hero==='knight') {
+  if (powerEffect.path) drawSkillFX(powerEffect.path,tx-x,ty-y,t);
+  else if (hero==='knight') {
     const radius=.35+1.35*(1-(1-t)**3);
     ctx.scale(1,.82);
     for (const [offset,width,color] of [[0,.13,'#ff992663'],[0,.04,'#fff1a0'],[-.18,.025,col]]) {
@@ -46,4 +47,51 @@ function drawPower(now) {
     }
   }
   ctx.restore();
+}
+
+function drawAilments(m,u,v,size) {
+  const active=Object.entries(m.effects || {});
+  const w=Math.max(22,Math.round(T*.52));
+  let x=u-w*(active.length-1)/2;
+  for (const [id,fx] of active) {
+    const y=v-T*(m.boss?1.15:.73)-size/2-3;
+    rect(x-w/2,y-size/2,w,size,'#08091dee');
+    icon(id+'Icon',x-5,y,size);
+    type(fx.left,x+size*.32,y,ailments[id].color,11,'center');
+    x+=w;
+  }
+}
+
+function drawSkillFX(id,dx,dy,t) {
+  const hue=PATHS[id].color;
+  if (id==='berserker') {
+    ctx.rotate(t*Math.PI*2);
+    for (let i=0;i<3;i++) {
+      ctx.rotate(Math.PI*2/3);
+      ctx.lineWidth=.15*(1-t)+.04;
+      ctx.strokeStyle=hue;
+      ctx.beginPath();ctx.arc(0,0,.45+t,0,1.4);ctx.stroke();
+    }
+    return;
+  }
+  const fly=Math.min(1,t*2.5);
+  if (id==='paladin') {
+    ctx.translate(dx,dy);
+    ctx.fillStyle='#ffdc8066';
+    ctx.fillRect(-.26,-2.6,.52,3);
+    ctx.fillStyle='#fff4bd';
+    ctx.fillRect(-.055,-2.6,.11,3);
+    ctx.fillRect(-.5,-.3,1,.11);
+  } else {
+    ctx.strokeStyle=hue;ctx.lineWidth=.085;
+    ctx.beginPath();ctx.moveTo(dx*fly*.4,dy*fly*.4);ctx.lineTo(dx*fly,dy*fly);ctx.stroke();
+    ctx.translate(dx*fly,dy*fly);
+    if (id==='pyro' || id==='frost') {
+      for (let i=0;i<8;i++) {
+        ctx.rotate(Math.PI/4);
+        diamond(0,(t-.4)*(id==='pyro'?2.2:1),.24,i%2?hue:'#fff');
+      }
+    }
+  }
+  ctx.drawImage(SPR[id+'Icon'].img,-.4,-.4,.8,.8);
 }

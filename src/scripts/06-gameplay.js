@@ -8,7 +8,7 @@ function newGame(hero='knight',difficulty='normal') {
   featNotices=[];
   closeMenu(); gearNotice = null;
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
-  player = { x: 0, y: 0, rx: 0, ry: 0, hero, difficulty, earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
+  player = { x: 0, y: 0, rx: 0, ry: 0, hero, difficulty, ...freshSkills(), earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
     pack: [], choices: [], critBonus: spec.crit, drain: 0,
     wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: perks.purse*6, potions: 1+perks.flask, scrollMap: perks.map, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
@@ -45,6 +45,7 @@ function kill(m) {
     player.hp += restored;
     floatT(player.x, player.y, '+' + restored, '#75f5ab');
   }
+  if (player.path==='ranger') player.skillReady=Math.max(0,player.skillReady-player.passive);
   gainXP(m.xp);
   if (m.type === 'lich') { items.unshift({ x: m.x, y: m.y, kind: 'amulet', seen: true }); addMsg('The Lich crumbles to ash. Something glitters...', '#7f7'); return; }
   if (m.boss) {
@@ -59,7 +60,7 @@ function kill(m) {
   if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
   else if (r < (depth <= 3 ? .38 : .35)) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
 }
-function attack(a, d) {
+function attack(a, d, weakened=false) {
   const isP = a === player;
   a.bx = Math.sign(d.x - a.x); a.by = Math.sign(d.y - a.y); a.bt = 1;
   if (Math.random() > (isP ? 0.9 : 0.8)) {
@@ -69,6 +70,9 @@ function attack(a, d) {
   const atk = isP ? pAtk() : a.atk, def = d === player ? pDef() : d.def;
   let dmg = Math.max(1, atk - def + R(-1, 2));
   const crit = Math.random() < (isP ? (8 + player.critBonus) / 100 : 0.08); if (crit) dmg *= 2;
+  if (isP) dmg+=meleeBonus(d);
+  else if (weakened) dmg=Math.max(1,dmg-3);
+  else if (player.path==='frost' && skillCooldown()) dmg=Math.max(1,dmg-player.passive);
   d.hp -= dmg; d.flash = 1;
   if (d === player) {
     if (player.hp<=0) player.felledBy='the '+a.name;
@@ -80,6 +84,7 @@ function attack(a, d) {
     floatT(d.x, d.y, (crit ? '!' : '') + dmg, crit ? '#ffd24a' : '#ffffff');
     addMsg(`You ${crit ? 'CRIT' : 'hit'} the ${d.name} for ${dmg}.`, crit ? '#ffd24a' : '#ddd');
     if (d.hp <= 0) kill(d);
+    else if (player.path==='pyro' && player.passive) inflict(d,'burn',2,player.passive);
   }
 }
 function pickup(it = itemAt(player.x, player.y)) {
@@ -209,7 +214,9 @@ function monstersAct() {
   for (const m of monsters.slice()) {
     if (player.hp <= 0 || state !== 'play') return;
     if (m.hp <= 0) continue;
-    if (m.stunned) { m.stunned=false; continue; }
+    // The last bleed tick still weakens this action.
+    const weakened=!!m.effects?.bleed;
+    if (skipEnemyAction(m)) continue;
     if (vis[idx(m.x, m.y)]) m.aware = 20; else if (m.aware > 0) m.aware--;
     if (m.cast) { resolveStrike(m); continue; }
     const skill = MON[m.type].skill;
@@ -225,7 +232,7 @@ function monstersAct() {
         const spots = DIRS.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !solid(x, y) && !monsterAt(x, y) && !(x === player.x && y === player.y));
         if (spots.length) { const [sx, sy] = pick(spots); const s = spawn('skeleton', sx, sy); s.aware = 20; summons++; burst(sx, sy, '#40ff90', 10); sfx('magic'); addMsg('The Lich raises a skeleton!', '#c9b8ff'); }
       }
-      if (adj) { attack(m, player); continue; }
+      if (adj) { attack(m, player, weakened); continue; }
       if (m.erratic && Math.random() < 0.4) { randomStep(m); continue; }
       let bd = dist[idx(m.x, m.y)]; if (bd < 0) bd = 999;
       let best = null;
@@ -256,6 +263,7 @@ function endTurn() {
 }
 function die() {
   if (state!=='play') return;
+  closeMenu();
   state = 'dead'; player.hp = 0; travel = []; sfx('die'); burst(player.x, player.y, '#ff5050', 24);
   addMsg('You have fallen...', '#f55');
   finishRun('dead',{player,depth,turn});

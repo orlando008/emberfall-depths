@@ -12,8 +12,8 @@ function game(localStorage, start=true) {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
-    '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay', '08-update']) {
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
+    '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
   }
@@ -1053,5 +1053,200 @@ test('history keeps the latest 20 outcomes while lifetime totals continue', () =
     assert.deepEqual(profile.history.slice(0,3).map(h=>h.result),['win','retired','dead']);
     assert.equal(profile.history.at(-1).turn,3);
     assert.equal(profile.wins.rogue,1); assert.equal(profile.modeWins.nightmare,1);
+  `);
+});
+
+test('all six paths spend earned points, enforce both branches and reset each run', () => {
+  game()(`
+    assert.equal(Object.keys(PATHS).length,6);
+    for (const [id,spec] of Object.entries(PATHS)) {
+      newGame(spec.hero);
+      openMenu('skills');
+      assert.equal(learnSkill(id),false);
+      gainXP(20);
+      assert.equal(skillPoints(player),1);
+      assert.equal(learnSkill(spec.hero==='mage'?'assassin':'pyro'),false);
+      assert.ok(learnSkill(id));
+      assert.equal(learnSkill('passive'),false);
+      chooseUpgrade(0);
+      assert.equal(skillPoints(player),0);
+      assert.equal(player.path,id);
+      player.lvl=7; openMenu('skills');
+      assert.equal(learnSkill(id),false);
+      assert.ok(learnSkill('active'));
+      assert.equal(learnSkill('mastery'),false);
+      assert.ok(learnSkill('passive'));
+      assert.ok(learnSkill('mastery'));
+      assert.equal(learnSkill('mastery'),false);
+      assert.ok(learnSkill('passive'));
+      assert.equal(learnSkill('passive'),false);
+      assert.ok(learnSkill('active'));
+      assert.equal(skillPoints(player),0);
+      assert.ok(validSkills(player));
+      assert.equal(turn,0);
+    }
+    newGame();
+    assert.equal(player.path,null);
+    assert.equal(useSkill(),false);
+  `);
+});
+
+test('Paladin interrupts a caster, heals on hit and resists charged attacks', () => {
+  game()(`
+    hall(FLOOR);
+    Object.assign(player,{lvl:7,path:'paladin',active:2,passive:2,mastery:1,hp:15});
+    const orc=spawn('orc',4,5), imp=spawn('sporecap',5,5);
+    imp.cast=[idx(3,5)];
+    assert.ok(useSkill());
+    assert.equal(imp.hp,7);
+    assert.equal(imp.cast,null);
+    assert.equal(orc.hp,28);
+    assert.equal(player.hp,17);
+    assert.equal(skipEnemyAction(imp),true);
+    assert.equal(skipEnemyAction(imp),false);
+    assert.equal(cooldown(),0);
+    assert.equal(skillCooldown(),7);
+    assert.equal(useSkill(),false);
+    assert.ok(usePower());
+    assert.equal(player.hp,19);
+    imp.cast=[idx(3,5)]; resolveStrike(imp);
+    assert.equal(player.hp,14);
+  `);
+});
+
+test('Berserker cleaves neighbors, gains Fury and sets up an empowered Shield Bash', () => {
+  game()(`
+    hall(FLOOR);
+    Object.assign(player,{lvl:7,path:'berserker',active:2,passive:2,mastery:1});
+    const a=spawn('orc',2,5), b=spawn('orc',4,5), c=spawn('orc',6,5);
+    a.stunned=b.stunned=true;
+    assert.ok(useSkill()); endTurn();
+    assert.equal(a.hp,22);assert.equal(b.hp,22);
+    assert.equal(c.hp,28);
+    assert.equal(a.effects.bleed.left,2);
+    assert.equal(meleeBonus(a),0);
+    player.hp=15;
+    assert.equal(meleeBonus(a),4);
+    assert.ok(usePower());
+    assert.equal(a.hp,16);assert.equal(b.hp,16);
+    endTurn(); assert.equal(a.hp,12);
+  `);
+});
+
+test('Assassin selects the weakest adjacent enemy and benefits from bleeding and low health', () => {
+  game()(`
+    newGame('rogue'); hall(FLOOR);
+    Object.assign(player,{lvl:7,path:'assassin',active:2,passive:2,mastery:1});
+    const a=spawn('orc',2,5), b=spawn('orc',4,5);
+    b.hp=22;
+    assert.ok(useSkill()); assert.equal(b.hp,13);
+    assert.equal(meleeBonus(a),0);assert.equal(meleeBonus(b),4);
+    assert.equal(masteryBonus(b),6);
+    assert.equal(b.effects.bleed.damage,5);
+    assert.ok(usePower()); assert.ok(!monsters.includes(b));
+    assert.equal(a.hp,28);
+  `);
+});
+
+test('Shadow Ranger respects blocked sight, interrupts and refunds its own cooldown on a kill', () => {
+  game()(`
+    newGame('rogue'); hall(DOOR);
+    Object.assign(player,{lvl:7,path:'ranger',active:2,passive:2,mastery:1});
+    const imp=spawn('imp',6,5);
+    assert.equal(useSkill(),false);assert.equal(usePower(),false);
+    assert.equal(skillCooldown(),0);assert.equal(turn,0);
+    map[idx(4,5)]=FLOOR; computeFOV();computeDist();
+    assert.ok(useSkill());endTurn();
+    assert.equal(skillCooldown(),4);
+    const orc=spawn('orc',6,5);
+    assert.ok(usePower());assert.equal(orc.hp,21);
+    turn=10;
+    const watcher=spawn('watcher',8,5);
+    watcher.cast=[idx(3,5)];
+    assert.ok(useSkill());assert.equal(watcher.cast,null);
+    assert.ok(skipEnemyAction(watcher));
+  `);
+});
+
+test('Fireburst splashes adjacent targets and burns once per turn without repeating kill credit or turns', () => {
+  const storage=memoryStorage();
+  game(storage)(`
+    newGame('mage'); hall(FLOOR);
+    Object.assign(player,{lvl:4,path:'pyro',active:1,passive:1,xp:19});
+    const a=spawn('orc',5,5), b=spawn('rat',6,5);
+    a.stunned=b.stunned=true;
+    assert.ok(useSkill()); endTurn();
+    assert.equal(a.hp,20);assert.equal(b.hp,3);
+    inflict(a,'burn',2,1);
+    assert.equal(a.effects.burn.damage,3);
+    assert.equal(a.effects.burn.left,2);
+    a.stunned=true;endTurn();
+    assert.equal(menu,'level'); assert.equal(turn,2);
+    assert.equal(player.kills,1); assert.equal(profile.kills,1);
+  `);
+  game(storage,false)(`
+    restoreRun(profile.run);assert.equal(menu,'level');
+    assert.equal(monsters[0].effects.burn.left,1);
+    assert.equal(skillCooldown(),5);
+    assert.ok(learnSkill('mastery'));
+    chooseUpgrade(1);
+    assert.equal(turn,2);
+    assert.equal(masteryBonus(monsters[0]),5);
+    monsters[0].stunned=true;endTurn();
+    assert.equal(monsters[0].effects.burn,undefined);
+    assert.equal(profile.kills,1); assert.equal(player.kills,1);
+  `);
+});
+
+test('Ice Lance freezes for two actions, one on bosses, and Shatter works during the window', () => {
+  game()(`
+    newGame('mage'); hall(FLOOR);
+    Object.assign(player,{lvl:7,path:'frost',active:2,passive:2,mastery:1});
+    const orc=spawn('orc',4,5);
+    assert.ok(useSkill());endTurn();
+    assert.equal(orc.hp,21);assert.equal(orc.effects.freeze.left,1);
+    assert.ok(usePower());endTurn();
+    assert.equal(orc.hp,8);assert.equal(orc.effects.freeze,undefined);
+    assert.equal(player.hp,24);
+    Math.random=()=>.5;
+    attack(orc,player);assert.equal(player.hp,16);
+    turn=10;
+    const boss=spawn('warden',2,5);boss.cast=[idx(3,5)];
+    useSkill();assert.equal(boss.cast,null);
+    assert.ok(skipEnemyAction(boss));assert.equal(skipEnemyAction(boss),false);
+  `);
+});
+
+test('Phase 6 runs receive saved level points and imports reject impossible paths and statuses', () => {
+  const storage=memoryStorage();
+  game(storage)(`
+    player.lvl=5;checkpoint();
+    const data=JSON.parse(JSON.stringify(profile));
+    for (const key of Object.keys(freshSkills())) delete data.run.player[key];
+    const migrated=parseProfile(JSON.stringify(data));
+    assert.equal(skillPoints(migrated.run.player),4);
+    for (const bad of [{path:'frost'},{path:'paladin',mastery:1},{passive:1},
+        {path:'berserker',active:3},{path:'berserker',active:2,passive:2},{skillReady:-1}]) {
+      const copy=JSON.parse(JSON.stringify(migrated));
+      Object.assign(copy.run.player,bad);
+      assert.throws(()=>parseProfile(JSON.stringify(copy)));
+    }
+    for (const effects of [{burn:{damage:3,left:42}},{freeze:{damage:3,left:1}},{bogus:{damage:1,left:2}}]) {
+      const copy=JSON.parse(JSON.stringify(migrated));
+      copy.run.monsters[0].effects=effects;
+      assert.throws(()=>parseProfile(JSON.stringify(copy)));
+    }
+  `);
+});
+
+test('bleeding weakens melee hits through the last tick and expires before the next turn', () => {
+  game()(`
+    hall(FLOOR); const orc=spawn('orc',4,5); player.hp=player.maxhp=60;
+    Math.random=()=>.5;
+    inflict(orc,'bleed',3,2);
+    for (let i=0;i<3;i++) endTurn();
+    assert.equal(orc.hp,22);
+    assert.equal(player.hp,39);
+    endTurn(); assert.equal(orc.hp,22); assert.equal(player.hp,29);
   `);
 });

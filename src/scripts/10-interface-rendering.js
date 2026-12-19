@@ -29,7 +29,7 @@ function heroPanel(x,y,w,compact){
  if(!tiny){
   rect(x+13,y+12,56,56,'#876441');rect(x+14,y+13,54,54,'#10101f');
   glow(x+41,y+41,27,'#ae4123',.67);
-  ctx.drawImage(SPR[player.hero].img,1,1,22,20,x+15,y+14,52,47);
+  ctx.drawImage(SPR[heroArt(player)].img,1,1,22,20,x+15,y+14,52,47);
   rect(x+14,y+56,54,14,'#311829');type('LV '+p.lvl,x+41,y+63,gold,12,'center');
  }
  const u=x+(tiny?13:82),v=x+w-15;
@@ -127,15 +127,16 @@ function messages(x,y,w,rows,small){
 }
 function drawHUD(now){
  buttons=[];
- const small=VW<990||VH<560,pad=small?8:18,ms=small?2:VW>1400?4:3;
+ const small=VW<1060||VH<560,pad=small?8:18,ms=small?2:VW>1400?4:3;
  const mw=ms*W+20,mx=VW-pad-mw;
  heroPanel(pad,pad,small?Math.min(276,mx-pad-8):276,small);
  mini(mx+10,pad+36,ms,small,now);
  const onStairs=map[idx(player.x,player.y)]===STAIRS;
- const s=small?Math.min(54,Math.floor((VW-120)/5)):66,gap=small?4:10;
- const n=small||onStairs?5:4,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap)/2);
+ const s=small?Math.min(54,Math.floor((VW-120)/6)):66,gap=small?4:10;
+ const n=small||onStairs?6:5,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap)/2);
  powerSlot(sx,sy,s);
- for(let i=0;i<n-1;i++)slot(sx+(i+1)*(s+gap),sy,s,i,small,onStairs);
+ skillSlot(sx+s+gap,sy,s);
+ for(let i=0;i<n-2;i++)slot(sx+(i+2)*(s+gap),sy,s,i,small,onStairs);
  if(small){
   packButton(sx-48,sy+(s-42)/2,true);
   sound(sx+n*(s+gap),sy+(s-42)/2,42);
@@ -159,7 +160,7 @@ function drawHUD(now){
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Class power','F'],['Descend','Enter'],['Save & exit','P'],['Options / mute','O / M']];
+   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Powers / skills','F + R / T'],['Descend','Enter'],['Save & exit','P'],['Options / mute','O / M']];
    const left=VW-pad-298,top=y-274;
    panel(left,top,298,263);buttons.push({x:left,y:top,w:298,h:263,code:'help'});
    lines.forEach(([k,v],i)=>{type(k,left+18,top+21+22*i,gold,14,'left',sans);type(v,VW-pad-18,top+21+22*i,milk,13,'right')})
@@ -253,8 +254,8 @@ function drawEnd(now){
    player.felledBy?'Felled by '+player.felledBy+'.':'Your descent has ended.';
  type(reason,0,-61,milk,17,'center',serif,true,444);
  rect(-218,-35,436,118,'#080e1f');
- icon(player.hero,-173,4,65);
- type(heroOf().name+'  ·  Level '+player.lvl+'  ·  '+mode().name,-128,-7,heroOf().color,19,'left',serif);
+ icon(heroArt(player),-173,4,65);
+ type(heroTitle(player)+'  ·  Level '+player.lvl+'  ·  '+mode().name,-128,-7,pathOf()?.color || heroOf().color,19,'left',serif,true,334);
  type(realm().name+'  ·  Depth '+depth,-128,17,mutedInk,15,'left',sans);
  rect(-204,38,408,1,'#39314a');
  const stats=[['skull',player.kills,'kills'],['coin',player.gold,'gold'],['star',turn,'turns']];
@@ -283,6 +284,24 @@ function powerSlot(x,y,s) {
   if (left) type(left,x+s/2,y+s*.45,milk,17,'center');
   type('F',x+6,y+10,spec.color,11);
   type(spec.short,x+s/2,y+s*.79,spec.color,s<55?10:12,'center',sans,true,s-10);
+}
+
+function skillSlot(x,y,s) {
+  const path=pathOf(), left=skillCooldown(), points=skillPoints(player);
+  const color=path?.color || (points?cyan:gold);
+  buttons.push({x,y,w:s,h:s,code:path?'KeyR':'KeyT'});
+  panel(x,y,s,s,hover(x,y,s,s));
+  if (!left && (path || points)) glow(x+s/2,y+s*.45,s*.52,color,.42);
+  ctx.globalAlpha=left?.4:1;
+  icon(path?player.path+'Icon':'star',x+s/2,y+s*.43,s*.58);
+  ctx.globalAlpha=1;
+  if (left) type(left,x+s/2,y+s*.44,milk,17,'center');
+  type(path?'R':'T',x+6,y+10,color,11);
+  type(path?.short || 'Skills',x+s/2,y+s*.79,color,s<55?10:12,'center',sans,true,s-8);
+  if (points) {
+    diamond(x+s-5,y+4,12,'#62f2c8');
+    type(points,x+s-5,y+4,'#11182b',11,'center');
+  }
 }
 
 let noticeId, noticeStart;
