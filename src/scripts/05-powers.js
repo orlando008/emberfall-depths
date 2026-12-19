@@ -18,6 +18,9 @@ function usePower() {
   meleeEffect=null;
   powerEffect={start:performance.now(),hero:player.hero,x:player.x,y:player.y,tx:foes[0].x,ty:foes[0].y};
   player.readyTurn=turn+hero.cooldown;
+  const relic=legendary('weapon');
+  if (relic && player.hero==='mage') player.readyTurn-=2;
+  if (relic && player.hero==='knight') restoreHealth(2);
   player.bt=1;
   player.bx=Math.sign(foes[0].x-player.x);
   player.by=Math.sign(foes[0].y-player.y);
@@ -28,7 +31,7 @@ function usePower() {
   for (const m of foes) {
     let damage = player.hero==='rogue' ? Math.max(1,2*pAtk()-m.def) :
       player.hero==='mage' ? pAtk()+2 : Math.max(1,pAtk()-m.def);
-    damage+=masteryBonus(m);
+    damage+=masteryBonus(m)+gearBonuses().skill;
     m.hp-=damage;
     m.flash=1;
     if (player.hero==='knight') {
@@ -44,7 +47,7 @@ function usePower() {
     if (m.hp<=0) {
       if (player.hero==='rogue') player.readyTurn-=2;
       kill(m);
-    }
+    } else if (relic && player.hero==='rogue') inflict(m,'bleed',3,3);
   }
   return true;
 }

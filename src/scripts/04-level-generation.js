@@ -165,6 +165,16 @@ function genLevel() {
     else it = makeGear(r < 0.89 ? 'weapon' : 'armor', !!chest);
     it.x = p.x; it.y = p.y; it.seen = false; items.push(it);
   }
+  // Keep the original supply rolls. Each floor also offers a gem and two set pieces.
+  const kinds=Object.keys(ACCESSORIES);
+  for (const [room,item] of [
+    [start,makeGear(kinds[(depth-1)%kinds.length],false)],
+    [pick(others),makeGear(pick(kinds),true)],
+    [pick(others),{kind:pick(Object.keys(GEMS))}]
+  ]) {
+    const pos=freeIn(room) || others.map(freeIn).find(Boolean);
+    if (pos) items.push({...item,...pos,seen:false});
+  }
   const nt = Math.floor(depth * 0.9);
   for (let i = 0; i < nt; i++) { const p = freeIn(pick(others)); if (p && map[idx(p.x, p.y)] === FLOOR) traps.add(idx(p.x, p.y)); }
   placeProps();

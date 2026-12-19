@@ -162,3 +162,15 @@ test('swords, daggers and staffs have distinct melee cues',()=>{
     assert.equal(cues.size,3);
   `);
 });
+
+test('tempering and socketing play distinct workshop sounds',()=>{
+  audio()(`
+    assert.ok(playCue(engine,'hammer',0));
+    assert.ok(events.length);
+    const hammer=JSON.stringify(events);
+    events.length=0;
+    assert.ok(playCue(engine,'socket',0));
+    assert.ok(events.length);
+    assert.notEqual(JSON.stringify(events),hammer);
+  `);
+});

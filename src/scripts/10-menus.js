@@ -24,12 +24,16 @@ function control(label, cls, action) {
 function gearInfo(item, compare) {
   const node = el('div','info');
   const rank = quality(item);
-  const stat = gearStat(item);
   const delta = gearPower(item) - gearPower(equipped(item.kind));
   const diff = compare ? (delta ? '  (' + (delta > 0 ? '+' : '') + delta + ')' : '  (equal)') : '';
-  node.append(el('small','rank',rank.name), el('strong','',gearName(item)),
-    el('span','power','+' + gearPower(item) + ' ' + stat + diff));
-  node.title = gearBase(item) + ' base + ' + rank.bonus + ' rarity bonus';
+  node.append(el('small','rank',rank.name+' · '+SLOTS[item.kind]),
+    el('strong','',itemName(item)+(item.forge?' +'+item.forge:'')),
+    el('span','power',gearValue(item)+diff));
+  itemDetails(node,item);
+  if (compare && item.set) {
+    for (const line of setChanges(item)) node.append(el('span','set-change',line));
+  }
+  node.title=gearBase(item)+' base + '+rank.bonus+' rarity + '+(item.forge||0)+' forging';
   return node;
 }
 function gearRow(item, compare) {
@@ -54,29 +58,15 @@ function header(title, badge) {
   dialog.append(head);
 }
 function stats() {
+  const effects=gearBonuses();
   return el('div','stats', 'ATK ' + pAtk() + '   DEF ' + pDef() + '   CRIT ' +
-    (8 + player.critBonus) + '%   HP/KILL +' + player.drain);
+    critChance(effects) + '%   HP/KILL +' + (player.drain+effects.drain));
 }
 function drawInventory(body) {
-  const spec=heroOf();
-  const summary=el('div','row');
-  const text=el('div','info');
-  text.append(el('strong','',heroTitle(player)+' · '+spec.power+' · '+mode().name),
-    el('span','',spec.detail),el('small','', 'F · '+(cooldown() ? cooldown()+' turns left' : 'Ready')+'  ·  '+player.earned+' Embers this run'));
-  if (player.path) text.append(el('span','',pathOf().power+' · R · '+(skillCooldown()?skillCooldown()+' turns left':'Ready')));
-  summary.classList.add('loadout');
-  summary.append(art(outfitArt(player)),text);
-  body.append(stats(),summary,control('Skill tree · T'+(skillPoints(player)?' · '+skillPoints(player)+' available':''),'study',()=>{ menu='skills'; syncMenu(); }));
-  const worn = el('div','worn');
-  for (const kind of ['weapon', 'armor']) {
-    const item = equipped(kind);
-    const row = gearRow(item, false);
-    row.querySelector('.power').textContent = gearBase(item) + ' base + ' + quality(item).bonus + ' bonus';
-    worn.append(row);
-  }
-  body.append(worn, el('h3','', 'Backpack  ·  ' + player.pack.length));
+  drawSelection(body);
+  body.append(el('h3','', 'Backpack  ·  ' + player.pack.length));
   if (!player.pack.length) {
-    body.append(el('p','empty','Your pack is empty. Stronger finds equip automatically. Spare gear goes here.'));
+    body.append(el('p','empty','Spare gear goes here. Your first item for each empty slot equips automatically.'));
   }
   for (const item of player.pack) {
     const row = gearRow(item, true);
@@ -85,13 +75,14 @@ function drawInventory(body) {
       actions.append(control('Cancel','',() => refreshMenu()),
         control('Confirm +' + salvageValue(item) + 'g','danger',() => {
           salvage(item);
-          refreshMenu('Salvaged ' + gearName(item) + ' for ' + salvageValue(item) + ' gold.');
+          refreshMenu('Salvaged ' + itemName(item) + ' for ' + salvageValue(item) + ' gold.');
         }));
     } else {
       actions.append(control('Equip','primary',() => {
+        selectedSlot=item.kind;
         equipFromPack(item);
         refreshMenu('Equipped ' + gearTitle(item) + '.');
-      }), control('Salvage +' + salvageValue(item) + 'g','',() => refreshMenu('Destroy ' + gearTitle(item) + '?', item)));
+      }), control('Salvage +' + salvageValue(item) + 'g','',() => refreshMenu('Destroy ' + gearTitle(item) + '?'+(item.gem?' Gem returned.':''), item)));
     }
     row.append(actions);
     body.append(row);
@@ -102,9 +93,10 @@ function drawShop(body) {
   for (const item of stock) {
     const row = isGear(item) ? gearRow(item, true) : el('div','row');
     if (!isGear(item)) {
-      const info = el('div','info'), supply = supplies[item.kind];
-      info.append(el('strong','',supply.name), el('span','',supply.effect),
-        el('small','',item.left + ' left  ·  ' + player[supply.slot] + ' owned'));
+      const info=el('div','info'), gem=GEMS[item.kind], supply=supplies[item.kind];
+      info.append(el('strong','',gem?gem.name:supply.name),
+        el('span','',gem?'Socket · '+bonusText(gem.bonus):supply.effect),
+        el('small','',item.left+' left  ·  '+(gem?player.gems[item.kind]:player[supply.slot])+' owned'));
       row.append(art(item.kind),info);
     }
     const buy = control(item.left ? 'Buy ' + item.price + 'g' : 'Sold out','primary buy',() => {
@@ -153,20 +145,23 @@ function refreshMenu(message, item) {
     drawSkillTree(body);
     dialog.append(body,control('Back to inventory','',()=>{ menu='pack'; syncMenu(); }));
   } else {
-    const trade = menu === 'trade';
-    header(trade ? 'Copper’s Shop' : 'Inventory', trade ? 'merchant' : null);
-    if (trade) drawShop(body); else drawInventory(body);
-    const footer = el('footer');
-    const status = el('span','',message || (trade ? 'Stock refreshes on the next floor.' : 'Compare gear with your equipped items.'));
+    const trade=menu==='trade', forge=menu==='forge';
+    header(trade?'Copper’s Shop':forge?'Blacksmith':'Inventory',trade?'merchant':forge?'anvil':null);
+    gearTabs();
+    if (trade) drawShop(body);
+    else {
+      drawLoadout(body);
+      const detail=el('section','gear-detail');
+      if (forge) drawForge(detail);
+      else drawInventory(detail);
+      body.append(detail);
+    }
+    const footer=el('footer');
+    const status=el('span','',message || (trade?'Stock refreshes on the next floor.':
+      forge?'Choose a slot to work on. No turn cost.':player.earned+' Embers this run · Select a slot to inspect it.'));
     status.setAttribute('role','status');
     footer.append(status);
     if (!trade) footer.append(control('Save & exit','save',saveAndExit));
-    if (trade || atShop) {
-      footer.append(control(trade ? 'Inventory' : 'Shop', '', () => {
-        menu = trade ? 'pack' : 'trade';
-        syncMenu();
-      }));
-    }
     dialog.append(body,footer);
   }
   displayedMenu = menu;

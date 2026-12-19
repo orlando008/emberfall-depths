@@ -20,6 +20,6 @@ function enemyAttack(base) {
 }
 
 function potionHealing() {
-  return player.difficulty==='nightmare' ? Math.max(12,Math.round(player.maxhp*.35)) :
-    Math.max(15,Math.round(player.maxhp*.45));
+  return gearBonuses().healing + (player.difficulty==='nightmare' ? Math.max(12,Math.round(player.maxhp*.35)) :
+    Math.max(15,Math.round(player.maxhp*.45)));
 }

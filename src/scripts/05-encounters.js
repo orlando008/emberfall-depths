@@ -44,6 +44,8 @@ function resolveStrike(m) {
     travel = [];
     let dmg = Math.max(2,enemyAttack(skill.force) - Math.floor(pDef() * .65));
     if (player.path==='paladin') dmg=Math.max(1,dmg-player.passive);
+    dmg=Math.max(1,dmg-gearBonuses().ward);
+    if (legendary('helmet')) dmg=Math.min(dmg,6);
     player.hp -= dmg; player.flash = 1; shake = 8;
     if (player.hp<=0) player.felledBy=m.name+' · '+skill.name;
     sfx('hurt'); floatT(player.x,player.y,String(dmg),'#ff755d');
@@ -90,6 +92,7 @@ function triggerHazard(k) {
   const color = hazardInfo[kind].color;
   burst(player.x,player.y,color,20);
   if (kind === 'vent') {
+    if (legendary('boots')) { addMsg('Ashwalkers shield you from the vent.','#ffb348'); return; }
     hazardHit(depth === MAXD ? 9 : 4,'Lava vent',color);
     return;
   }

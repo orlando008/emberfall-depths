@@ -14,6 +14,10 @@ function playCue(engine,type,t) {
     case 'step':
       dust(510,.11,.20); dust(2100,.064,.078,.012);
       note(134,.09,.044,.006,72,'triangle'); break;
+    case 'hammer':
+      dust(870,.17,.18);note(146,.2,.21,0,50);
+      chime([1175,1760],.038,.062,.48); break;
+    case 'socket': chime([659,988,1319],.054,.081,.52);break;
     case 'sword':
       dust(1150,.2,.15); note(1300,.29,.07,.035,890,'triangle'); note(2150,.22,.032,.04); break;
     case 'dagger':

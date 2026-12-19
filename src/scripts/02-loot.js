@@ -1,0 +1,168 @@
+'use strict';
+
+// 'amulet' is reserved for the quest item. A wearable amulet is a pendant.
+const ACCESSORIES = {
+  helmet: {name:'Helmet',stat:'crit'},
+  gloves: {name:'Gloves',stat:'impact'},
+  boots: {name:'Boots',stat:'dodge'},
+  ring: {name:'Ring',stat:'fortune'},
+  pendant: {name:'Amulet',stat:'healing'}
+};
+const SLOTS = {weapon:'Weapon',armor:'Armor',helmet:'Helmet',gloves:'Gloves',boots:'Boots',ring:'Ring',pendant:'Amulet'};
+const BONUS = {
+  crit:'% critical chance', impact:' critical damage', dodge:'% melee dodge', fortune:'% gold',
+  healing:' potion HP', skill:' class power damage', ward:' charged attack resist',
+  attack:' ATK', defense:' DEF', drain:' HP per kill'
+};
+const SETS = {
+  cinder:{name:'Cinder',color:'#ff9958',two:{impact:3},three:{attack:1}},
+  grove:{name:'Wildwood',color:'#7eefab',two:{healing:4},three:{drain:1}},
+  prism:{name:'Prism',color:'#91cfff',two:{dodge:4},three:{defense:1}}
+};
+const AFFIXES = {
+  keen:{name:'Keen',bonus:{crit:2}},
+  cruel:{name:'Cruel',bonus:{impact:2}},
+  nimble:{name:'Nimble',bonus:{dodge:1}},
+  gilded:{name:'Gilded',bonus:{fortune:10}},
+  blessed:{name:'Blessed',bonus:{healing:2}},
+  attuned:{name:'Attuned',bonus:{skill:1}}
+};
+const GEMS = {
+  ruby:{name:'Ruby',color:'#ff7881',bonus:{impact:3}},
+  sapphire:{name:'Sapphire',color:'#79c9ff',bonus:{ward:1}},
+  emerald:{name:'Emerald',color:'#70f6b5',bonus:{crit:3}}
+};
+const LEGENDS = {
+  knight:{name:'Oathcleaver',text:'Shield Bash heals 2 HP per cast.'},
+  rogue:{name:'Widow’s Bite',text:'Ambush makes survivors bleed for 3 damage on each of 3 turns.'},
+  mage:{name:'Stormcaller',text:'Arc Bolt recharges 2 turns sooner.'},
+  armor:{name:'Ironroot',text:'Halves melee damage while at or below 30% HP.'},
+  helmet:{name:'Daybreak Crown',text:'Charged attacks cannot deal more than 6 damage.'},
+  gloves:{name:'Coalgrip',text:'Melee crits ignite the target for 3 damage on each of 3 turns.'},
+  boots:{name:'Ashwalkers',text:'Lava vents and floor spikes deal no damage.'},
+  ring:{name:'Reaper’s Coil',text:'Each kill reduces both power cooldowns by 1 turn.'},
+  pendant:{name:'Heart of Dawn',text:'Drinking a potion readies both powers.'}
+};
+const isAccessory = kind => Object.hasOwn(ACCESSORIES,kind);
+const isGem = kind => Object.hasOwn(GEMS,kind);
+const legendOf = (it,hero=player.hero) => it?.rarity===4 ? LEGENDS[it.kind==='weapon'?hero:it.kind] : null;
+const legendary = kind => equipped(kind)?.rarity===4;
+const freshLoot = () => ({trinkets:{},gems:{ruby:0,sapphire:0,emerald:0}});
+const bonusText = bonus => Object.entries(bonus).map(([stat,n])=>'+'+n+BONUS[stat]).join(' · ');
+
+function rollMods(kind,rarity) {
+  const pool=Object.keys(AFFIXES);
+  const affixes=[];
+  const count=rarity>=3?2:rarity>0?1:0;
+  while (affixes.length<count) affixes.push(pool.splice(R(0,pool.length-1),1)[0]);
+  const mods={affixes};
+  if (isAccessory(kind)) mods.set=pick(Object.keys(SETS));
+  return mods;
+}
+function copyMods(item) {
+  const mods={};
+  if (item.affixes) mods.affixes=[...item.affixes];
+  if (item.gem) mods.gem=item.gem;
+  if (item.set) mods.set=item.set;
+  if (item.forge) mods.forge=item.forge;
+  return mods;
+}
+
+// Recompute on demand. Swapping, crafting, and restoring never apply a bonus twice.
+function gearBonuses() {
+  const totals={sets:{}};
+  for (const id of Object.keys(BONUS)) totals[id]=0;
+  function add(bonus) {
+    for (const [stat,n] of Object.entries(bonus)) totals[stat]+=n;
+  }
+  for (const kind of Object.keys(SLOTS)) {
+    const item=equipped(kind);
+    if (!item) continue;
+    if (isAccessory(kind)) totals[ACCESSORIES[kind].stat]+=gearPower(item);
+    for (const id of item.affixes || []) add(AFFIXES[id].bonus);
+    if (item.gem) add(GEMS[item.gem].bonus);
+    if (item.set) totals.sets[item.set]=(totals.sets[item.set]||0)+1;
+  }
+  for (const [id,n] of Object.entries(totals.sets)) {
+    if (n>=2) add(SETS[id].two);
+    if (n>=3) add(SETS[id].three);
+  }
+  return totals;
+}
+// Swapping a single accessory can cross at most one threshold in each set.
+function setChanges(item) {
+  const from=equipped(item.kind)?.set, to=item.set;
+  if (!to || from===to) return [];
+  const {sets}=gearBonuses(), changes=[];
+  function threshold(id,count,verb) {
+    if (count!==2 && count!==3) return;
+    const set=SETS[id],bonus=count===2?set.two:set.three;
+    changes.push(verb+' '+set.name+' · '+bonusText(bonus));
+  }
+  if (from) threshold(from,sets[from],'Lose');
+  threshold(to,(sets[to]||0)+1,'Gain');
+  return changes;
+}
+
+const critChance = bonuses => Math.min(100,8+player.critBonus+bonuses.crit);
+const forgePrice = (item,action) => (action==='upgrade' ? 12+8*(item.forge||0) : 7) * item.found;
+function forgeGear(kind,action,choice) {
+  if (state!=='play' || menu!=='forge' || !Object.hasOwn(SLOTS,kind)) return false;
+  const item=equipped(kind);
+  if (!item?.tier || !validCount(item.found,MAXD) || !item.found) return false;
+  let cost=0;
+  if (action==='socket') {
+    if (!isGem(choice) || player.gems[choice]<1 || item.gem===choice) return false;
+    if (item.gem) player.gems[item.gem]++;
+    player.gems[choice]--;
+    item.gem=choice;
+  } else if (action==='remove') {
+    if (!item.gem) return false;
+    player.gems[item.gem]++;
+    delete item.gem;
+  } else {
+    cost=forgePrice(item,action);
+    if (player.gold<cost) return false;
+    if (action==='upgrade') {
+      if (item.forge>=2) return false;
+      item.forge=(item.forge||0)+1;
+    } else if (action==='reroll') {
+      const list=item.affixes ??= [];
+      if (!Number.isInteger(choice) || choice<0 || choice>=Math.max(1,list.length)) return false;
+      list[choice]=pick(Object.keys(AFFIXES).filter(id=>!list.includes(id)));
+    } else return false;
+  }
+  player.gold-=cost;
+  wear(item);
+  sfx(cost?'hammer':'socket');
+  checkpoint();
+  return true;
+}
+
+function validMods(item,accessory=false) {
+  return item && typeof item==='object' && !Array.isArray(item) &&
+    (item.affixes===undefined || (listOf(item.affixes,id=>known(AFFIXES,id)) &&
+      item.affixes.length<=2 && new Set(item.affixes).size===item.affixes.length)) &&
+    (item.forge===undefined || validCount(item.forge,2)) &&
+    (item.gem===undefined || known(GEMS,item.gem)) &&
+    (accessory ? known(SETS,item.set) : item.set===undefined);
+}
+function validEquipment(item) {
+  if (!item || !known(SLOTS,item.kind) || !validCount(item.rarity,RARITIES.length-1)) return false;
+  const extra=isAccessory(item.kind);
+  return validMods(item,extra) && (extra ? item.tier===1 :
+    validCount(item.tier,(item.kind==='weapon'?WEAPONS:ARMORS).length-1));
+}
+function validLoot(p) {
+  for (const slot of ['wpn','arm']) {
+    if (p[slot+'Mods']!==undefined && !validMods(p[slot+'Mods'])) return false;
+    const found=p[slot+'Found'];
+    if (found!==undefined && (!validCount(found,MAXD) || found<1)) return false;
+  }
+  if (p.trinkets===undefined && p.gems===undefined) return true;
+  return p.gems && Object.keys(p.gems).length===Object.keys(GEMS).length &&
+    Object.keys(GEMS).every(id=>validCount(p.gems[id])) &&
+    p.trinkets && typeof p.trinkets==='object' && !Array.isArray(p.trinkets) &&
+    Object.entries(p.trinkets).every(([kind,item])=>isAccessory(kind) && item?.kind===kind &&
+      validEquipment(item) && validCount(item.found,MAXD) && item.found>0);
+}

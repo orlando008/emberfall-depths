@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 7.5 — Class-specific equipment and character artwork](ROADMAP.md#phase-75).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 8 — Loot, enchantments, and crafting](ROADMAP.md#phase-8).
 
 ## Sound and motion
 
@@ -34,7 +34,7 @@ Press **F** or tap the hero portrait on the action bar. A successful power costs
 
 ### Skill trees and powers
 
-Open the skill tree with **T**, the **Skills** button on the action bar, or **Inventory → Skill tree**. You earn one point per level from 2 through 7, in addition to the usual stat choice. Select a portrait or talent to preview it. Use the button below the tree to spend a point. Choosing a stat closes the level-up screen and saves any unused points.
+Open the skill tree with **T**, the **Skills** button on the action bar, or **Inventory → Skills**. You earn one point per level from 2 through 7, in addition to the usual stat choice. Select a portrait or talent to preview it. Use the button below the tree to spend a point. Choosing a stat closes the level-up screen and saves any unused points.
 
 The first point locks in one specialization for this run. **F** keeps your class power. **R** or the second action button uses the new power. They recharge separately. Ranged powers need a visible target within the listed number of clear steps and prioritize foes preparing an attack.
 
@@ -128,13 +128,13 @@ The Knight swings a sword, the Rogue strikes with daggers, and the Mage swings a
 
 Each class has five [weapon tiers](ROADMAP.md#weapons) and five [armor tiers](ROADMAP.md#armor). The gear in chests, on the floor and in Copper’s shop matches your class. Both specializations keep the same equipment. Swapping gear updates your hero in the dungeon and backpack.
 
-Phase 7 profiles and unfinished runs load with the same stats, rarity, salvage values and merchant stock. The game uses your hero’s class to display each saved item. For example, a Mage’s Epic Dagger becomes an Epic Wooden Staff worth the same 5 ATK.
+Phase 7 and 7.5 profiles keep their equipment tiers, rarity, salvage values and merchant stock. Older saves start with empty accessory slots and an empty gem pouch. Existing Legendary gear gains its named power. Newly generated floors offer the expanded loot and shop stock. The game uses your hero’s class to display each saved item. For example, a Mage’s Epic Dagger becomes an Epic Wooden Staff worth the same 5 ATK.
 
 ## Equipment rarity
 
 Open the backpack with **I** or **G**, or tap the pack button, hero panel or pickup banner. Inventory and trade actions cost no turns. Press **Esc** or use the close button to resume.
 
-| Rarity | Diamonds | Color | Weapon ATK or armor DEF bonus |
+| Rarity | Diamonds | Color | Bonus to the item’s main stat |
 | --- | --- | --- | --- |
 | Common | 1 | Silver | +0 |
 | Uncommon | 2 | Green | +1 |
@@ -144,11 +144,55 @@ Open the backpack with **I** or **G**, or tap the pack button, hero panel or pic
 
 The starting chest contains at least Uncommon gear. Deeper floors improve the odds of higher rarities, with Legendary available from depth 4. Equipment in chests takes the better of two rolls. Each item keeps its original roll.
 
-Stronger gear equips automatically. Your old equipment and any weaker or equal finds stay in the backpack. The number in parentheses compares a find with your equipped item. For example, an Epic Iron Dagger gives 5 ATK and beats Common Twin Daggers with 4 ATK.
+A stronger weapon or armor equips automatically unless the current piece is Legendary, upgraded or socketed. The first item for each empty accessory slot equips immediately. After that, choose which pieces to wear so you can keep your set bonuses. The number in parentheses compares the main stat of a spare or shop item with the equipped piece. The comparison also lists any set bonuses you would gain or lose. Check enchantments and sockets separately.
 
-- **Equip** swaps a spare with your current weapon or armor.
-- **Salvage** shows the gold value and asks you to confirm before destroying a spare. The value depends on the item's base tier, rarity and the depth where you acquired it.
-- **Trade** by moving into Copper, the fox with the floating coin. Look in the starting room first. Each floor has a fresh selection of potions, scrolls, a weapon and armor. Switch between the shop and your pack to salvage gear without leaving.
+- **Equip** swaps a spare with the item in the same slot.
+- **Salvage** shows the gold value and asks you to confirm before destroying a spare. The value depends on its base tier, rarity and the depth where you acquired it. Any socketed gem returns to your pouch.
+- **Trade** by moving into Copper, the fox with the floating coin. Look in the starting room first. Each floor has a fresh selection of potions, scrolls, a weapon, armor, an accessory and three gemstones. Switch between the shop, equipment and blacksmith tabs during a visit.
+
+### Accessories and sets
+
+Look for a helmet in the first room. The starting accessory rotates through gloves, boots, ring and amulet on subsequent floors. Another accessory and a loose gemstone are hidden elsewhere on each floor. Each accessory starts at +1 to its main stat before rarity and upgrades.
+
+| Slot | Main stat |
+| --- | --- |
+| Helmet | Critical hit chance in percentage points |
+| Gloves | Extra damage on a melee critical hit |
+| Boots | Chance to dodge melee attacks in percentage points |
+| Ring | Percentage bonus to gold pickups |
+| Amulet | Extra HP per potion |
+
+Wearable amulets are separate from the Emerald Amulet that wins the run. Each accessory belongs to one set. The third piece adds its bonus while keeping the two-piece bonus. The equipment panel highlights active bonuses.
+
+| Set | Two pieces | Three pieces |
+| --- | --- | --- |
+| Cinder | +3 critical damage | +1 ATK |
+| Wildwood | +4 HP per potion | +1 HP per kill |
+| Prism | +4% melee dodge | +1 DEF |
+
+### Blacksmith
+
+Open **Inventory → Blacksmith** or visit Copper and choose **Blacksmith**. Select an equipped piece to preview its stats and costs. Starter clothing at tier zero cannot be worked. Smithing saves immediately and costs no turns.
+
+- **Upgrade** adds one point to the main stat. The first upgrade costs 12 gold and the second costs 20, each multiplied by the depth where you acquired the piece.
+- **Enchant** gives plain gear a random effect. Uncommon and Rare finds roll one effect, Epic and Legendary finds roll two different effects. **Reroll** replaces only the chosen effect with a different one. Both services cost 7 gold times the acquisition depth. Enchantments can increase critical chance, critical damage, melee dodge, gold, potion healing or class power damage (**F**).
+- **Socket** one gem per item for free. A Ruby adds 3 critical damage, a Sapphire reduces charged hits by 1 damage and an Emerald adds 3% critical chance. Remove or replace a gem whenever you like. The old gem returns to your pouch.
+
+### Legendary powers
+
+The Briar Queen drops a Legendary class weapon on depth 6. The Prism Drake drops a Legendary accessory on depth 9. Legendary gear also appears in random loot and merchant stock from depth 4 onward. Its power works while equipped and survives rerolls.
+
+| Item | Power |
+| --- | --- |
+| Oathcleaver · Knight | Shield Bash restores 2 HP per cast. |
+| Widow’s Bite · Rogue | Ambush inflicts 3 bleed damage per turn for 3 turns. |
+| Stormcaller · Mage | Arc Bolt recharges 2 turns sooner. |
+| Ironroot · Armor | At 30% HP or below, take half melee damage, rounded up. |
+| Daybreak Crown · Helmet | Charged hits deal at most 6 damage. |
+| Coalgrip · Gloves | Melee critical hits burn for 3 damage per turn for 3 turns. |
+| Ashwalkers · Boots | Ignore damage from lava vents and floor spikes. |
+| Reaper’s Coil · Ring | Each kill reduces both cooldowns by 1 turn. |
+| Heart of Dawn · Amulet | Drinking a potion readies both powers. |
 
 ## Leveling up
 
@@ -186,7 +230,7 @@ There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, specializations, status effects, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, specializations, status effects, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
