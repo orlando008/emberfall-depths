@@ -24,7 +24,15 @@ Move with WASD or the arrow keys, or click or tap a destination. Move into an ob
 
 Red tiles with exclamation marks show where a special attack will land **after your next turn**. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
 
-A skull marks sealed stairs on depths 3, 6 and 9. Defeat the guardian to break the seal and earn a potion plus 8 gold per depth. Stand on the stairs and press **Enter** or tap **Down**.
+When a boss first comes into view, its entrance interrupts automatic travel. You can act immediately. A skull marks sealed stairs on depths 3, 6 and 9. Defeat the guardian to break the seal and earn a potion plus 8 gold per depth. Stand on the stairs and press **Enter** or tap **Down**.
+
+### Regional hazards
+
+Look for glowing corner marks on the floor. Automatic travel routes around these tiles unless you select one as the destination. They never spawn in the starting room or a boss arena.
+
+- **Lava vents** burn for 4 HP every time you cross one in Cinder Keep, or 9 HP in the Ashen Throne.
+- **Spore pods** burst once. Poison costs 2 HP per turn for three turns, including the step onto the pod. It stops passive healing. Drink a potion or use a fountain to clear it early.
+- **Crystal traps** shatter once for 7 damage to you and 14 to each adjacent enemy. Lure a group next to a crystal to turn the trap against them.
 
 ## Equipment rarity
 
@@ -82,4 +90,6 @@ There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/dungeon.test.cjs` to check visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards and connectivity across all ten depths. Playing requires only a browser.
+
+Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.

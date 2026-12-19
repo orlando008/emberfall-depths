@@ -35,7 +35,9 @@ function heroPanel(x,y,w,compact){
  const u=x+(tiny?13:82),v=x+w-15;
  [['heart','HP',p.hp,p.maxhp],['star','XP',p.xp,p.next]].forEach(([ico,title,value,max],j)=>{
    const top=y+19+j*31;
-   icon(ico,u+7,top,18);type(title,u+21,top,j?cyan:'#ffa5a7',12);
+   const poisoned = !j && p.poison > 0;
+   icon(ico,u+7,top,18);
+   type(poisoned ? 'Poison '+p.poison : title,u+21,top,poisoned?'#baff6a':j?cyan:'#ffa5a7',12,'left',mono,true,v-u-88);
    type(value+' / '+max,v,top,milk,13,'right');bar(u,top+10,v-u,value/max,!j)
  });
  if(compact)return;
@@ -59,7 +61,7 @@ function mini(x,y,ms,compact,now){
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
  for(let j=0;j<W*H;j++){
    if(!seen[j])continue;
-   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
+   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,hazards.has(j)?hazardInfo[realm().hazard].color:wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
  }
  for(const it of items)if(it.seen)rect(x+it.x*ms,y+it.y*ms,ms,ms,it.kind==='amulet'?cyan:isGear(it)&&map[idx(it.x,it.y)]!==CHEST?quality(it).color:'#ffc353');
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');

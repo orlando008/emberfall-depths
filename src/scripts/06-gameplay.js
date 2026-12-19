@@ -5,7 +5,7 @@ function newGame() {
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
   player = { x: 0, y: 0, rx: 0, ry: 0, hp: 30, maxhp: 30, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
     pack: [], choices: [], critBonus: 0, drain: 0,
-    wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
+    wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: 0, potions: 1, scrollMap: 0, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
   genLevel();
   state = 'play';
   addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
@@ -51,7 +51,7 @@ function kill(m) {
   if (itemAt(m.x, m.y)) return;
   const r = Math.random();
   if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
-  else if (r < 0.41) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
+  else if (r < (depth <= 3 ? .38 : .35)) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
 }
 function attack(a, d) {
   const isP = a === player;
@@ -94,6 +94,7 @@ function onEnter() {
   pickup();
   if (state !== 'play') return;
   const k = idx(player.x, player.y);
+  if (hazards.has(k)) triggerHazard(k);
   if (traps.has(k)) {
     traps.delete(k); trapFound.add(k);
     const dmg = R(2, 4) + depth; player.hp -= dmg; player.flash = 1; shake = 8; sfx('hurt');
@@ -152,7 +153,7 @@ function interact(x, y) {
     case FOUNTAIN: {
       const hp = Math.min(player.maxhp - player.hp, Math.ceil(player.maxhp * .3));
       if (!hp) { addMsg('At full health. The fountain can wait.', '#92eaff'); return false; }
-      player.hp += hp;
+      player.hp += hp; player.poison = 0;
       map[k] = DRY_FOUNTAIN;
       sfx('spring'); burst(x, y, '#4cdaff', 12); burst(player.x, player.y, '#66ffce', 10);
       floatT(player.x, player.y, '+' + hp, '#81ffd8');
@@ -233,7 +234,9 @@ function endTurn() {
   // monsters respond, then finish this one turn exactly once.
   if (player.choices.length) { player.deferredTurn = true; return; }
   turn++;
-  if (++player.regen >= Math.max(3, 12 - player.lvl)) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
+  if (player.poison > 0) tickPoison();
+  else if (player.hp > 0 && ++player.regen >= Math.max(9, 12 - player.lvl)) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }
+  if (player.hp <= 0) { die(); return; }
   computeFOV(); computeDist();
   monstersAct();
   if (player.hp <= 0 && state === 'play') die();
@@ -251,7 +254,7 @@ function useItem(n) {
   if (n === 1) {
     if (!player.potions) { addMsg('You have no potions.', '#888'); return false; }
     if (player.hp >= player.maxhp) { addMsg('You are already at full health.', '#888'); return false; }
-    player.potions--; const h = Math.max(15, Math.round(player.maxhp * 0.45));
+    player.potions--; player.poison = 0; const h = Math.max(15, Math.round(player.maxhp * 0.45));
     player.hp = Math.min(player.maxhp, player.hp + h); sfx('magic'); burst(player.x, player.y, '#ff8a9a', 10);
     floatT(player.x, player.y, '+' + h, '#7f7'); addMsg(`You drink a potion and recover ${h} HP.`, '#7f7'); return true;
   }
@@ -269,7 +272,7 @@ function useItem(n) {
     player.scrollTele--; sfx('magic'); burst(player.x, player.y, '#d890ff', 16);
     for (let t = 0; t < 400; t++) {
       const x = R(1, W - 2), y = R(1, H - 2);
-      if (map[idx(x, y)] === FLOOR && !monsterAt(x, y) && Math.hypot(x - player.x, y - player.y) > 12) {
+      if (map[idx(x, y)] === FLOOR && !hazards.has(idx(x,y)) && !monsterAt(x, y) && Math.hypot(x - player.x, y - player.y) > 12) {
         player.x = x; player.y = y; player.rx = x; player.ry = y; break;
       }
     }

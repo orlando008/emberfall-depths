@@ -112,7 +112,7 @@ function placeProps() {
 function genLevel() {
   map = new Uint8Array(W * H).fill(WALL); seen = new Uint8Array(W * H); vis = new Uint8Array(W * H);
   monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
-  rooms = []; openings.clear();
+  rooms = []; openings.clear(); bossIntro = null;
   const guardian = guardianType();
   // Reserve an open arena beyond the ordinary rooms on guardian floors.
   if (guardian) {
@@ -155,7 +155,8 @@ function genLevel() {
     // Let the player try a colored upgrade in the very first room.
     if (depth === 1 && i === 0 && chest) it = makeGear(r < .5 ? 'weapon' : 'armor', true, true);
     else if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
-    else if (r < 0.54) it = { kind: 'potion' };
+    else if (r < (depth <= 3 ? .46 : .38)) it = { kind: 'potion' };
+    else if (r < .54) it = { kind: 'gold', amt: R(3, 6) * depth };
     else if (r < 0.66) it = { kind: 'scrollMap' };
     else if (r < 0.77) it = { kind: 'scrollTele' };
     else it = makeGear(r < 0.89 ? 'weapon' : 'armor', !!chest);
@@ -165,6 +166,7 @@ function genLevel() {
   for (let i = 0; i < nt; i++) { const p = freeIn(pick(others)); if (p && map[idx(p.x, p.y)] === FLOOR) traps.add(idx(p.x, p.y)); }
   placeProps();
   placeMerchant();
+  placeHazards(others);
   computeFOV(); computeDist();
 }
 

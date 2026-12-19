@@ -11,7 +11,7 @@ const MON = {
   skeleton: { name:'Skeleton', hp:18,  atk:7,  def:2, xp:12,  minD:4, maxD:10 },
   orc:      { name:'Orc',      hp:28,  atk:9,  def:3, xp:18,  minD:5, maxD:10 },
   wraith:   { name:'Wraith',   hp:24,  atk:11, def:3, xp:24,  minD:7, maxD:10 },
-  lich:     { name:'Lich',     hp:130, atk:17, def:5, xp:120, minD:10, maxD:10, boss:true }
+  lich:     { name:'Lich',     hp:145, atk:19, def:5, xp:120, minD:10, maxD:10, boss:true }
 };
 const WEAPONS = [{ n:'Fists', a:0 }, { n:'Dagger', a:2 }, { n:'Short Sword', a:4 }, { n:'Longsword', a:6 }, { n:'War Axe', a:9 }, { n:'Runeblade', a:12 }];
 const ARMORS = [{ n:'Rags', d:0 }, { n:'Leather', d:1 }, { n:'Chainmail', d:3 }, { n:'Plate', d:5 }, { n:'Mythril', d:7 }];

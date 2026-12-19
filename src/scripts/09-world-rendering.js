@@ -101,6 +101,7 @@ function drawWorld(now){
   if(map[k]===BARREL || map[k]===SPLINTERS)drawBarrel(sx,sy,k);
   if(map[k]===FOUNTAIN || map[k]===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
   if(map[k]===CRACKED_WALL && vis[k])drawCrack(sx,sy,k,now);
+  if(hazards.has(k))drawHazard(sx,sy,k,now);
   if(trapFound.has(k))icon('trap',sx+T/2,sy+T*.68,T);
   const a=vis[k]?Math.min(.68,Math.pow(Math.hypot(x-player.rx,y-player.ry)/8.6,2)*.8):.78;
   if(a>.005){
@@ -172,6 +173,7 @@ function drawWorld(now){
   const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
   const bob=flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
   if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
+  if(m.boss && introducingBoss())drawArrival(m,u,v,now);
   drawSprite(m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type],m,s,bob,m.type==='rat'&&player.x>m.x);
   if(m.hp<m.maxhp||m.boss){
     const width=T*(m.boss?1.3:.75),y=v-T*(m.boss?1.15:.73);

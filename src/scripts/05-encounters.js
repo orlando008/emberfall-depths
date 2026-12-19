@@ -27,6 +27,7 @@ function strikeTiles(m, skill) {
   // In a narrow passage, reduce the blast to a single tile. If surrounded,
   // fall back to ordinary combat instead of demanding an impossible dodge.
   const exits = DIRS.filter(([a,b]) => canStep(player.x,player.y,a,b)
+    && !hazards.has(idx(player.x+a,player.y+b)) && !traps.has(idx(player.x+a,player.y+b))
     && !monsterAt(player.x+a,player.y+b));
   if (!exits.length) return [];
   return exits.some(([a,b]) => !tiles.includes(idx(player.x+a,player.y+b))) ? tiles : [target];
@@ -64,4 +65,44 @@ function prepareStrike(m) {
 function insideArena(m,x,y) {
   const r = m.arena;
   return !r || (x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h);
+}
+
+function hazardHit(damage, label, color) {
+  player.hp -= damage;
+  player.flash = 1;
+  shake = 6;
+  sfx('hurt');
+  floatT(player.x,player.y,String(damage),color);
+  addMsg(label + ' · −' + damage + ' HP',color);
+}
+
+function tickPoison() {
+  player.poison--;
+  hazardHit(2,player.poison ? 'Poison · ' + player.poison + (player.poison === 1 ? ' turn left' : ' turns left') : 'Poison fades',hazardInfo.spores.color);
+}
+
+function triggerHazard(k) {
+  travel = [];
+  const kind = realm().hazard;
+  const color = hazardInfo[kind].color;
+  burst(player.x,player.y,color,20);
+  if (kind === 'vent') {
+    hazardHit(depth === MAXD ? 9 : 4,'Lava vent',color);
+    return;
+  }
+  hazards.delete(k);
+  if (kind === 'spores') {
+    player.poison = 3; // First tick occurs at the end of this move.
+    return;
+  }
+  hazardHit(7,'Shattering crystal',color);
+  if (player.hp <= 0) return;
+  for (const [dx,dy] of DIRS) {
+    const m = monsterAt(player.x+dx,player.y+dy);
+    if (!m || !canStep(player.x,player.y,dx,dy)) continue;
+    m.hp -= 14;
+    m.flash = 1;
+    floatT(m.x,m.y,'14',color);
+    if (m.hp <= 0) kill(m);
+  }
 }

@@ -10,6 +10,7 @@ function sfx(type) {
       level:[440,880,'square',.35,.07], stairs:[300,120,'triangle',.4,.08], die:[200,40,'sawtooth',.7,.1],
       smash:[182,36,'sawtooth',.13,.055], crumble:[106,26,'sawtooth',.38,.075],
       spring:[440,1320,'sine',.55,.08],
+      arrival:[165,44,'triangle',1.2,.17],
       warning:[220,540,'triangle',.24,.09], seal:[740,1470,'sine',.56,.09],
       door:[155,48,'triangle',.31,.12], chest:[720,1460,'sine',.29,.08],
       magic:[300,1200,'sine',.3,.08], kill:[300,60,'square',.15,.07] }[type];

@@ -28,7 +28,7 @@ function game() {
       seen.fill(0);
       for (let x = 2; x <= 8; x++) map[idx(x, 5)] = FLOOR;
       player.x = 3; player.y = 5;
-      monsters = []; items = []; traps.clear();
+      monsters = []; items = []; traps.clear(); hazards.clear();
       map[idx(4, 5)] = tile;
       computeFOV(); computeDist();
     }
@@ -112,6 +112,15 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       assert.equal(map[idx(player.x, player.y)], FLOOR);
       for (const m of monsters) assert.equal(map[idx(m.x, m.y)], FLOOR);
       for (const k of traps) assert.equal(map[k], FLOOR);
+      assert.ok(hazards.size > 0);
+      for (const k of hazards) {
+        const x = k % W, y = k / W | 0;
+        assert.equal(map[k], FLOOR);
+        assert.ok(!traps.has(k) && !monsterAt(x,y) && !itemAt(x,y));
+        assert.ok(DIRS.every(([a,b]) => !solid(x+a,y+b) && !traps.has(idx(x+a,y+b))));
+        assert.ok(!insideArena({arena:rooms[0]},x,y));
+        if (floorBoss()) assert.ok(!insideArena(floorBoss(),x,y));
+      }
       for (let k = 0; k < map.length; k++) {
         if (map[k] === CHEST) assert.ok(itemAt(k % W, k / W | 0));
         if (map[k] === DOOR) assert.ok(!itemAt(k % W, k / W | 0));
@@ -139,8 +148,16 @@ test('all ten depths keep objectives reachable and objects clear of spawns and t
       assert.ok(reachable.has(idx(end.cx, end.cy)));
       assert.ok([1, -1, W, -W].some(d => reachable.has(shop + d)));
       assert.equal(reachable.size, map.filter(t => !wallTile(t) && t !== FOUNTAIN && t !== MERCHANT).length);
+      // The critical path never requires stepping onto a regional hazard.
+      const safe = new Set([idx(player.x,player.y)]);
+      for (const k of safe) {
+        for (const d of [1,-1,W,-W]) {
+          if (reachable.has(k+d) && !hazards.has(k+d)) safe.add(k+d);
+        }
+      }
+      assert.equal(safe.size, reachable.size - hazards.size);
       // Explore all cardinal paths, opening every obstacle using real movement.
-      monsters = []; traps.clear();
+      monsters = []; traps.clear(); hazards.clear();
       const queue = new Set([idx(player.x, player.y)]);
       for (const k of queue) {
         for (const [dx, dy] of DIRS.slice(0, 4)) {
@@ -573,5 +590,119 @@ test('specials leave an escape after movement and cannot stack in tight corridor
     endTurn();
     assert.ok(monsterAt(4,5));
     assert.ok(!castingEnemy());
+  `);
+});
+
+test('routes bypass vents unless targeted, and the same vent can burn twice', () => {
+  game()(`
+    hall(FLOOR);
+    const k = idx(4,5);
+    hazards.add(k);
+    assert.equal(findPath(5,5).length,0);
+    assert.deepEqual(findPath(4,5),[k]);
+    for (let x=3; x<=5; x++) map[idx(x,4)] = FLOOR;
+    computeFOV();
+    const path = findPath(5,5);
+    assert.ok(path.length && !path.includes(k));
+    const hp = player.hp;
+    assert.ok(playerMove(1,0));
+    assert.equal(player.hp,hp-4);
+    assert.ok(playerMove(-1,0));
+    depth=MAXD;
+    assert.ok(playerMove(1,0));
+    assert.equal(player.hp,hp-4-9);
+    assert.ok(hazards.has(k));
+  `);
+});
+
+test('spores deal three ticks of poison, with potions and fountains as cures', () => {
+  game()(`
+    depth = 4;
+    for (const cure of ['none','potion','fountain']) {
+      hall(FLOOR);
+      const k = idx(4,5);
+      hazards.add(k);
+      player.hp = player.maxhp;
+      playerMove(1,0); endTurn();
+      assert.ok(!hazards.has(k));
+      assert.equal(player.poison,2);
+      assert.equal(player.hp,28);
+      if (cure === 'potion') assert.ok(useItem(1));
+      if (cure === 'fountain') {
+        map[idx(5,5)] = FOUNTAIN;
+        assert.ok(playerMove(1,0));
+      }
+      endTurn(); endTurn();
+      assert.equal(player.poison,0);
+      assert.equal(player.hp,cure === 'none' ? 24 : 30);
+    }
+    player.hp=2; player.poison=1; player.regen=20;
+    endTurn();
+    assert.equal(state,'dead');
+  `);
+});
+
+test('a shattering crystal can kill adjacent monsters and queues level choices once', () => {
+  game()(`
+    depth=7; hall(FLOOR);
+    const k=idx(4,5);
+    hazards.add(k);
+    player.xp=player.next-1;
+    const foe=spawn('rat',5,5), far=spawn('orc',6,5);
+    assert.ok(playerMove(1,0));
+    endTurn();
+    assert.equal(player.kills,1);
+    assert.ok(!monsters.includes(foe) && !hazards.has(k));
+    assert.equal(far.hp,far.maxhp);
+    assert.equal(menu,'level');
+    assert.equal(turn,0);
+    chooseUpgrade(0);
+    assert.equal(turn,1);
+    assert.equal(player.lvl,2);
+    hall(FLOOR);
+    hazards.add(k);
+    player.hp=7;
+    playerMove(1,0); endTurn();
+    assert.equal(state,'dead');
+  `);
+});
+
+test('an attack is skipped when the only escape is a regional hazard or a spike trap', () => {
+  game()(`
+    hall(FLOOR);
+    const imp = spawn('imp',6,5);
+    hazards.add(idx(2,5)); traps.add(idx(4,5));
+    assert.equal(strikeTiles(imp,MON.imp.skill).length,0);
+    hazards.clear();
+    assert.equal(strikeTiles(imp,MON.imp.skill).length,1);
+  `);
+});
+
+test('first sight introduces each boss once without spending a turn or revealing it through doors', () => {
+  game()(`
+    for (const d of [3,6,9,10]) {
+      depth=d; genLevel();
+      assert.ok(!introducingBoss());
+      hall(DOOR);
+      const boss=spawn(guardianType(),6,5);
+      computeFOV();
+      assert.ok(!boss.introduced);
+      travel=[idx(4,5)];
+      map[idx(4,5)]=OPEN_DOOR;
+      computeFOV();
+      assert.equal(bossIntro.boss,boss);
+      assert.ok(boss.introduced && introducingBoss());
+      assert.equal(travel.length,0);
+      assert.equal(turn,0);
+      bossIntro=null;
+      map[idx(4,5)]=DOOR;
+      computeFOV();
+      map[idx(4,5)]=OPEN_DOOR;
+      computeFOV();
+      assert.equal(bossIntro,null);
+      kill(boss);
+      while (menu === 'level') chooseUpgrade(0);
+      assert.ok(!introducingBoss());
+    }
   `);
 });
