@@ -16,7 +16,7 @@ function sprite(rows,pal={},dim=22) {
     if(outline){g.fillStyle='#060511';g.fillRect(X-1,Y,3,1);g.fillRect(X,Y-1,1,3)}
     else {g.fillStyle=colors[ch];g.fillRect(X,Y,1,1);fg.fillStyle='white';fg.fillRect(X,Y,1,1)}
   }));
-  return {img:c,flash:fl}
+  return {img:c,flash:fl,rows}
 }
 const knight=[
 '....RRHHHRR.........',

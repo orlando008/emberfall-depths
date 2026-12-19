@@ -15,6 +15,7 @@ function usePower() {
   }
   if (player.hero==='rogue') foes=[foes.sort((a,b)=>a.hp-b.hp)[0]];
   if (player.hero==='mage') foes=[foes[0]];
+  meleeEffect=null;
   powerEffect={start:performance.now(),hero:player.hero,x:player.x,y:player.y,tx:foes[0].x,ty:foes[0].y};
   player.readyTurn=turn+hero.cooldown;
   player.bt=1;

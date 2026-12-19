@@ -74,3 +74,11 @@
   #menu .row, #menu button.choice { margin-top:5px; padding:5px 8px; }
 }
 #menu .save {flex:none}
+#menu .loadout canvas {width:84px;height:84px;background:radial-gradient(#384562,#0c1325 70%);border-radius:6px}
+#menu .gear .info {min-width:0;overflow-wrap:anywhere}
+#menu .worn .gear {align-items:center;padding:9px 6px;gap:5px}
+#menu .worn .gear strong {font-size:15px}
+@media (max-width:460px) {
+  #menu .loadout canvas {width:64px;height:64px}
+  #menu .worn .gear canvas {width:54px;height:54px}
+}

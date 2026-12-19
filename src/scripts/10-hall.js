@@ -98,7 +98,7 @@ function heroCards(body) {
     const info=el('div');
     info.append(el('strong','','Resume '+heroTitle(p)+' · '+MODES[p.difficulty].name),
       el('span','desc','Depth '+d.depth+' · Turn '+d.turn+' · '+p.hp+'/'+p.maxhp+' HP'));
-    resume.append(art(heroArt(p)),info,el('span','','▶'));
+    resume.append(art(outfitArt(p)),info,el('span','','▶'));
     body.append(resume);
   }
   const modes=el('div','modes'), details=el('p','hint');
@@ -135,7 +135,7 @@ function heroCards(body) {
     b.style.setProperty('--hue',spec.color);
     b.setAttribute('aria-pressed',String(id===selectedHero));
     const portrait=el('span','portrait');
-    portrait.append(art(id));
+    portrait.append(art(outfitArt({hero:id,wpn:1,arm:0})));
     const bio=el('span','bio');
     bio.append(el('strong','',spec.name),
       el('span','numbers',(spec.hp+profile.upgrades.heart*2)+' HP  ·  '+(8+spec.crit)+'% crit'),
@@ -207,7 +207,7 @@ function profileRows(body) {
   for (const [index,{data}] of slots.entries()) {
     const b=control('','',()=>chooseProfile(index));
     b.setAttribute('aria-pressed',String(index===activeSlot));
-    b.append(art(data.run ? heroArt(data.run.player) : data.last),el('span','',data.name),
+    b.append(art(outfitArt(data.run?.player || {hero:data.last,wpn:1,arm:0})),el('span','',data.name),
       el('small','',data.run ? 'Depth '+data.run.depth+' · '+MODES[data.run.player.difficulty].name : 'No saved run'));
     list.append(b);
   }
@@ -245,7 +245,7 @@ function achievementRows(body) {
   const records=el('div','records');
   for (const [key,spec] of Object.entries(HEROES)) {
     const wins=profile.wins[key], record=el('span','');
-    record.append(art(key),spec.name+' · '+wins+(wins===1?' win':' wins'));
+    record.append(art(outfitArt({hero:key,wpn:1,arm:0})),spec.name+' · '+wins+(wins===1?' win':' wins'));
     records.append(record);
   }
   body.append(records);

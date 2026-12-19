@@ -150,3 +150,15 @@ test('each specialization schedules a distinct power cue without consuming game 
     assert.equal(cues.size,6);
   `);
 });
+
+test('swords, daggers and staffs have distinct melee cues',()=>{
+  audio()(`
+    const cues=new Set();
+    for (const style of ['sword','dagger','staff']) {
+      events.length=0;
+      assert.ok(playCue(engine,style,0));
+      cues.add(JSON.stringify(events));
+    }
+    assert.equal(cues.size,3);
+  `);
+});

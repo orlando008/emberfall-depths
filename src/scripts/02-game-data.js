@@ -13,8 +13,6 @@ const MON = {
   wraith:   { name:'Wraith',   hp:24,  atk:11, def:3, xp:24,  minD:7, maxD:10 },
   lich:     { name:'Lich',     hp:145, atk:19, def:5, xp:120, minD:10, maxD:10, boss:true }
 };
-const WEAPONS = [{ n:'Fists', a:0 }, { n:'Dagger', a:2 }, { n:'Short Sword', a:4 }, { n:'Longsword', a:6 }, { n:'War Axe', a:9 }, { n:'Runeblade', a:12 }];
-const ARMORS = [{ n:'Rags', d:0 }, { n:'Leather', d:1 }, { n:'Chainmail', d:3 }, { n:'Plate', d:5 }, { n:'Mythril', d:7 }];
 const DIRS = [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];
 
 let map, seen, vis, dist, rooms, torches, monsters, items, traps, trapFound;

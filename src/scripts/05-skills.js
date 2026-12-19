@@ -74,6 +74,7 @@ function useSkill() {
   const target=targets[0], rank=player.active;
   player.skillReady=turn+path.cooldown;
   travel=[];
+  meleeEffect=null;
   powerEffect={start:performance.now(),hero:player.hero,path:player.path,x:player.x,y:player.y,tx:target.x,ty:target.y};
   sfx(player.path);
   unlock('power');

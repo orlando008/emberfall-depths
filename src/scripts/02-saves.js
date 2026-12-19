@@ -123,7 +123,7 @@ function restoreRun(d) {
     actor.rx=actor.x; actor.ry=actor.y; actor.flash=actor.bt=0;
   }
   state='play'; travel=[]; log=[]; parts=[]; floats=[]; featNotices=[];
-  gearNotice=bossIntro=powerEffect=null; shake=0; help=false; facing=1;
+  gearNotice=bossIntro=powerEffect=meleeEffect=null; shake=0; help=false; facing=1;
   closeMenu();
   if (player.choices.length) openMenu('level');
   openings.clear(); computeFOV(); computeDist();

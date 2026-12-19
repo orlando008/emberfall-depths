@@ -35,7 +35,7 @@ function gearInfo(item, compare) {
 function gearRow(item, compare) {
   const row = el('div','row gear');
   row.style.setProperty('--accent', quality(item).color);
-  row.append(art(item.kind), gearInfo(item, compare));
+  row.append(art(gearArt(item)), gearInfo(item, compare));
   return row;
 }
 function header(title, badge) {
@@ -64,7 +64,8 @@ function drawInventory(body) {
   text.append(el('strong','',heroTitle(player)+' · '+spec.power+' · '+mode().name),
     el('span','',spec.detail),el('small','', 'F · '+(cooldown() ? cooldown()+' turns left' : 'Ready')+'  ·  '+player.earned+' Embers this run'));
   if (player.path) text.append(el('span','',pathOf().power+' · R · '+(skillCooldown()?skillCooldown()+' turns left':'Ready')));
-  summary.append(art(heroArt(player)),text);
+  summary.classList.add('loadout');
+  summary.append(art(outfitArt(player)),text);
   body.append(stats(),summary,control('Skill tree · T'+(skillPoints(player)?' · '+skillPoints(player)+' available':''),'study',()=>{ menu='skills'; syncMenu(); }));
   const worn = el('div','worn');
   for (const kind of ['weapon', 'armor']) {

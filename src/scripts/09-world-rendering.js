@@ -164,7 +164,7 @@ function drawWorld(now){
    }
    if((now/1700+k*.3)%1<.23)spark(u+T*.24,v-T*.27,4,col);
   }
-  drawSprite(SPR[it.kind],{rx:it.x,ry:it.y},it.kind==='amulet'?1.12:.87,Math.sin(now/310+k)*T*.04);
+  drawSprite(SPR[gear?gearArt(it):it.kind],{rx:it.x,ry:it.y},it.kind==='amulet'?1.12:.87,Math.sin(now/310+k)*T*.04);
   if(gear)rankGems(it,u,v+T*.35,Math.max(4,T*.15));
   ctx.globalAlpha=1;
  }
@@ -187,13 +187,13 @@ function drawWorld(now){
   const walk=Math.abs(player.rx-player.x)+Math.abs(player.ry-player.y);
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;
-  drawSprite(SPR[heroArt(player)],player,1.21,soundOptions.reduced?0:Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
+  drawEquippedHero(now,walk);
  }
  drawPower(now);
  drawDanger(now);
  // Angle a short slash along the attacker's actual lunge.
  for(const e of [player,...monsters]){
-  if(soundOptions.reduced||e.bt<=0||!vis[idx(e.x,e.y)])continue;
+  if((e===player && meleeEffect) || soundOptions.reduced||e.bt<=0||!vis[idx(e.x,e.y)])continue;
   ctx.save();ctx.translate((e.rx+.5)*T-camX,(e.ry+.5)*T-camY);
   ctx.rotate(Math.atan2(e.by,e.bx)+(.45-e.bt)*1.75);ctx.scale(T,T);
   ctx.globalAlpha=Math.sin(e.bt*Math.PI)*.88;ctx.fillStyle=e===player?'#fff1bb':'#ff7063';

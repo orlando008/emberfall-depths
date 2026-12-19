@@ -15,7 +15,7 @@ function gearIcon(it, x, y, size) {
   rect(x-size/2, y-size/2, size, size, color);
   rect(x-size/2+1, y-size/2+1, size-2, size-2, '#0b0d1d');
   glow(x, y, size * .62, color, .36);
-  icon(it.kind, x, y - size * .07, size * .86);
+  icon(gearArt(it), x, y - size * .07, size * .86);
   rankGems(it, x, y + size * .36, size * .15);
 }
 

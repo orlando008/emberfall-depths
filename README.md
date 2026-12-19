@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. Next up is [Phase 7.5 — Class-specific equipment and character artwork](ROADMAP.md#phase-75).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 7.5 — Class-specific equipment and character artwork](ROADMAP.md#phase-75).
 
 ## Sound and motion
 
@@ -116,6 +116,20 @@ Look for glowing corner marks on the floor. Automatic travel routes around these
 - **Spore pods** burst once. Poison costs 2 HP per turn for three turns, including the step onto the pod. It stops passive healing. Drink a potion or use a fountain to clear it early.
 - **Crystal traps** shatter once for 7 damage to you and 14 to each adjacent enemy. Lure a group next to a crystal to turn the trap against them.
 
+## Class equipment
+
+The Knight swings a sword, the Rogue strikes with daggers, and the Mage swings a staff. Move into an adjacent enemy to make a basic melee attack with any class. The Mage can still cast spells at range. Paired daggers make a single attack per turn.
+
+| Hero | Starting weapon | Starting armor | Highest weapon tier | Highest armor tier |
+| --- | --- | --- | --- | --- |
+| Knight | Rusty Sword | Worn Tunic | Runeblade | Mythril Plate |
+| Rogue | Iron Dagger | Tattered Leathers | Deathfangs | Nightweave Armor |
+| Mage | Wooden Staff | Faded Robes | Staff of Eternity | Celestial Robes |
+
+Each class has five [weapon tiers](ROADMAP.md#weapons) and five [armor tiers](ROADMAP.md#armor). The gear in chests, on the floor and in Copper’s shop matches your class. Both specializations keep the same equipment. Swapping gear updates your hero in the dungeon and backpack.
+
+Phase 7 profiles and unfinished runs load with the same stats, rarity, salvage values and merchant stock. The game uses your hero’s class to display each saved item. For example, a Mage’s Epic Dagger becomes an Epic Wooden Staff worth the same 5 ATK.
+
 ## Equipment rarity
 
 Open the backpack with **I** or **G**, or tap the pack button, hero panel or pickup banner. Inventory and trade actions cost no turns. Press **Esc** or use the close button to resume.
@@ -130,7 +144,7 @@ Open the backpack with **I** or **G**, or tap the pack button, hero panel or pic
 
 The starting chest contains at least Uncommon gear. Deeper floors improve the odds of higher rarities, with Legendary available from depth 4. Equipment in chests takes the better of two rolls. Each item keeps its original roll.
 
-Stronger gear equips automatically. Your old equipment and any weaker or equal finds stay in the backpack. The number in parentheses compares a find with your equipped item. For example, an Epic Dagger gives 5 ATK and beats a Common Short Sword with 4 ATK.
+Stronger gear equips automatically. Your old equipment and any weaker or equal finds stay in the backpack. The number in parentheses compares a find with your equipped item. For example, an Epic Iron Dagger gives 5 ATK and beats Common Twin Daggers with 4 ATK.
 
 - **Equip** swaps a spare with your current weapon or armor.
 - **Salvage** shows the gold value and asks you to confirm before destroying a spare. The value depends on the item's base tier, rarity and the depth where you acquired it.
@@ -164,7 +178,7 @@ Your backpack, gold and upgrades carry between floors and reset on a new run.
 7. Game flow and turn-based mechanics
 8. Keyboard and pointer input
 9. Per-frame state updates
-10. Dungeon objects, regional artwork, attack warnings, hero power effects and world rendering
+10. Dungeon objects, regional artwork, attack warnings, equipped hero sprites, melee animations, hero power effects and world rendering
 11. Equipment display, HUD, native dialogs, Hall of Heroes, sound settings, title screen and run recap
 12. Animation loop and run restoration
 

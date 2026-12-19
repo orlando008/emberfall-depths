@@ -1,5 +1,29 @@
 'use strict';
 
+// Saves contain slots and tiers. Resolve the class at display time, including
+// old saves, unopened chests and stock. No item needs a second identity.
+const WEAPONS = [0,2,4,6,9,12];
+const ARMORS = [0,1,3,5,7];
+const EQUIPMENT = {
+  knight: {
+    weapon:['Fists','Rusty Sword','Steel Sword','Longsword','Greatsword','Runeblade'],
+    armor:['Worn Tunic','Chainmail','Scale Armor','Plate Armor','Mythril Plate'],
+    swing:'sword'
+  },
+  rogue: {
+    weapon:['Fists','Iron Dagger','Twin Daggers','Serrated Daggers','Shadow Blades','Deathfangs'],
+    armor:['Tattered Leathers','Leather Armor','Studded Leather','Shadow Garb','Nightweave Armor'],
+    swing:'dagger'
+  },
+  mage: {
+    weapon:['Fists','Wooden Staff','Apprentice Staff','Crystal Staff','Archmage Staff','Staff of Eternity'],
+    armor:['Faded Robes','Apprentice Robes','Enchanted Robes','Archmage Robes','Celestial Robes'],
+    swing:'staff'
+  }
+};
+const gearName = (it,hero=player.hero) => EQUIPMENT[hero][it.kind][it.tier];
+const gearArt = (it,hero=player.hero) => hero+'-'+it.kind+'-'+it.tier;
+
 // Base equipment tier and rarity are independent. Old runs lack rarity and
 // retain their original stats as Common gear.
 const RARITIES = [
@@ -45,8 +69,7 @@ function equipped(kind) {
     ? {kind, tier: player.wpn, rarity: player.wpnRarity ?? 0, found: player.wpnFound ?? 1}
     : {kind, tier: player.arm, rarity: player.armRarity ?? 0, found: player.armFound ?? 1};
 }
-const gearName = it => (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier].n;
-const gearBase = it => it.kind === 'weapon' ? WEAPONS[it.tier].a : ARMORS[it.tier].d;
+const gearBase = it => (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier];
 const gearPower = it => gearBase(it) + quality(it).bonus;
 const pAtk = () => player.baseAtk + gearPower(equipped('weapon'));
 const pDef = () => player.baseDef + gearPower(equipped('armor'));

@@ -11,7 +11,7 @@ function drawSkillTree(host) {
     const points=skillPoints(player), path=PATHS[preview];
     tree.style.setProperty('--branch',path.color);
     const head=el('div','tree-head');
-    head.append(art(player.hero),el('strong','',HEROES[player.hero].name+' skills'),
+    head.append(art(outfitArt(player)),el('strong','',HEROES[player.hero].name+' skills'),
       el('span','',points+' point'+(points===1?'':'s')));
     const fork=el('div','fork');
     for (const [id,spec] of Object.entries(PATHS)) {
@@ -26,7 +26,7 @@ function drawSkillTree(host) {
       card.dataset.id=id;
       card.setAttribute('aria-pressed',String(preview===id));
       card.disabled=!!player.path && player.path!==id;
-      card.append(art(id),el('strong','',spec.name),el('small','',spec.power));
+      card.append(art(outfitArt({...player,path:id})),el('strong','',spec.name),el('small','',spec.power));
       fork.append(card);
     }
     const nodes=el('div','nodes');
