@@ -26,6 +26,15 @@ addEventListener('keydown', e => {
     if (!e.repeat) saveAndExit();
     return;
   }
+  if (e.code==='KeyT' && (!menu || menu==='skills' || menu==='pack')) {
+    e.preventDefault();
+    if (!e.repeat) {
+      if (menu==='skills') closeMenu();
+      else if (menu==='pack') menu='skills';
+      else openMenu('skills');
+    }
+    return;
+  }
   if (menu) {
     if (e.code === 'Escape' || e.code === 'KeyG' || e.code === 'KeyI') {
       e.preventDefault();
@@ -42,13 +51,17 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.repeat && (castingEnemy() || introducingBoss())) { e.preventDefault(); return; }
-  if (e.repeat && ['KeyF','Digit1','Digit2','Digit3'].includes(e.code)) return;
+  if (e.repeat && ['KeyF','KeyR','Digit1','Digit2','Digit3'].includes(e.code)) return;
   const now = performance.now();
   if (e.repeat && now - lastKey < 110) { e.preventDefault(); return; }
   travel = [];
   let acted = false, handled = true;
   if (KEYS[e.code]) acted = playerMove(KEYS[e.code][0], KEYS[e.code][1]);
   else if (e.code === 'KeyF') acted = usePower();
+  else if (e.code === 'KeyR') {
+    if (player.path) acted=useSkill();
+    else openMenu('skills');
+  }
   else if (e.code === 'Space' || e.code === 'Period' && !e.shiftKey || e.code === 'Numpad5') { acted = true; }
   else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === '>') { descend(); }
   else if (e.code === 'Digit1') acted = useItem(1);

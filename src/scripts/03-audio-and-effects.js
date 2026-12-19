@@ -55,6 +55,12 @@ function playCue(engine,type,t) {
       dust(300,.51,.3); note(135,.34,.093,0,196,'triangle'); note(95,.18,.2,.215,58); break;
     case 'chest':
       dust(620,.17,.28); note(180,.22,.15,0,90); chime([523,784,1046],.077,.09); break;
+    case 'paladin': chime([587,880,1175,1760],.058,.093,.55); break;
+    case 'berserker': dust(650,.36,.34); note(196,.46,.23,0,49); break;
+    case 'assassin': dust(3400,.09,.25); note(784,.21,.13,.04,110,'triangle'); break;
+    case 'ranger': note(310,.17,.15,0,1460); dust(1450,.15,.18,.11); break;
+    case 'pyro': dust(550,.59,.38); note(260,.42,.16,0,65); break;
+    case 'frost': chime([1976,1568,2349],.06,.07,.65); dust(3900,.21,.09); break;
     case 'knight':
       dust(480,.24,.4); note(176,.38,.25,0,54);
       [740,1119,1683].forEach(v=>note(v,.57,.071,.04)); break;

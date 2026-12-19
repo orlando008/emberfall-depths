@@ -32,6 +32,25 @@ Choose a hero on the title screen or after a run. Tap a card or press **1**, **2
 
 Press **F** or tap the hero portrait on the action bar. A successful power costs one turn. A failed attempt costs nothing. The portrait counts down until the next use. Open the backpack to review your power and Embers earned this run.
 
+### Skill trees and powers
+
+Open the skill tree with **T**, the **Skills** button on the action bar, or **Inventory → Skill tree**. You earn one point per level from 2 through 7, in addition to the usual stat choice. Select a portrait or talent to preview it. Use the button below the tree to spend a point. Choosing a stat closes the level-up screen and saves any unused points.
+
+The first point locks in one specialization for this run. **F** keeps your class power. **R** or the second action button uses the new power. They recharge separately. Ranged powers need a visible target within the listed number of clear steps and prioritize foes preparing an attack.
+
+| Hero | Path | R power | Range / cooldown | Passive | F mastery |
+| --- | --- | --- | --- | --- | --- |
+| Knight | Paladin | Judgment stuns and bypasses armor | 2 tiles / 7 turns | Sanctuary reduces charged damage | Holy ground heals per Bash target |
+| Knight | Berserker | Rend makes all adjacent foes bleed | Adjacent / 6 turns | Fury boosts melee damage at half health or less | War cry boosts Bash against bleeding foes |
+| Rogue | Assassin | Viper fang pierces the weakest neighbor and causes bleeding | Adjacent / 5 turns | Exploit boosts melee hits against bleeding foes | Execution empowers Ambush against injured foes at half health or less |
+| Rogue | Shadow Ranger | Pinning shot interrupts and stuns | 5 tiles / 7 turns | Quick draw shortens the cooldown on kills | Crossfire extends Ambush to 3 tiles |
+| Mage | Pyromancer | Fireburst ignites the target and visible neighbors | 4 tiles / 7 turns | Kindling ignites foes on melee hits | Flashover strengthens Arc Bolt against burning foes |
+| Mage | Frost Weaver | Ice lance freezes and interrupts | 4 tiles / 7 turns | Ice armor reduces melee damage while the lance recharges | Shatter boosts Arc Bolt against frozen foes |
+
+Each path branches into two ranks of upgrades for **R** and two ranks of a passive talent. Learn one rank of each to unlock the final mastery for **F**. All six points fit into a complete tree. Saved runs retain the path, ranks, cooldowns and enemy effects. A Phase 6 save gets the points for levels already earned when you resume.
+
+**Burn** and **bleed** damage enemies before they act, beginning on the turn of the hit. Bleeding also reduces their melee damage by 3, to a minimum of 1. **Stun** cancels a charged attack and skips one action. **Freeze** cancels the attack and skips two actions, or one for a boss. The marker above an enemy shows remaining turns. Try Ice Lance followed by Arc Bolt with Shatter against an ordinary foe.
+
 ### Difficulty
 
 Choose a difficulty before descending. Your choice lasts for the whole run. Enemy bonuses increase gradually through depth 6. Permanent upgrades always benefit the hero without making enemies stronger.
@@ -138,10 +157,10 @@ Your backpack, gold and upgrades carry between floors and reset on a new run.
 
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
-3. Game data, regions, gear, merchant stock, level-up choices, hero definitions and persistent profiles
+3. Game data, regions, gear, merchant stock, level-up choices, heroes, skill trees and persistent profiles
 4. Original score, Web Audio synthesis, sound cues and combat effects
 5. Procedural level generation
-6. Field of view, pathfinding, enemy special attacks and hero powers
+6. Field of view, pathfinding, enemy special attacks, hero powers and status effects
 7. Game flow and turn-based mechanics
 8. Keyboard and pointer input
 9. Per-frame state updates
@@ -153,6 +172,8 @@ There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, salvage, trading, level-up choices, guardian encounters, special attacks, hazards, classes, specializations, status effects, achievements, profile persistence and connectivity across all ten depths. Playing requires only a browser.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. The output compares wins, deaths by depth and potion supplies on first sight of the Lich. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
+
+To simulate a specialization, pass the hero, difficulty, starting upgrades and path, for example `node tools/balance.cjs 24 mage nightmare fresh frost`. Use `paladin` or `berserker` for Knight, `assassin` or `ranger` for Rogue, and `pyro` or `frost` for Mage. The simulated player learns the power, one rank in each branch, the mastery and then the remaining ranks.

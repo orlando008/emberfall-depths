@@ -1,0 +1,57 @@
+#menu.level {width:min(822px,calc(100vw - 24px))}
+#menu.level .body {display:grid;grid-template-columns: minmax(0, .88fr) minmax(0,1.12fr);gap:16px}
+#menu.level .choice {padding:10px;gap:8px}
+#menu.level .choice strong {font-size:18px}
+#menu .tree {background:#0a1020;border:1px solid #49506a;border-radius:6px;padding:11px;box-sizing:border-box}
+#menu .tree-head,#menu .talent,#menu .study {display:flex;align-items:center;gap:7px}
+#menu .tree-head {justify-content:center;font:bold 17px Georgia;color:#ffe3a9}
+#menu .tree-head span {color:#8af4cd;font:bold 13px monospace;margin-left:auto}
+#menu .tree-head canvas,#menu .talent canvas {width:28px;height:28px}
+#menu .fork,#menu .nodes {display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:18px}
+#menu .fork::before,#menu .nodes::before,#menu .nodes::after {
+  position:absolute;content:'';height:9px;left:24%;right:24%;top:8px;
+  border:1px solid #907858;border-bottom:none;border-radius:4px 4px 0 0;pointer-events:none
+}
+#menu .fork {background:linear-gradient(#907858,#907858) center top / 1px 8px no-repeat}
+#menu .path {display:flex;flex-direction:column;align-items:center;padding:4px 1px 8px;gap:2px;
+  background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--hue) 25%,#101426),#131b30 72%)}
+#menu .path strong {color:var(--hue);font:bold 17px Georgia}
+#menu .path canvas {width:80px;height:80px;filter:drop-shadow(0 4px 0 #0004)}
+#menu .path:disabled {filter:grayscale(.9);opacity:.52}
+#menu .path[aria-pressed=true] {border-color:var(--hue);box-shadow:inset 0 -2px var(--hue)}
+#menu .nodes {background:linear-gradient(var(--branch),var(--branch)) 24% top / 1px 10px no-repeat;row-gap:18px}
+#menu .nodes.right {background-position:76% top}
+#menu .nodes::before,#menu .nodes::after {border-color:var(--branch)}
+#menu .nodes::after {top:auto;bottom:61px;transform:rotate(180deg)}
+#menu .talent {height:52px;padding:4px 6px;text-align:left;font-size:13px;background:#17253e;border-color:#606d85}
+#menu .talent[aria-pressed=true] {border-color:var(--branch);background:#30344e}
+#menu .talent span {display:grid;gap:3px}
+#menu .talent small,#menu .path small {font-size:12px;font-weight:normal;color:#c4d1e8}
+#menu .mastery {grid-column:span 2;justify-self:center;width:56%;position:relative;justify-content:center}
+#menu .mastery::before {position:absolute;content:'';top:-10px;left:50%;height:9px;border-left:1px solid var(--branch)}
+#menu .skill-info {margin:10px 0 8px;color:#d9e2f7;font-size:13px;line-height:1.4;min-height:74px}
+#menu .skill-info strong {color:var(--branch);display:block;margin-bottom:3px}
+#menu .learn,#menu .study {width:100%;justify-content:center}
+#menu .study {margin:9px 0;color:#a4f9db}
+#menu .bank {color:#9feacd;font-size:13px;line-height:1.45;text-align:center}
+@media (max-width:739px) {
+  #menu.level {width:min(462px,calc(100vw - 20px))}
+  #menu.level .body {display:block}
+  #menu.level .reward,#menu.level .stats {margin-bottom:5px}
+  #menu.level .choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #menu.level .choice {padding:6px 2px;flex-direction:column;gap:3px;text-align:center;margin:0}
+  #menu.level .choice strong {font-size:14px}
+  #menu.level .choice span {font-size:11px}
+  #menu.level .choice canvas {width:28px;height:28px}
+  #menu.level .choice kbd {display:none}
+  #menu.level h3 {margin:8px auto;text-align:center}
+  #menu .bank {font-size:12px;margin:6px 0}
+}
+@media(max-width:460px),(max-height:700px) {
+  #menu .tree {padding:7px}
+  #menu .path canvas {width:60px;height:60px}
+  #menu .path strong {font-size:15px}
+  #menu .talent {font-size:12px;gap:4px;padding:3px}
+  #menu .talent canvas {width:22px;height:22px}
+  #menu .skill-info {min-height:0;font-size:12px}
+}

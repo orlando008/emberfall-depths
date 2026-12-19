@@ -39,7 +39,7 @@ function startDescent() {
     hallPage='confirm';
     const content=heroHall.querySelector('.content');
     content.replaceChildren(el('strong','','Retire this run?'),
-      el('p','desc','Your '+HEROES[saved.player.hero].name+' on depth '+saved.depth+' will be added to history. You keep your Embers and achievements, but cannot resume this run.'));
+      el('p','desc','Your '+heroTitle(saved.player)+' on depth '+saved.depth+' will be added to history. You keep your Embers and achievements, but cannot resume this run.'));
     const footer=heroHall.querySelector('footer');
     const cancel=control('Cancel','',()=>{showHall('heroes'); focusStart();});
     footer.replaceChildren(el('span','status',HEROES[selectedHero].name+' · '+MODES[selectedMode].name),
@@ -96,9 +96,9 @@ function heroCards(body) {
       restoreRun(d);
     });
     const info=el('div');
-    info.append(el('strong','','Resume '+HEROES[p.hero].name+' · '+MODES[p.difficulty].name),
+    info.append(el('strong','','Resume '+heroTitle(p)+' · '+MODES[p.difficulty].name),
       el('span','desc','Depth '+d.depth+' · Turn '+d.turn+' · '+p.hp+'/'+p.maxhp+' HP'));
-    resume.append(art(p.hero),info,el('span','','▶'));
+    resume.append(art(heroArt(p)),info,el('span','','▶'));
     body.append(resume);
   }
   const modes=el('div','modes'), details=el('p','hint');
@@ -144,7 +144,7 @@ function heroCards(body) {
     b.append(portrait,bio);
     cards.append(b);
   }
-  body.append(cards,el('p','hint','Pick a hero with 1–3 or tap a card. In combat, press F or tap your hero to use a power.'));
+  body.append(cards,el('p','hint','Pick a hero with 1–3 or tap a card. Open skills with T. Choose a path at level 2.'));
 }
 
 function legacyRows(body) {
@@ -207,7 +207,7 @@ function profileRows(body) {
   for (const [index,{data}] of slots.entries()) {
     const b=control('','',()=>chooseProfile(index));
     b.setAttribute('aria-pressed',String(index===activeSlot));
-    b.append(art(data.run?.player.hero || data.last),el('span','',data.name),
+    b.append(art(data.run ? heroArt(data.run.player) : data.last),el('span','',data.name),
       el('small','',data.run ? 'Depth '+data.run.depth+' · '+MODES[data.run.player.difficulty].name : 'No saved run'));
     list.append(b);
   }
@@ -232,10 +232,10 @@ function profileRows(body) {
   for (const h of profile.history) {
     const row=el('div','entry'), info=el('div');
     const label={win:'Victory',dead:'Fallen',retired:'Retired'}[h.result];
-    info.append(el('strong','',label+' · '+HEROES[h.hero].name+' · '+MODES[h.difficulty].name),
+    info.append(el('strong','',label+' · '+heroTitle(h)+' · '+MODES[h.difficulty].name),
       el('span','desc','Depth '+h.depth+' · Level '+h.level+' · '+h.kills+' kills · '+h.turn+' turns'),
       el('small','',new Date(h.date).toLocaleDateString()+' · +'+h.earned+' Embers'));
-    row.append(art(h.result==='win'?'amulet':h.hero),info);
+    row.append(art(h.result==='win'?'amulet':heroArt(h)),info);
     body.append(row);
   }
 }

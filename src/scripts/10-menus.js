@@ -61,10 +61,11 @@ function drawInventory(body) {
   const spec=heroOf();
   const summary=el('div','row');
   const text=el('div','info');
-  text.append(el('strong','',spec.name+' · '+spec.power+' · '+mode().name),
+  text.append(el('strong','',heroTitle(player)+' · '+spec.power+' · '+mode().name),
     el('span','',spec.detail),el('small','', 'F · '+(cooldown() ? cooldown()+' turns left' : 'Ready')+'  ·  '+player.earned+' Embers this run'));
-  summary.append(art(player.hero),text);
-  body.append(stats(),summary);
+  if (player.path) text.append(el('span','',pathOf().power+' · R · '+(skillCooldown()?skillCooldown()+' turns left':'Ready')));
+  summary.append(art(heroArt(player)),text);
+  body.append(stats(),summary,control('Skill tree · T'+(skillPoints(player)?' · '+skillPoints(player)+' available':''),'study',()=>{ menu='skills'; syncMenu(); }));
   const worn = el('div','worn');
   for (const kind of ['weapon', 'armor']) {
     const item = equipped(kind);
@@ -119,6 +120,7 @@ function drawLevel(body) {
   const bonus = choice.level % 2 === 0 ? '  ·  +1 attack' : '';
   body.append(el('div','reward','+6 maximum HP  ·  Health restored' + bonus),
     stats(), el('h3','','Choose one upgrade'));
+  const choices=el('div','choices');
   levelOptions().forEach((option,i) => {
     const b = control('', 'row choice', () => {
       if (choice === player.choices[0]) chooseUpgrade(i);
@@ -127,8 +129,9 @@ function drawLevel(body) {
     const label = el('div','info');
     label.append(el('strong','',option.name), el('span','',option.effect));
     b.append(art(option.icon),label,el('kbd','',String(i+1)));
-    body.append(b);
+    choices.append(b);
   });
+  body.append(choices,el('p','bank','Choose a stat to continue. Spend skill points here or later in your backpack.'));
 }
 function refreshMenu(message, item) {
   const previous = dialog.querySelector('.body');
@@ -139,8 +142,15 @@ function refreshMenu(message, item) {
   const body = el('div','body');
   if (menu === 'level') {
     header('Level ' + player.choices[0].level, 'star');
-    drawLevel(body);
+    const statsPanel=el('div');
+    drawLevel(statsPanel);
+    body.append(statsPanel);
+    drawSkillTree(body);
     dialog.append(body);
+  } else if (menu==='skills') {
+    header('Skill tree','star');
+    drawSkillTree(body);
+    dialog.append(body,control('Back to inventory','',()=>{ menu='pack'; syncMenu(); }));
   } else {
     const trade = menu === 'trade';
     header(trade ? 'Copper’s Shop' : 'Inventory', trade ? 'merchant' : null);

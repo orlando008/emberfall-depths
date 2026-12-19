@@ -137,3 +137,16 @@ test('audio tolerates absent browser APIs and corrupt or out-of-range preference
   prefs='{"music":-8,"effects":101,"quiet":"yes"}';
   audio(store)(`assert.equal(soundOptions.music,0);assert.equal(soundOptions.effects,100);assert.equal(muted,false)`);
 });
+
+test('each specialization schedules a distinct power cue without consuming game randomness',()=>{
+  audio()(`
+    const cues=new Set();
+    for (const path of ['paladin','berserker','assassin','ranger','pyro','frost']) {
+      events.length=0;
+      assert.ok(playCue(engine,path,0));
+      assert.ok(events.length>0);
+      cues.add(JSON.stringify(events));
+    }
+    assert.equal(cues.size,6);
+  `);
+});

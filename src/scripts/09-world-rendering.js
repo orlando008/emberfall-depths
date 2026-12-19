@@ -176,6 +176,7 @@ function drawWorld(now){
   if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
   if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
   drawSprite(m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type],m,s,bob,m.type==='rat'&&player.x>m.x);
+  if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)));
   if(m.hp<m.maxhp||m.boss){
     const width=T*(m.boss?1.3:.75),y=v-T*(m.boss?1.15:.73);
     rect(u-width/2-2,y-2,width+4,8,'#0e0817');rect(u-width/2,y,width,4,'#452236');
@@ -186,7 +187,7 @@ function drawWorld(now){
   const walk=Math.abs(player.rx-player.x)+Math.abs(player.ry-player.y);
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;
-  drawSprite(SPR[player.hero],player,1.21,soundOptions.reduced?0:Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
+  drawSprite(SPR[heroArt(player)],player,1.21,soundOptions.reduced?0:Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1,facing<0);
  }
  drawPower(now);
  drawDanger(now);

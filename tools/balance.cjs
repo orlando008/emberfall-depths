@@ -5,17 +5,18 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {compileFunction} = require('node:vm');
-const files = ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-saves',
-  '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '06-gameplay'];
+const files = ['00-setup', '02-game-data', '02-regions', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-saves',
+  '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay'];
 const code = files.map(f => readFileSync(join(__dirname, '../src/scripts', f + '.js'), 'utf8'));
 
 // Compile the classic scripts in one scope. Isolate the simulated random stream
 // and stub the canvas, keyboard and menu globals used by the browser.
-const simulate = compileFunction([...code, 'return (' + play.toString() + ')(seed, explore, hero, difficulty, legacy);'].join('\n'),
+const simulate = compileFunction([...code, 'return (' + play.toString() + ')(seed, explore, hero, difficulty, legacy, path);'].join('\n'),
   ['Math', 'document', 'window', 'innerWidth', 'innerHeight', 'addEventListener',
-    'buttons', 'facing', 'help', 'seed', 'explore', 'hero', 'difficulty', 'legacy']);
+    'buttons', 'facing', 'help', 'seed', 'explore', 'hero', 'difficulty', 'legacy', 'path']);
 
-function play(seed, explore, hero, difficulty, legacy) {
+function play(seed, explore, hero, difficulty, legacy, path) {
+  if (path && PATHS[path]?.hero!==hero) throw Error('Choose a path for this hero');
   muted = true;
   Math.random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
   const distance = m => Math.max(Math.abs(m.x-player.x),Math.abs(m.y-player.y));
@@ -56,6 +57,11 @@ function play(seed, explore, hero, difficulty, legacy) {
   let floor = 0, shop = false, loot, potionsAtLich;
   while (state === 'play' && turn < 1800) {
     if (menu === 'level') {
+      if (path) {
+        for (const key of [path,'active','passive','mastery','active','passive']) {
+          if (skillPoints(player) && learnSkill(key)) break;
+        }
+      }
       chooseUpgrade(player.lvl % 2 === 0 ? 1 : 0);
       continue;
     }
@@ -87,8 +93,15 @@ function play(seed, explore, hero, difficulty, legacy) {
     }
     const enemy = monsters.filter(m => distance(m) === 1 && canStep(player.x,player.y,m.x-player.x,m.y-player.y))
       .sort((a,b) => a.hp-b.hp)[0];
+    // A finishing Ambush refunds cooldown. Use it before starting a bleed.
+    const finisher=hero==='rogue' && enemy && !cooldown() && enemy.hp<=2*pAtk()-enemy.def+masteryBonus(enemy);
+    if (player.path && !finisher && !skillCooldown() && (!caster || ['frost','ranger','paladin'].includes(path)) &&
+        powerTargets(pathOf().range).length && useSkill()) {
+      endTurn();
+      continue;
+    }
     if (hero && !cooldown() && (!caster || hero==='knight') &&
-        (enemy || hero==='mage' && monsters.some(m=>vis[idx(m.x,m.y)] && distance(m)<=4)) && usePower()) {
+        (enemy || hero==='mage' && powerTargets(4).length || path==='ranger' && player.mastery && powerTargets(3).length) && usePower()) {
       endTurn();
       continue;
     }
@@ -119,6 +132,7 @@ const count = Number(process.argv[2] ?? 20);
 if (!Number.isSafeInteger(count) || count < 1) throw Error('Supply a positive run count');
 const hero = process.argv[3];
 if (hero && !['knight','rogue','mage'].includes(hero)) throw Error('Choose knight, rogue or mage');
+const path=process.argv[6];
 const difficulty=process.argv[4] || 'normal', legacy=process.argv[5]==='max';
 if (!['normal','hard','nightmare'].includes(difficulty)) throw Error('Choose normal, hard or nightmare');
 const documentStub = {getElementById: () => ({getContext() {}})};
@@ -126,7 +140,7 @@ for (const explore of [false,true]) {
   const deaths = Array(10).fill(0);
   let wins = 0, potions = 0, encounters = 0;
   for (let n=0; n<count; n++) {
-    const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero, difficulty, legacy);
+    const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero, difficulty, legacy, path);
     if (result.state === 'win') wins++;
     else deaths[result.depth-1]++;
     if (result.potionsAtLich !== undefined) {
@@ -134,7 +148,7 @@ for (const explore of [false,true]) {
       encounters++;
     }
   }
-  console.log(difficulty, legacy?'max':'fresh', hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
+  console.log(difficulty, legacy?'max':'fresh', path || hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
     wins, count, deaths, encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
   });
 }
