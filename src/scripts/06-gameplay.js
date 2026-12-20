@@ -377,7 +377,7 @@ function useItem(n) {
   }
   if (n === 2) {
     if (!player.scrollMap) { addMsg('You have no Scrolls of Mapping.', '#888'); return false; }
-    player.scrollMap--; sfx('magic');
+    player.scrollMap--; sightVersion++; sfx('magic');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (!isWall(x, y)) { seen[idx(x, y)] = 1; for (const [dx, dy] of DIRS) if (inb(x + dx, y + dy)) seen[idx(x + dx, y + dy)] = 1; }
     }

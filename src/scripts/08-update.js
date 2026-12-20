@@ -4,16 +4,24 @@ function update(dt) {
   const now = performance.now();
   for (const [k, fx] of openings) if (now - fx.start > 900) openings.delete(k);
   const lerp = Math.min(1, dt * 16);
-  const ents = player ? [player, ...(monsters || [])] : [];
-  for (const e of ents) {
-    e.rx += (e.x - e.rx) * lerp; e.ry += (e.y - e.ry) * lerp;
-    e.flash = Math.max(0, e.flash - dt * 6); e.bt = Math.max(0, e.bt - dt * 7);
+  if (player) {
+    updateActor(player,dt,lerp);
+    for (const m of monsters) updateActor(m,dt,lerp);
   }
   shake = Math.max(0, shake - dt * 40);
-  for (const f of floats) f.life -= dt * 1.1;
-  floats = floats.filter(f => f.life > 0);
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 6; p.life -= dt; }
-  parts = parts.filter(p => p.life > 0);
+  // Compact in place in draw order, including frames with no effects.
+  let kept=0;
+  for (const f of floats) {
+    f.life -= dt * 1.1;
+    if(f.life>0)floats[kept++]=f;
+  }
+  floats.length=kept;
+  kept=0;
+  for (const p of parts) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 6; p.life -= dt;
+    if(p.life>0)parts[kept++]=p;
+  }
+  parts.length=kept;
   if (state === 'play' && !menu && travel.length) {
     travelT -= dt;
     if (travelT <= 0) {
@@ -30,3 +38,7 @@ function update(dt) {
   }
 }
 
+function updateActor(e,dt,lerp) {
+  e.rx += (e.x - e.rx) * lerp; e.ry += (e.y - e.ry) * lerp;
+  e.flash = Math.max(0, e.flash - dt * 6); e.bt = Math.max(0, e.bt - dt * 7);
+}

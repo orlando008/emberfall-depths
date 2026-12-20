@@ -56,6 +56,31 @@ function heroPanel(x,y,w,height,compact){
  icon('coin',v-55,y+95,18);icon('skull',v-55,y+117,18);
  type(p.gold,v,y+96,gold,14,'right');type(p.kills,v,y+118,milk,14,'right')
 }
+// The terrain changes on a new floor, a turn or a map reveal. Draw live
+// markers separately so pickups, enemies and the player pulse stay current.
+let miniTerrain;
+function paintTerrain(g,x,y,ms){
+ g.fillStyle='#080c18';g.fillRect(x,y,W*ms,H*ms);
+ const hazardColor=hazardInfo[realm().hazard].color;
+ for(let k=0;k<W*H;k++){
+  if(!seen[k])continue;
+  const tile=map[k];
+  g.fillStyle=hazards.has(k)?hazardColor:wallTile(tile)?'#2d344c':
+   tile===MERCHANT?'#ffe289':tile===FOUNTAIN?'#48efea':tile===DOOR?'#bf7448':
+   tile===STAIRS?'#ffb24a':vis[k]?'#8696aa':'#495970';
+  g.fillRect(x+k%W*ms,y+(k/W|0)*ms,ms,ms);
+ }
+}
+function drawMiniTerrain(x,y,ms){
+ // Fractional device pixels need the original edge antialiasing.
+ if(!Number.isInteger(DPR))return paintTerrain(ctx,x,y,ms);
+ if(!miniTerrain || miniTerrain.map!==map || miniTerrain.turn!==turn || miniTerrain.version!==sightVersion){
+  const image=miniTerrain?.image || cnv(W,H);
+  paintTerrain(image.getContext('2d'),0,0,1);
+  miniTerrain={image,map,turn,version:sightVersion};
+ }
+ ctx.drawImage(miniTerrain.image,x,y,W*ms,H*ms);
+}
 function mini(x,y,ms,compact,now){
  const w=W*ms,h=H*ms;
  panel(x-10,y-36,w+20,h+67);
@@ -67,11 +92,8 @@ function mini(x,y,ms,compact,now){
  const label=player.journey?stageLabel(player,depth):(compact?'D':'Depth ')+depth+' · '+mode().name;
  type(label,x+2,y-17,mode().color,compact?11:14,'left',sans,true,w-(compact?38:66));
  type(compact && player.journey!=='daily'?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
- rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
- for(let j=0;j<W*H;j++){
-   if(!seen[j])continue;
-   rect(x+j%W*ms,y+(j/W|0)*ms,ms,ms,hazards.has(j)?hazardInfo[realm().hazard].color:wallTile(map[j])?'#2d344c':map[j]===MERCHANT?'#ffe289':map[j]===FOUNTAIN?'#48efea':map[j]===DOOR?'#bf7448':map[j]===STAIRS?'#ffb24a':vis[j]?'#8696aa':'#495970')
- }
+ rect(x-1,y-1,w+2,h+2,'#4d5261');
+ drawMiniTerrain(x,y,ms);
  for(const site of dungeon.sites)if(seen[site.k])diamond(x+(site.k%W+.5)*ms,y+((site.k/W|0)+.5)*ms,ms*1.7,SITES[site.kind].color);
  for(const it of items)if(it.seen){
    if(it.kind==='folio' || it.kind==='dawn' || it.kind==='amulet'){
@@ -116,26 +138,35 @@ function sound(x,y,s){
  else for(let r of [6,10]){ctx.beginPath();ctx.arc(-1,0,r,-.9,.9);ctx.stroke()}
  ctx.restore()
 }
+// Repeated status effects can change a log entry in place. Rewrap only
+// when the text or its layout changes. Discarded entries can be collected.
+const wrappedMessages=new WeakMap();
 function messages(x,y,w,rows,small){
- const lines=log.slice(-rows),lh=small?17:21,size=small?12:14;
- if(!lines.length)return;
- const txt=[];
+ if(!log.length)return;
+ const lh=small?17:21,size=small?12:14,last=log.at(-1),txt=[];
  ctx.font='bold '+size+'px '+sans;
- for(const l of lines){
-  let line='';
-  for(const word of l.text.split(' ')){
-   if(line&&ctx.measureText(line+' '+word).width>w-40){txt.push([line,l]);line=''}
-   line+=(line?' ':'')+word
+ for(let i=Math.max(0,log.length-rows);i<log.length;i++){
+  const l=log[i];
+  let wrap=wrappedMessages.get(l);
+  if(!wrap || wrap.text!==l.text || wrap.w!==w || wrap.size!==size){
+   wrap={w,size,text:l.text,lines:[]};
+   let line='';
+   for(const word of l.text.split(' ')){
+    if(line&&ctx.measureText(line+' '+word).width>w-40){wrap.lines.push([line,l]);line=''}
+    line+=(line?' ':'')+word
+   }
+   wrap.lines.push([line,l]);
+   wrappedMessages.set(l,wrap);
   }
-  txt.push([line,l]);
+  txt.push(...wrap.lines);
  }
  const show=txt.slice(-rows),h=show.length*lh+20;
  panel(x,y-h,w,h);
  show.forEach(([v,l],j)=>{
   const u=y-h+20+lh*j;
-  ctx.globalAlpha=l===lines.at(-1)?1:.68;
-  if(l===lines.at(-1)&&(!j||show[j-1][1]!==l))diamond(x+15,u,5,gold);
-  type(v,x+27,u,l.color==='#888'?mutedInk:l.color,size,'left',sans,l===lines.at(-1),w-38);
+  ctx.globalAlpha=l===last?1:.68;
+  if(l===last&&(!j||show[j-1][1]!==l))diamond(x+15,u,5,gold);
+  type(v,x+27,u,l.color==='#888'?mutedInk:l.color,size,'left',sans,l===last,w-38);
  });
  ctx.globalAlpha=1;
  return {x,y:y-h,w,h};
@@ -208,27 +239,35 @@ function mainButton(x,y,w,h,name,now){
 function drawTitle(now){
  buttons=[];cv.style.cursor='pointer';
  const x=VW/2,portrait=VW/VH<.85;
- rect(0,0,VW,VH,'#050711');
  const tall=portrait && dawnCover.complete && dawnCover.naturalWidth;
  const art=tall?dawnCover:cover;
  const ratio=tall?941/1672:1672/941;
  const w=tall?Math.min(VW*1.08,VH*ratio):Math.min(VH*ratio,VW*1.36);
  const h=w/ratio,top=(VH-h)*(tall?.35:.28);
  const left=(VW-w)/2;
- if(cavern.naturalWidth)ctx.drawImage(cavern,0,0,VW,VH);
- if(art.naturalWidth){
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(art,left,top,w,h);ctx.imageSmoothingEnabled=false;
+ const paint=g=>{
+  g.fillStyle='#050711';g.fillRect(0,0,VW,VH);
+  if(cavern.naturalWidth)g.drawImage(cavern,0,0,VW,VH);
+  if(!art.naturalWidth)return;
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.drawImage(art,left,top,w,h);g.imageSmoothingEnabled=false;
   if(left>0){
     for(const edge of [-1,1]){
-      const u=x+edge*w/2,g=ctx.createLinearGradient(u,0,u-edge*w*.08,0);
-      g.addColorStop(0,'#040610');g.addColorStop(1,'#04061000');
-      rect(u,top,-edge*w*.08,h,g);rect(u,0,edge*left,VH,'#040610');
+      const u=x+edge*w/2,shade=g.createLinearGradient(u,0,u-edge*w*.08,0);
+      shade.addColorStop(0,'#040610');shade.addColorStop(1,'#04061000');
+      g.fillStyle=shade;g.fillRect(u,top,-edge*w*.08,h);
+      g.fillStyle='#040610';g.fillRect(u,0,edge*left,VH);
     }
   }
-  if(top>0)rect(0,0,VW,top+h*.05,grad(top,h*.05,'#050711','#05071100'));
-  if(!soundOptions.reduced)coverLight(left,top,w,h,tall,now);
- }else type('EMBERFALL DEPTHS',x,VH*.28,gold,44,'center',serif,true,VW*.92);
+  if(top>0){
+    g.fillStyle=grad(top,h*.05,'#050711','#05071100');
+    g.fillRect(0,0,VW,top+h*.05);
+  }
+ };
+ if(art.complete && art.naturalWidth && cavern.complete)drawBackdrop(tall?'tall':'wide',paint);
+ else paint(ctx);
+ if(!art.naturalWidth)type('EMBERFALL DEPTHS',x,VH*.28,gold,44,'center',serif,true,VW*.92);
+ else if(!soundOptions.reduced)coverLight(left,top,w,h,tall,now);
  const fade=top+h*(tall?.69:.70);
  rect(0,fade,VW,VH-fade,grad(fade,h*.30,'#03040c00','#05050ec9','#050711'));
  cinders(now,Math.round(VW/12));
