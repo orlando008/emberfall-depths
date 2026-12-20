@@ -20,7 +20,8 @@ function drawSiteMenu(body,site,message) {
   if (kind==='puzzle') {
     body.classList.add('seals');
     const runes=site.order.length===4?DEEP_RUNES:RUNES;
-    line('Use each seal once to open a passage and win a gem.');
+    line(runes===DEEP_RUNES ? 'Line up four seals to open a path and win a gem.' :
+      'Use each seal once to open a passage and win a gem.');
     const clue=el('div','inscription');
     for (const text of sealClues(site)) clue.append(el('div','',text));
     body.append(clue);

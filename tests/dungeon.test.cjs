@@ -2172,6 +2172,7 @@ test('lost pages are safe optional pickups and their Library entries survive dea
   const store=memoryStorage();
   game(store)(`
     for(let pass=0;pass<2;pass++)for(depth=1;depth<=25;depth++){
+      if(depth===1)delete player.lastSealPattern; // Each pass starts a new descent.
       genLevel();
       const pages=items.filter(o=>o.kind==='folio');
       assert.equal(pages.length,[2,5,8,12,15,18,21,24].includes(depth)?1:0);
@@ -2900,11 +2901,13 @@ test('each Hall inscription admits exactly one order and every later clue matter
     }
     // Solve the displayed words independently of the template indices.
     function matches(order,line){
-      const [a,b]=line.match(/Sun|Moon|Leaf|Star/g).map(id=>order.indexOf(id));
+      const [a,b,c]=line.match(/Sun|Moon|Leaf|Star/g).map(id=>order.indexOf(id));
       if(line.includes('goes first'))return a===0;
       if(line.includes('follows'))return a===b+1;
       if(line.includes('before'))return a<b;
-      if(line.includes('between'))return Math.abs(a-b)===2;
+      if(line.includes('somewhere between'))return b<a && a<c || c<a && a<b;
+      if(line.includes('closer to'))return Math.abs(a-b)<Math.abs(a-c);
+      if(line.startsWith('One seal lies between'))return Math.abs(a-b)===2;
       if(line.includes('never touches'))return Math.abs(a-b)>1;
       if(line.includes('touches'))return Math.abs(a-b)===1;
       if(line.includes('neither'))return a!==0 && a!==order.length-1;
@@ -2912,28 +2915,141 @@ test('each Hall inscription admits exactly one order and every later clue matter
       assert.fail(line);
     }
     const orders=permutations(DEEP_RUNES);
-    for(depth of [1,4,11]){
-      const choices=depth===1?permutations(RUNES):orders;
-      for(const order of choices)for(let k=0;k<(depth===1?1:3);k++){
-        const clues=sealClues({order,k});
-        const solve=lines=>choices.filter(o=>lines.every(line=>matches(o,line)));
-        assert.deepEqual(solve(clues),[order],clues.join(' '));
-        if(depth>3) for(const clue of clues)
-          assert.ok(solve(clues.filter(c=>c!==clue)).length>1);
+    function verify(site,choices){
+      const clues=sealClues(site);
+      const solve=lines=>choices.filter(o=>lines.every(line=>matches(o,line)));
+      assert.deepEqual(solve(clues),[site.order],clues.join(' '));
+      if(site.order.length===4) for(let i=0;i<clues.length;i++)
+        assert.ok(solve(clues.filter((_,j)=>i!==j)).length>1,clues.join(' '));
+    }
+    const tutorial=permutations(RUNES);
+    for(const order of tutorial)verify({order},tutorial);
+    for(depth of [4,11])for(const order of orders)for(let k=0;k<3;k++)verify({order,k},orders);
+    const signatures=new Set();
+    for(const [pattern,rules] of Object.entries(SEAL_PATTERNS)){
+      // Renaming the symbols or shuffling the clues cannot make a new pattern.
+      const signature=rules.map(([kind])=>kind).sort().join(',');
+      assert.ok(!signatures.has(signature),pattern);
+      signatures.add(signature);
+      for(const order of orders)verify({order,pattern},orders);
+    }
+    assert.deepEqual(sealClues({order:['Leaf','Moon','Sun','Star'],pattern:'crossing'}),[
+      'Moon lies somewhere between Leaf and Star.',
+      'Sun is closer to Star than to Leaf.',
+      'Sun immediately follows Moon.'
+    ]);
+  `);
+});
+
+test('even unopened Halls rotate reasoning across gaps, reloads and the depth 11 boundary',()=>{
+  game(memoryStorage())(`
+    const seenPatterns=new Set();
+    let boundaries=0;
+    for(let n=0;n<10;n++){
+      seed=2371*(n+1);
+      startPlaying();
+      assert.equal(player.lastSealPattern,undefined);
+      let last,previousDepth;
+      for(depth=4;depth<=25;depth++){
+        genLevel();
+        const site=dungeon.sites.find(s=>s.kind==='puzzle');
+        if(site){
+          assert.notEqual(site.pattern,last);
+          assert.equal(sealClues(site).length,depth<11?3:4);
+          if(previousDepth===10 && depth===11)boundaries++;
+          previousDepth=depth;
+          last=site.pattern;
+          seenPatterns.add(last);
+        }
+        assert.equal(player.lastSealPattern,last);
+        if([6,10,11,12].includes(depth)){
+          checkpoint();
+          restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run);
+          assert.equal(player.lastSealPattern,last);
+        }
       }
     }
-    const variants=new Set();
-    for(let i=1;i<=60;i++){
-      seed=i*2371;
-      depth=i%2?4:17;
+    assert.ok(boundaries);
+    assert.deepEqual([...seenPatterns].sort(),Object.keys(SEAL_PATTERNS).sort());
+  `);
+});
+
+test('the same obelisk cannot repeat its last pattern or advance the loot stream',()=>{
+  game()(`
+    function replay(previous){
+      seed=7124;
+      depth=10;
+      player.lastSealPattern=previous;
       genLevel();
       const site=dungeon.sites.find(s=>s.kind==='puzzle');
-      if(!site)continue;
-      variants.add((depth>=11?3:0)+site.k%3);
-      const clues=sealClues(site);
-      assert.deepEqual(orders.filter(o=>clues.every(line=>matches(o,line))),[site.order]);
+      const pattern=site.pattern;
+      const result={k:site.k,order:site.order,clues:sealClues(site)};
+      depth=11;genLevel();
+      return {pattern,result,loot:JSON.stringify([items,stock,monsters,seed])};
     }
-    assert.equal(variants.size,6);
+    const a=replay(),b=replay(a.pattern);
+    assert.deepEqual(replay(),a);
+    assert.notEqual(a.pattern,b.pattern);
+    assert.equal(a.result.k,b.result.k);
+    assert.deepEqual(a.result.order,b.result.order);
+    assert.equal(a.loot,b.loot);
+    const cursor=seed;
+    for(let i=0;i<50;i++)chooseSealPattern(i);
+    assert.equal(seed,cursor);
+  `);
+});
+
+test('a wrong half guess survives leaving and reload, then Undo allows one earned reward',()=>{
+  encounterGame(memoryStorage())(`
+    const s=approach('puzzle',11),[a,b,c,d]=s.order;
+    const clues=sealClues(s);
+    chooseSite(s,a);chooseSite(s,c);closeMenu();
+    const saved=parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run;
+    for(const id of [null,0,'toString','missing','crossing']){
+      const copy=JSON.parse(JSON.stringify(saved));
+      copy.dungeon.sites.find(v=>v.kind==='puzzle').pattern=copy.player.lastSealPattern=id;
+      assert.equal(validRun(copy),false);
+    }
+    restoreRun(saved);
+    visitSite(s.k);
+    const resumed=activeSite;
+    assert.equal(resumed.pattern,s.pattern);
+    assert.deepEqual(sealClues(resumed),clues);
+    assert.deepEqual(resumed.entry,[a,c]);
+    chooseSite(resumed,'undo');
+    assert.deepEqual(resumed.entry,[a]);
+    chooseSite(resumed,b);chooseSite(resumed,c);
+    assert.equal(turn,0);
+    assert.ok(resumed.tunnel.every(k=>map[k]===WALL));
+    assert.equal(chooseSite(resumed,d),true);
+    assert.equal(chooseSite(resumed,d),false);
+    assert.equal(turn,1);
+    assert.ok(resumed.tunnel.every(k=>map[k]===FLOOR));
+    assert.equal(Object.values(player.gems).reduce((a,b)=>a+b),1);
+    restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run);
+    assert.equal(player.lastSealPattern,s.pattern);
+    assert.equal(dungeon.sites.some(v=>v.kind==='puzzle'),false);
+  `);
+});
+
+test('suspended four-seal Halls without IDs keep their original tile clues and guess',()=>{
+  encounterGame(memoryStorage())(`
+    for(const floor of [4,11]){
+      const s=approach('puzzle',floor);
+      delete s.pattern;
+      delete player.lastSealPattern;
+      const [a,b,c,d]=s.order;
+      chooseSite(s,b);
+      const lines=sealClues(s);
+      assert.ok(!lines.some(line=>/closer|somewhere/.test(line)));
+      checkpoint();restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run);
+      visitSite(s.k);
+      assert.deepEqual(sealClues(activeSite),lines);
+      assert.deepEqual(activeSite.entry,[b]);
+      chooseSite(activeSite,'undo');
+      for(const id of [a,b,c])chooseSite(activeSite,id);
+      assert.equal(chooseSite(activeSite,d),true);
+    }
   `);
 });
 
@@ -2976,6 +3092,8 @@ test('three-seal checkpoints from earlier versions still finish on deep floors',
     site.order=[...RUNES];
     site.progress=2;
     delete site.entry;
+    delete site.pattern;
+    delete player.lastSealPattern;
     checkpoint();
     restoreRun(parseProfile(JSON.stringify(profile)).run);
     visitSite(site.k);
@@ -3231,6 +3349,7 @@ test('replacing scrolls keeps all other generated loot, geometry and randomness 
     depth=14;
     const generate = reserve => {
       seed=493;
+      delete player.lastSealPattern; // Replay with the same Hall history as well as the same seed.
       player.scrollMap=player.scrollTele=reserve;
       genLevel();
       return JSON.parse(JSON.stringify({items,stock,rooms,map,dungeon,seed}));

@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 4.0
 
-**[Phase 19](#phase-19) is ready for player feedback.** See the [paired results and playtest](docs/phase19.md). Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+**[Phase 20](#phase-20) is ready for playtesting.** See the [new puzzles and verification](docs/phase20.md). [Phase 19](docs/phase19.md) has shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
 
 ## Fourth development cycle
 
@@ -39,7 +39,7 @@ The [campaign economy report](docs/phase19.md) compares the original shop, Coppe
 
 ### Make the next Hall a different puzzle
 
-The [current generator](src/scripts/02-living-dungeon.js) has six four-seal patterns. Within each depth band, the obelisk’s tile index picks one of three. Different symbols can still produce the same riddle twice.
+Review 2 found the same reasoning in two different Halls. The original generator chose one of three patterns per depth band based on the obelisk’s location. The [updated generator](src/scripts/02-living-dungeon.js) uses six three-clue and eight four-clue patterns. See the [playtest and solver results](docs/phase20.md).
 
 - Keep the [three-seal introduction](docs/phase18.md) on depths 1–3. From depth 4, introduce relative distance and ordering among three symbols. From depth 11, combine these with existing rules in four-clue puzzles.
 - Select a different reasoning pattern from the previous four-seal Hall, even if it was skipped. Select deterministically without consuming loot rolls. Save the pattern and partial guess. Keep the old rule for suspended puzzles without a pattern ID.

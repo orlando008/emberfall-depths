@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 19](docs/phase19.md) is ready for playtesting. Try Copper’s gear refresh after the Lich. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 20](docs/phase20.md) is ready for playtesting. Look for new Hall of Seals puzzles starting at depth 4. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
@@ -176,8 +176,10 @@ Look for a floating diamond over an encounter. Move into the object or tap it to
 | --- | --- | --- |
 | Shrine of Embers | A glowing altar on odd depths | Inspect the offer for free. A blessing grants +2 ATK and +1 DEF. A curse restores full health and cures poison immediately, then adds 2 damage to incoming melee hits. Stat changes expire on descent. |
 | Stranded scout | A wounded adventurer on even depths | Spend one potion to rescue the scout and earn 2 Embers and a Scroll of Mapping. |
-| Hall of Seals | A blue obelisk and a floor mosaic | Start with Sun, Moon and Leaf. From depth 4, Star joins the puzzle. Use Undo to revise your sequence before the fourth press. A wrong answer resets the seals. Solving the puzzle opens a passage through the wall and awards a gemstone. |
+| Hall of Seals | A blue obelisk and a floor mosaic | Start with Sun, Moon and Leaf. Star joins at depth 4. Look for clues about which seal lies between two others or sits closer to one than the other. A fourth clue appears from depth 11. Use Undo to revise your sequence before the fourth press. A wrong answer resets the seals. Solving the puzzle opens a passage through the wall and awards a gemstone. |
 | Gilded Sentinel | A gold warrior on depths 2, 5, 8, 10, 12, 15, 18, 21 and 24 | Check its stats and Sunburst damage before accepting. Step away from marked tiles. Win a healing potion and an Epic or Legendary weapon or armor. The Sentinel never seals the stairs. |
+
+Successive four-seal Halls use different clue patterns, even if you skipped the last one. See the [puzzle guide](docs/phase20.md) for examples.
 
 The game saves your partial puzzle answers, shrine outcome, rescued scouts and active encounters with the floor. Phase 8 saves keep their current layout. Descend to generate the first floor with the new encounters.
 

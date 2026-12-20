@@ -37,3 +37,8 @@
   #menu.site .runes button {display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px;gap:5px}
   #menu.site .runes canvas {width:27px;height:27px}
 }
+#menu.site .seals p, #menu.site .inscription div {text-wrap:balance}
+@media(max-width:360px) and (max-height:600px) {
+  #menu.site .seals .scene canvas {width:56px;height:56px}
+  #menu.site .seals .inscription {line-height:1.35}
+}
