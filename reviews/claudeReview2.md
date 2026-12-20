@@ -65,6 +65,30 @@ Remaining nitpicks:
 
 ---
 
+## Animation — ★★★★★★★☆☆☆ (7/10, new)
+
+*Review 1 had no animation section, and neither did the first draft of this one. My playthroughs captured single frames between turns, and the travel helper skips the in-between motion. For this section I recorded about 100 seconds at normal speed in Chrome at 25 frames per second. The recording covered a Knight on depths 1–4 including the Iron Warden, the first Boss Rush arena with the Rogue and with the Mage, a stretch with "Reduce motion" on, and a walk and building restore in Emberfall. I went through it frame by frame.*
+
+The animation is built for responsiveness first, and it succeeds. A step glides the camera and hero to the next tile in about four frames, roughly 150 milliseconds, easing out so it never feels mechanical. Attacks lunge toward the target and snap back in about the same time. A struck unit flashes pure white for a frame or two. None of it ever holds up your next input, which is exactly right for a turn-based game you play by holding a direction key.
+
+The class powers are the highlight. Each hero has a distinct, readable signature that plays out in under half a second:
+
+- **Knight, Shield Bash:** a gold ring with diamond studs bursts outward from the hero over about a quarter second and fades. Stunned foes get a "Stun" tag at once.
+- **Rogue, Ambush:** two curved blades sweep across the target in an X, the second a beat behind the first, like a real double strike.
+- **Mage, Arc Bolt:** a jittering violet lightning bolt crackles from staff to target, re-drawing its zigzag every few frames, and ends in a bright spark.
+- **Paladin, Judgment:** a shaft of light drops from above onto the target with a golden shield emblem. It's the most dramatic effect in the game.
+
+The world has small signs of life too: torch flames flicker, bats flap between two frames, flying enemies bob, other monsters breathe with a slight sway, loose items hover, and pickups leave a brief trail of green sparkles. **Reduce motion** in the Sound & motion panel is honest: it removes screen shake, attack lunges, enemy bobbing and power effects, and the village hero jumps straight to a door instead of walking. The game stays fully readable without them.
+
+Where it falls short:
+
+- **The hero never animates.** There's no walk cycle and no idle breathing. The hero slides from tile to tile in a single pose, like a chess piece, while the goblins and bats next to it are visibly alive. The village is the same: the hero glides along the path to a door without a step.
+- **Guardians don't wind up.** When the Iron Warden or Prism Drake prepares a big attack, the red warning tiles pop onto the floor in a single frame, but the boss sprite itself doesn't change. No crouch, no glow, no raised weapon. The tiles carry all the information. A two-frame wind-up pose would make the best fights in the game feel even better.
+- **Floors and payoffs cut instead of transitioning.** Taking the stairs is a hard cut from one floor to the next. Restoring a building swaps the boarded-up ruin for the finished house in one frame, with no dust, scaffolding or sparkle. The village restore is the game's emotional payoff, and it deserves a second of ceremony.
+- **Floating text piles up.** In a busy fight, damage numbers, "+1 DEF", "Stun" and the stun counter all stack above the same unit for about a second, and the newest number sometimes lands on top of the previous one.
+
+---
+
 ## Gameplay — ★★★★★★★★★☆ (9/10, up from 7)
 
 The difference between this build and Phase 12 is that potions are now a resource instead of something you have too many of to care about. On Normal my Rogue carried 4–5 potions for most of the campaign, entered the Lich with 5 and finished the Eclipse King with 3. When a stranded scout on depth 4 asked for a potion in exchange for 2 Embers and a Scroll of Mapping, I actually had to think about it. Dodging a telegraph now matters, because a missed one costs something you'll miss three floors later.
@@ -118,6 +142,7 @@ It isn't perfect. Gold and scrolls pile up just as potions used to, the seal puz
 | --- | --- | --- |
 | Sound | 6/10 | ★★★★★★★☆☆☆ **7/10** |
 | Art | 8/10 | ★★★★★★★★★☆ **9/10** |
+| Animation | — | ★★★★★★★☆☆☆ **7/10** |
 | Gameplay | 8/10 | ★★★★★★★★★☆ **9/10** |
 | Story | 5/10 | ★★★★★★★★☆☆ **8/10** |
 | **Overall** | **8/10** | ★★★★★★★★★☆ **9/10** |
@@ -130,3 +155,4 @@ It isn't perfect. Gold and scrolls pile up just as potions used to, the seal puz
 4. Give the encounter panel's health number its own line, keep the region name on the minimap, and remove the extra sound button on the victory screen.
 5. Give the stranded scout a sprite of their own, and give Copper a scene in the final regions.
 6. Let diagonal bumps open chests and obelisks, and nudge Normal players to pick a specialization at level 2.
+7. Give the hero a walk cycle and idle loop, give guardians a wind-up pose when they telegraph, and add a short transition between floors and a small celebration when a building is restored.
