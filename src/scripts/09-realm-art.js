@@ -30,6 +30,38 @@ function prepareGuardians(){
 if(guardians.complete && guardians.naturalWidth)prepareGuardians();
 else guardians.onload=prepareGuardians;
 
+// Reuse one opaque layer at native device resolution. Draw directly while
+// panning or resizing, and only allocate once the same view repeats. The
+// 4 megapixel limit bounds extra RGBA storage to 16 MiB on large displays.
+let backdrop, previousView, paintedView;
+function drawBackdrop(scene,paint) {
+  const key=VW+'x'+VH+'@'+DPR+':'+scene;
+  if(!cv.width || !cv.height || cv.width*cv.height>4194304){
+    backdrop=paintedView=previousView=null;
+    paint(ctx);
+    return;
+  }
+  if(key!==paintedView){
+    if(key!==previousView){
+      previousView=key;
+      paint(ctx);
+      return;
+    }
+    if(!backdrop)backdrop=cnv(cv.width,cv.height);
+    if(backdrop.width!==cv.width)backdrop.width=cv.width;
+    if(backdrop.height!==cv.height)backdrop.height=cv.height;
+    const g=backdrop.getContext('2d');
+    g.setTransform(DPR,0,0,DPR,0,0);
+    g.imageSmoothingEnabled=false;
+    paint(g);
+    paintedView=key;
+  }
+  ctx.save();
+  ctx.resetTransform();
+  ctx.drawImage(backdrop,0,0);
+  ctx.restore();
+}
+
 // Scenery moves a fraction of a tile as the camera crosses a room. On
 // narrow displays frame a side of the painting instead of stretching it.
 function drawVista(now) {
@@ -43,15 +75,16 @@ function drawVista(now) {
   const anchor=portrait?[0,.96,0,.03,.05,.96,.14,0,.45][id]:.5;
   const x=Math.round((VW-w)*anchor-dx*VW*.05);
   const y=Math.round((VH-h)*.5-dy*VH*.05);
-  if(art.naturalWidth && art.complete){
+  if(art.complete && art.naturalWidth){
     const left=clamp(x,VW-w,0);
-    ctx.drawImage(art,0,(id%3)*512+4,1024,504,left,y,w,h);
-  } else if(cavern.naturalWidth)ctx.drawImage(cavern,0,0,VW,VH);
-  rect(0,0,VW,VH,grad(0,VH,'#03081b9c','#090c2545','#05071a5c','#030414cc'));
-  const mist=ctx.createRadialGradient(VW/2,VH/2,0,VW/2,VH/2,Math.max(VW,VH)*.59);
-  mist.addColorStop(0,'#020519e6');mist.addColorStop(.37,'#05081dc9');
-  mist.addColorStop(.8,'#04081d21');mist.addColorStop(1,'#05071477');
-  rect(0,0,VW,VH,mist);
+    drawBackdrop(id+':'+left+':'+y,g=>{
+      g.drawImage(art,0,(id%3)*512+4,1024,504,left,y,w,h);
+      shadeVista(g);
+    });
+  }else{
+    if(cavern.naturalWidth)ctx.drawImage(cavern,0,0,VW,VH);
+    shadeVista(ctx);
+  }
   if(!moving)return;
   // Seed atmospheric particles separately from the combat stream.
   const rand=rng(791+id),time=now/1000;
@@ -78,6 +111,16 @@ function drawVista(now) {
     }
   }
   ctx.restore();
+}
+
+function shadeVista(g){
+  g.fillStyle=grad(0,VH,'#03081b9c','#090c2545','#05071a5c','#030414cc');
+  g.fillRect(0,0,VW,VH);
+  const mist=g.createRadialGradient(VW/2,VH/2,0,VW/2,VH/2,Math.max(VW,VH)*.59);
+  mist.addColorStop(0,'#020519e6');mist.addColorStop(.37,'#05081dc9');
+  mist.addColorStop(.8,'#04081d21');mist.addColorStop(1,'#05071477');
+  g.fillStyle=mist;
+  g.fillRect(0,0,VW,VH);
 }
 
 // A dark, descending rock shelf separates explored tiles from the distant

@@ -137,8 +137,15 @@ function saveProfile() {
   catch { slots[activeSlot].writable=canSave=false; }
 }
 
+// Saves require plain, independent arrays. Both grids have a known size,
+// so copy by index without expanding a typed-array iterator per checkpoint.
+function snapshotGrid(grid) {
+  const copy=new Array(grid.length);
+  for(let i=0;i<grid.length;i++)copy[i]=grid[i];
+  return copy;
+}
 function captureRun() {
-  return {state,depth,turn,summons,player,dungeon,map:[...map],seen:[...seen],torches:[...torches],
+  return {state,depth,turn,summons,player,dungeon,map:snapshotGrid(map),seen:snapshotGrid(seen),torches:[...torches],
     hazards:[...hazards],hazardSeen,traps:[...traps],trapFound:[...trapFound],monsters,items,rooms,stock};
 }
 function checkpoint(force=false) {
