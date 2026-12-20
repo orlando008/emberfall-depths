@@ -82,3 +82,11 @@
   #menu .loadout canvas {width:64px;height:64px}
   #menu .worn .gear canvas {width:54px;height:54px}
 }
+#menu .restock {
+  --accent:var(--brass); flex-wrap:wrap; margin-top:14px;
+  background:linear-gradient(110deg,#3b2b32,#171a2b); border-color:#886740; border-left-color:var(--accent);
+}
+#menu .restock .info { flex:1 1 190px; }
+#menu .restock .actions { width:100%; }
+#menu .restock button { flex:1 0 auto; }
+#menu .restock-note { color:var(--brass); text-align:center; margin:14px 0 8px; }

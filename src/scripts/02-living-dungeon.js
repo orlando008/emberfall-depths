@@ -340,6 +340,7 @@ function validDungeon(d) {
   const data=d.dungeon;
   const count=d.map.filter(t=>t===SITE).length;
   if (data===undefined) return count===0; // Phase 8 or earlier
+  if (data?.refreshed !== undefined && (data.refreshed !== true || d.depth < 11 || d.player.journey)) return false;
   const room=n=>validCount(n,d.rooms.length-1);
   if (!data || ![null,'blessing','curse'].includes(data.aura) ||
       (data.event!==null && (!room(data.event?.room) || !EVENTS.includes(data.event.kind))) ||

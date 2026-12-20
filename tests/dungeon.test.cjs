@@ -3132,3 +3132,119 @@ test('resumed Daily attempts keep their date and only improve the record on a fa
     `);
   }
 });
+
+test('Copper quotes unsold gear only, charges once and restores the exact stock and receipt', () => {
+  game(memoryStorage())(`
+    depth=11; genLevel(); player.gold=5000; openMenu('trade');
+    purchase(stock[0]);
+    const stale=refreshOffer();
+    purchase(stock[3]);
+    assert.equal(refreshShop(stale),false);
+    const before=stock.slice(), gold=player.gold, time=turn;
+    const quote=refreshOffer();
+    assert.equal(quote.fee,264);
+    assert.deepEqual(quote.slots,[before[4],before[5]]);
+    assert.equal(refreshShop(quote),true);
+    assert.equal(turn,time);
+    assert.equal(player.gold,gold-264);
+    for (const [i,item] of stock.entries()) {
+      const old=before[i];
+      if (quote.slots.includes(old)) {
+        assert.equal(item.kind,old.kind);
+        assert.equal(item.left,1);
+        assert.notDeepEqual(item,old);
+        assert.equal(purchase(old),undefined);
+      } else assert.equal(item,old);
+    }
+    assert.equal(refreshShop(quote),false);
+    const saved=parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run;
+    assert.equal(saved.player.gold,gold-264);
+    assert.deepEqual(saved.stock,stock);
+    assert.equal(saved.dungeon.refreshed,true);
+    restoreRun(saved); openMenu('trade');
+    assert.equal(refreshOffer(),null);
+    assert.equal(refreshShop(quote),false);
+    assert.ok(purchase(stock[4]));
+    closeMenu(); depth=12; genLevel(); openMenu('trade');
+    assert.equal(refreshOffer().fee,288);
+    assert.equal(refreshShop(quote),false);
+  `);
+});
+
+test('old checkpoints get a fresh offer, with no free, empty or off-menu refresh', () => {
+  game(memoryStorage())(`
+    depth=10; genLevel(); openMenu('trade');
+    assert.equal(refreshOffer(),null);
+    closeMenu(); depth=11; genLevel(); checkpoint();
+    const saved=parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run;
+    assert.equal(saved.dungeon.refreshed,undefined);
+    assert.equal(validRun({...saved,dungeon:{...saved.dungeon,refreshed:'yes'}}),false);
+    restoreRun(saved); openMenu('trade');
+    const quote=refreshOffer(), before=JSON.stringify(stock), cursor=seed;
+    player.gold=quote.fee-1;
+    assert.equal(refreshShop(quote),false);
+    assert.equal(seed,cursor);
+    assert.equal(player.gold,quote.fee-1);
+    assert.equal(JSON.stringify(stock),before);
+    player.gold=5000; closeMenu();
+    assert.equal(refreshShop(quote),false);
+    openMenu('trade');
+    for (const it of quote.slots) purchase(it);
+    assert.equal(refreshOffer(),null);
+    assert.equal(refreshShop(quote),false);
+    assert.equal(dungeon.refreshed,undefined);
+  `);
+});
+
+test('scroll reserves taper independently, preserving early drops, all purchased scrolls and challenges', () => {
+  game()(`
+    player.scrollMap=player.scrollTele=9;
+    depth=3;
+    for (const kind of ['scrollMap','scrollTele']) assert.equal(scrollDrop(kind,.99).kind,kind);
+    depth=4;
+    const cursor=seed;
+    for (const [kind,threshold] of [['scrollMap',2],['scrollTele',1]]) {
+      for (let n=0;n<=6;n++) {
+        player[kind]=n;
+        const rolls=Array.from({length:60},(_,i)=>scrollDrop(kind,(i+.5)/60).kind);
+        const kept=n<threshold?60:n<threshold+2?30:0;
+        assert.equal(rolls.filter(k=>k===kind).length,kept);
+        for (const gem of Object.keys(GEMS)) assert.equal(rolls.filter(k=>k===gem).length,(60-kept)/3);
+      }
+    }
+    assert.equal(seed,cursor);
+    depth=16; genLevel(); openMenu('trade'); player.gold=9999;
+    for (const kind of ['scrollMap','scrollTele']) {
+      purchase(stock.find(it=>it.kind===kind));
+      assert.equal(player[kind],7);
+    }
+    for (const id of Object.keys(TRIALS)) {
+      player.journey=id;
+      assert.equal(refreshOffer(),null);
+      for (const kind of ['scrollMap','scrollTele']) assert.equal(scrollDrop(kind,.99).kind,kind);
+    }
+  `);
+});
+
+test('replacing scrolls keeps all other generated loot, geometry and randomness identical', () => {
+  game()(`
+    depth=14;
+    const generate = reserve => {
+      seed=493;
+      player.scrollMap=player.scrollTele=reserve;
+      genLevel();
+      return JSON.parse(JSON.stringify({items,stock,rooms,map,dungeon,seed}));
+    };
+    const regular=generate(0), full=generate(8);
+    let changed=0;
+    regular.items.forEach((item,i)=>{
+      if (item.kind==='scrollMap' || item.kind==='scrollTele') {
+        assert.ok(isGem(full.items[i].kind));
+        item.kind=full.items[i].kind;
+        changed++;
+      }
+    });
+    assert.ok(changed);
+    assert.deepEqual(regular,full);
+  `);
+});

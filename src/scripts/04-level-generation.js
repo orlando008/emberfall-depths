@@ -121,6 +121,18 @@ function placeProps() {
   placeVault();
 }
 
+// Use the position within the original supply roll. No extra random draws,
+// empty chests, or changes to the odds of gold, healing and equipment.
+function scrollDrop(kind, fraction) {
+  const reserve = player[kind];
+  const threshold = kind === 'scrollMap' ? 2 : 1;
+  if (player.journey || depth <= 3 || reserve < threshold) return {kind};
+  const keep = reserve < threshold + 2 ? .5 : 0;
+  if (fraction < keep) return {kind};
+  const gems = Object.keys(GEMS);
+  return {kind: gems[Math.floor((fraction - keep) / (1 - keep) * gems.length)]};
+}
+
 function genLevel() {
   map = new Uint8Array(W * H).fill(WALL); seen = new Uint8Array(W * H); vis = new Uint8Array(W * H);
   monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
@@ -174,8 +186,8 @@ function genLevel() {
     else if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
     else if (r < 0.28 + potionChance(depth <= 3 ? .18 : .10)) it = { kind: 'potion' };
     else if (r < .54) it = { kind: 'gold', amt: R(3, 6) * depth };
-    else if (r < 0.66) it = { kind: 'scrollMap' };
-    else if (r < 0.77) it = { kind: 'scrollTele' };
+    else if (r < 0.66) it = scrollDrop('scrollMap', (r - .54) / .12);
+    else if (r < 0.77) it = scrollDrop('scrollTele', (r - .66) / .11);
     else it = makeGear(r < 0.89 ? 'weapon' : 'armor', !!chest);
     it.x = p.x; it.y = p.y; it.seen = false; items.push(it);
   }

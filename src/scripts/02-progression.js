@@ -20,6 +20,12 @@ const supplies = {
   scrollTele: {name: 'Scroll of Teleport', slot: 'scrollTele', effect: 'Escape to a distant tile'}
 };
 
+function merchantGear(kind) {
+  const item = makeGear(kind, true, false, 1);
+  const price = isAccessory(kind) ? 16 : 12 + 6 * item.tier + 5 * item.rarity;
+  return {...item, price: price * depth, left: 1};
+}
+
 function placeMerchant() {
   stock = [];
   // Prefer the safe starting room. Leave doorways and the vault approach clear.
@@ -27,20 +33,43 @@ function placeMerchant() {
     const spot = edgeSpot(room);
     if (!spot) continue;
     map[idx(spot.x, spot.y)] = MERCHANT;
-    const wares = ['weapon', 'armor'].map(kind => {
-      const item = makeGear(kind, true, false, 1);
-      return {...item, price: (12 + 6 * item.tier + 5 * item.rarity) * depth, left: 1};
-    });
+    const wares = ['weapon', 'armor'].map(merchantGear);
     stock = [
       {kind: 'potion', price: 9 * depth, left: 2},
       {kind: 'scrollMap', price: 5 * depth, left: 1},
       {kind: 'scrollTele', price: 7 * depth, left: 1},
       ...wares,
-      {...makeGear(pick(Object.keys(ACCESSORIES)),true,false,1),price:16*depth,left:1},
+      merchantGear(pick(Object.keys(ACCESSORIES))),
       ...Object.keys(GEMS).map(kind=>({kind,price:6*depth,left:1}))
     ];
     return;
   }
+}
+
+function refreshOffer() {
+  if (state !== 'play' || menu !== 'trade' || player.journey || depth < 11 || dungeon.refreshed) return null;
+  const slots = stock.filter(item => isGear(item) && item.left > 0);
+  return slots.length ? {fee: 24 * depth, slots} : null;
+}
+
+function refreshShop(offer) {
+  // A purchase or a change of floor invalidates a pending quote.
+  const current = refreshOffer();
+  if (!current || !Array.isArray(offer?.slots) || current.fee !== offer.fee || player.gold < current.fee ||
+      current.slots.length !== offer.slots.length || current.slots.some((it,i) => it !== offer.slots[i])) return false;
+  stock = stock.map(old => {
+    if (!current.slots.includes(old)) return old;
+    const item = merchantGear(old.kind);
+    // An identical roll still owes the player a different bonus.
+    if (item.rarity === old.rarity && item.tier === old.tier && item.set === old.set &&
+        item.affixes.every(id => old.affixes?.includes(id))) rerollAffix(item,0);
+    return item;
+  });
+  player.gold -= current.fee;
+  dungeon.refreshed = true;
+  checkpoint();
+  sfx('pick');
+  return true;
 }
 
 function purchase(item) {

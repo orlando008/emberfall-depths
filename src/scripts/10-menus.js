@@ -88,6 +88,37 @@ function drawInventory(body) {
     body.append(row);
   }
 }
+function drawRefresh(body) {
+  if (player.journey || depth < 11) return;
+  const offer = refreshOffer();
+  if (!offer) {
+    body.append(el('p','restock-note', dungeon.refreshed ? 'Gear refreshed on this floor' : 'All gear sold'));
+    return;
+  }
+  const row = el('div','row restock');
+  const info = el('div','info');
+  const slots = offer.slots.map(item => SLOTS[item.kind]).join(' · ');
+  const pending = confirming === stock;
+  info.append(el('small','rank',pending ? 'Replace unsold gear?' : 'Once per floor'),
+    el('strong','',slots), el('span','','Supplies and gems stay the same.'));
+  row.append(info);
+  if (pending) {
+    const actions = el('div','actions');
+    actions.append(control('Cancel','',() => refreshMenu()),
+      control('Pay ' + offer.fee + 'g','primary',() => {
+        if (refreshShop(offer)) refreshMenu('New gear on display. Paid ' + offer.fee + ' gold.');
+        else refreshMenu('Check your gold and the remaining gear.');
+      }));
+    row.append(actions);
+  } else {
+    const button = control('Refresh ' + offer.fee + 'g','',() =>
+      refreshMenu('New rolls can be weaker. Gear purchases cost extra.', stock));
+    button.disabled = player.gold < offer.fee;
+    row.append(button);
+  }
+  body.append(row);
+}
+
 function drawShop(body) {
   const advice={
     bells:'Walk along the length of the bell rope. A wave cuts across it.',
@@ -97,7 +128,9 @@ function drawShop(body) {
     sun:'When the crown cracks, look for a gap on the diagonal.'
   };
   body.append(el('p','intro','“'+(advice[realm().track] || 'Best wares in the Depths. Take a look!')+'”'));
+  const firstGear = stock.find(isGear);
   for (const item of stock) {
+    if (item === firstGear) drawRefresh(body);
     const row = isGear(item) ? gearRow(item, true) : el('div','row');
     if (!isGear(item)) {
       const info=el('div','info'), gem=GEMS[item.kind], supply=supplies[item.kind];
@@ -168,7 +201,7 @@ function refreshMenu(message, item) {
       body.append(detail);
     }
     const footer=el('footer');
-    const status=el('span','',message || (trade?'Stock refreshes on the next floor.':
+    const status=el('span','',message || (trade?(depth === MAXD ? 'Final floor · Last chance to trade.' : 'Stock refreshes on the next floor.'):
       forge?'Choose a slot to work on. No turn cost.':player.earned+' Embers this run · Select a slot to inspect it.'));
     status.setAttribute('role','status');
     footer.append(status);
