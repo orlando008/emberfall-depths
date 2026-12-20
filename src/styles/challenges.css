@@ -1,0 +1,60 @@
+#hall nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#hall nav button {padding:6px 2px;font-size:13px}
+#hall .trial-settings,#hall .trophy-heading,#hall .trial-foot {display:flex;align-items:center;gap:9px;justify-content:space-between}
+#hall .trial-settings {justify-content:flex-start;margin-bottom:12px;flex-wrap:wrap}
+#hall .trial-settings small {margin-left:auto}
+#hall .trial-settings label {color:#ffe5b0;font-weight:bold;display:flex;align-items:center;gap:8px}
+#hall .trial-settings select {background:#11192d;color:#ffebca;border:1px solid #656688;border-radius:5px;padding:7px;font:15px Arial,sans-serif}
+#hall .trial-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#hall .trial-card {display:flex;flex-direction:column;padding:0 13px 11px;border-radius:7px;border:1px solid #545572;
+  background:linear-gradient(155deg,#24324b,#10182a);overflow:hidden}
+#hall .trial-card canvas {width:calc(100% + 26px);height:auto;margin:0 -13px 10px;image-rendering:pixelated}
+#hall .trial-card strong {font-size:21px;color:var(--accent);margin-bottom:5px}
+#hall .trial-card .desc {margin:8px 0 10px}
+#hall .trial-foot {margin-top:auto}
+#hall .trial-foot button {min-width:78px}
+#hall .trial-foot button:enabled {border-color:var(--accent);color:var(--accent);background:linear-gradient(#35354c,#191c35)}
+#hall .trial-foot small {font-size:11px;color:#ffe3a3}
+#hall .trophy-heading {margin-bottom:9px}
+#hall .trophy-heading strong {font-size:22px}
+#hall .gallery {width:100%;height:auto;image-rendering:pixelated;border:1px solid #896548;box-sizing:border-box;border-radius:5px}
+#hall .milestones {margin:8px 0 18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#hall .milestones div {text-align:center;padding:7px 0;background:#111a2e;border-radius:4px;border:1px solid #313c56}
+#hall .milestones strong {display:block;color:#96ffe0;font-size:19px}
+#hall .wardrobe {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:14px}
+#hall .wardrobe button {display:grid;justify-items:center;gap:3px;padding:3px 1px 9px;background:radial-gradient(ellipse at 50% 36%,#354162,#101525 74%)}
+#hall .wardrobe [aria-pressed=true] {background:radial-gradient(ellipse at 50% 36%,#885323,#2d2131 76%);border-color:#fabc57;color:#ffde8d}
+#hall .wardrobe button:disabled {color:#b6bbc7}
+#hall .wardrobe button:disabled canvas {opacity:.7}
+#hall .wardrobe canvas {width:min(86px,100%);height:auto;image-rendering:pixelated}
+#hall .wardrobe small {font-size:11px}
+#hall .daily-records {margin:12px 0 2px;font:14px monospace}
+#hall .daily-records summary {color:#ffe3a3;cursor:pointer;padding:10px}
+#hall .daily-records p {margin:6px 10px}
+@media(max-width:680px),(max-height:540px) {
+  #hall nav {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  #hall nav button {min-height:32px;font-size:12px}
+  #hall .milestones small {font-size:10px;letter-spacing:-.5px}
+  #hall .milestones strong {font-size:16px}
+  #hall .wardrobe {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  #hall .wardrobe canvas {width:62px}
+  #hall .wardrobe button {font-size:12px}
+  #hall .trophy-heading strong {font-size:19px}
+  #hall .trial-settings label {font-size:12px;gap:3px}
+  #hall .trial-settings select {padding:5px 3px;font-size:14px}
+  #hall .trial-grid {gap:9px}
+  #hall .trial-settings small {margin:0}
+  #hall .entry {overflow-wrap:anywhere}
+  #hall .entry small {max-width:25%}
+}
+@media(max-width:530px) {
+  #hall .trial-grid {grid-template-columns:1fr}
+  #hall .trial-settings {gap:5px;justify-content:space-between}
+  #hall .trial-settings small {width:100%;text-align:center}
+  #hall .trial-foot button {min-height:36px}
+  #hall .trial-card canvas {max-height:82px;object-fit:cover}
+}
+@media(max-width:365px) {
+  #hall .trial-settings label {flex-direction:column;flex:1}
+  #hall .milestones small {font-size:9px;letter-spacing:-.7px}
+}

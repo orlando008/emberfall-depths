@@ -9,7 +9,8 @@ const REALMS = [
 const realm = () => REALMS.find(r => depth <= r.end);
 const guardianType = () => depth === realm().end ? realm().guardian : null;
 const floorBoss = () => monsters.find(m => m.boss);
-const stairsSealed = () => depth < MAXD && (!!floorBoss() || (depth===10 && !player.amulet));
+const stairsSealed = () => (depth < MAXD || player.journey==='endless') &&
+  (!!floorBoss() || (depth===10 && player.journey!=='rush' && !player.amulet));
 const sealHint = () => floorBoss() ? 'Defeat the '+floorBoss().name+' to break the seal.' : 'Claim the Emerald Amulet to open the way.';
 
 // Regional enemies introduce the attack shapes their guardians use later.

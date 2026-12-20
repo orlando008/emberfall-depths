@@ -22,7 +22,7 @@ const hot = window.claude && window.claude.hot;
 if (hot) hot.snapshot(() => state==='play' ? {...captureRun(),slot:activeSlot} : {});
 function boot(d) {
   if (d?.state==='play' && d.slot===activeSlot) {
-    const run=canSave ? profile.run : d;
+    const run=canSave ? profile[saveKey(d.player)] : d;
     if (validRun(run)) restoreRun(run);
   }
   syncMenu();

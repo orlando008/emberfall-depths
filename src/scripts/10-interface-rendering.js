@@ -57,9 +57,9 @@ function mini(x,y,ms,compact,now){
  panel(x-10,y-36,w+20,h+67);
  const mark=dungeon.aura==='curse'?'Cursed':dungeon.aura==='blessing'?'Blessed':'';
  type(mark || realm().name,x+w/2,y+h+15,mark?(mark==='Cursed'?'#ff9aaf':'#8cf1c3'):realm().color,compact?12:15,'center',serif,true,w-4);
- const label=(compact?'D':'Depth ')+depth+' · '+mode().name;
+ const label=player.journey?stageLabel(player,depth):(compact?'D':'Depth ')+depth+' · '+mode().name;
  type(label,x+2,y-17,mode().color,compact?11:14,'left',sans,true,w-(compact?38:66));
- type(compact?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
+ type(compact && player.journey!=='daily'?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
  rect(x-1,y-1,w+2,h+2,'#4d5261');rect(x,y,w,h,'#080c18');
  for(let j=0;j<W*H;j++){
    if(!seen[j])continue;
@@ -95,7 +95,7 @@ function slot(x,y,s,j,small,onStairs){
   type(count,x+s-8,y+s-12,count?'#ffffff':mutedInk,15,'right')
  }else{
   type(onStairs?'↓':'Ⅱ',x+s/2,y+s*.4,gold,small?18:24,'center',serif);
-  type(onStairs?(stairsSealed()?'Sealed':'Down'):'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
+  type(onStairs?(stairsSealed()?'Sealed':player.journey==='daily' && depth===3?'Finish':'Down'):'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
  }
 }
 function sound(x,y,s){
@@ -230,7 +230,7 @@ function drawTitle(now){
  cinders(now,Math.round(VW/12));
  const bh=Math.min(60,VH*.077,VW*.145),bw=Math.min(312,bh*5.45);
  const y=portrait?Math.min(VH*.75,top+h*.97+bh*.5):Math.min(VH*.803,top+h*.89);
- mainButton(x,y,bw,bh,profile.run?'CONTINUE':'CHOOSE HERO',now);
+ mainButton(x,y,bw,bh,profile.run || profile.challenge?'CONTINUE':'CHOOSE HERO',now);
  const miniSize=clamp(VH*.019,11,16);
  if(portrait){
    type('Descend 25 floors. Face the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
@@ -259,15 +259,15 @@ function drawEnd(now){
      diamond(r*Math.cos(a),-153+r*.63*Math.sin(a),i%3===0?6:3,i%2?cyan:gold);
    }
  }
- icon(won?'dawn':'skull',0,-154,87);
+ icon(won?(TRIALS[player.journey]?.icon||'dawn'):'skull',0,-154,87);
  type(won?'VICTORY':'YOU HAVE FALLEN',0,-93,accent,32,'center',serif);
- const reason=won?'You brought the Dawn Ember home.':
+ const reason=won?trialResult():
    player.felledBy?'Felled by '+player.felledBy+'.':'Your descent has ended.';
  type(reason,0,-61,milk,17,'center',serif,true,444);
  rect(-218,-35,436,118,'#080e1f');
  icon(outfitArt(player),-173,4,65);
  type(heroTitle(player)+'  ·  Level '+player.lvl+'  ·  '+mode().name,-128,-7,pathOf()?.color || heroOf().color,19,'left',serif,true,334);
- type(realm().name+'  ·  Depth '+depth,-128,17,mutedInk,15,'left',sans);
+ type(realm().name+'  ·  '+stageLabel(player,depth),-128,17,mutedInk,15,'left',sans,true,330);
  rect(-204,38,408,1,'#39314a');
  const stats=[['skull',player.kills,'kills'],['coin',player.gold,'gold'],['star',turn,'turns']];
  stats.forEach(([kind,n,label],i)=>{
@@ -277,7 +277,8 @@ function drawEnd(now){
  });
  icon('ember',-159,109,25);
  type('+'+player.earned+' Embers this run   ·   '+profile.embers+' total',9,109,gold,16,'center',sans,true,304);
- type('+'+(player.timber||0)+' timber for Emberfall',0,130,'#ecc38a',13,'center',sans);
+ const reward=player.newFeats?.find(k=>REGALIA[k]);
+ type('+'+(player.timber||0)+' timber'+(reward?'  ·  '+REGALIA[reward].name+' unlocked in Trophies':' for Emberfall'),0,130,'#ecc38a',13,'center',sans,true,425);
  mainButton(-113,171,211,48,'VISIT EMBERFALL',now);
  mainButton(113,171,211,48,'HALL OF HEROES',now);
  ctx.restore();

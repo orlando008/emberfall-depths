@@ -3,7 +3,7 @@
 function corridor(a, b) {
   const cH = (x1, x2, y) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (map[idx(x, y)] === WALL) map[idx(x, y)] = FLOOR; };
   const cV = (y1, y2, x) => { for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) if (map[idx(x, y)] === WALL) map[idx(x, y)] = FLOOR; };
-  if (Math.random() < 0.5) { cH(a.cx, b.cx, a.cy); cV(a.cy, b.cy, b.cx); }
+  if (gameRandom() < 0.5) { cH(a.cx, b.cx, a.cy); cV(a.cy, b.cy, b.cx); }
   else { cV(a.cy, b.cy, a.cx); cH(a.cx, b.cx, b.cy); }
 }
 function freeIn(r) {
@@ -17,9 +17,14 @@ function spawn(type, x, y) {
   const b = MON[type], over = Math.max(0, depth - b.minD);
   const m = { type, x, y, rx: x, ry: y, name: b.name, maxhp: Math.round(b.hp * (1 + 0.12 * over)),
     atk: Math.round(b.atk * (1 + 0.06 * over)), def: b.def + Math.floor(over / 3), xp: b.xp,
-    slow: !!b.slow, erratic: !!b.erratic, boss: !!b.boss, aware: 0, flash: 0, bt: 0, bx: 0, by: 0, ph: Math.random() * 6 };
+    slow: !!b.slow, erratic: !!b.erratic, boss: !!b.boss, aware: 0, flash: 0, bt: 0, bx: 0, by: 0, ph: gameRandom() * 6 };
   m.maxhp = Math.round(m.maxhp*(1+mode().health*threatScale()));
   m.atk = enemyAttack(m.atk);
+  if(player.journey==='plus' || player.cycle){
+    const scale=trialStrength();
+    m.maxhp=Math.round(m.maxhp*scale.hp)+scale.extraHP;
+    m.atk+=scale.attack;m.def+=scale.def;
+  }
   m.hp = m.maxhp; monsters.push(m); return m;
 }
 // Fit gates to single-tile passages just outside rooms. Keep junctions clear.
@@ -116,6 +121,9 @@ function genLevel() {
   monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
   rooms = []; openings.clear(); bossIntro = null; powerEffect = meleeEffect = null;
   parts=[]; floats=[]; shake=0; gearNotice=null;
+  if (player.journey==='rush')return generateArena();
+  // Every daily floor starts at its own seed, regardless of earlier choices.
+  if (player.journey==='daily')player.randomState=(Math.imul(dailyPlan(player.day).seed,2654435761)+depth*7919)>>>0;
   const guardian = guardianType();
   // Reserve an open arena beyond the ordinary rooms on guardian floors.
   if (guardian) {
@@ -134,13 +142,14 @@ function genLevel() {
   for (let i = 0; i < 3; i++) { const a = pick(rooms), b = pick(rooms); if (a !== b) corridor(a, b); }
   // torches on wall faces
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    if (map[idx(x, y)] === WALL && !isWall(x, y + 1) && Math.random() < 0.07 && !torches.has(idx(x - 1, y)) && !torches.has(idx(x - 2, y))) torches.add(idx(x, y));
+    if (map[idx(x, y)] === WALL && !isWall(x, y + 1) && gameRandom() < 0.07 && !torches.has(idx(x - 1, y)) && !torches.has(idx(x - 2, y))) torches.add(idx(x, y));
   }
   const start = rooms[0], end = rooms[rooms.length - 1];
   player.x = start.cx; player.y = start.cy; player.rx = player.x; player.ry = player.y;
-  if (depth < MAXD) map[idx(end.cx, end.cy)] = STAIRS;
+  const hasExit=depth<MAXD || player.journey==='endless';
+  if (hasExit) map[idx(end.cx, end.cy)] = STAIRS;
   if (guardian) {
-    const boss = spawn(guardian, end.cx, end.cy - (depth < MAXD ? 1 : 0));
+    const boss = spawn(guardian, end.cx, end.cy - (hasExit ? 1 : 0));
     boss.arena = end;
   }
   placeDoors();
@@ -154,7 +163,7 @@ function genLevel() {
     const chest = i < chestRooms.length && edgeSpot(chestRooms[i]);
     const p = chest || freeIn(pick(rooms)); if (!p) continue;
     if (chest) map[idx(p.x, p.y)] = CHEST;
-    const r = Math.random(); let it;
+    const r = gameRandom(); let it;
     // Let the player try a colored upgrade in the very first room.
     if (depth === 1 && i === 0 && chest) it = makeGear(r < .5 ? 'weapon' : 'armor', true, true);
     else if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
