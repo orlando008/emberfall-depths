@@ -71,24 +71,15 @@ function drawSprite(spr,e,sc,bob,flip=false){
 }
 function drawWorld(now,view){
  prepareArt();
- if(cavern.naturalWidth){
-   const hh=Math.min(VH,VW*.9);
-   if(hh>=VH)ctx.drawImage(cavern,0,0,VW,VH);
-   else {
-    ctx.drawImage(cavern,0,0,VW,hh);
-    rect(0,hh*.67,VW,hh*.33,grad(hh*.67,hh*.33,'#05071100','#050711'));
-    ctx.save();ctx.translate(0,VH);ctx.scale(1,-1);ctx.drawImage(cavern,0,0,VW,hh);
-    rect(0,hh*.67,VW,hh*.33,grad(hh*.67,hh*.33,'#05071100','#050711'));ctx.restore()
-   }
- }
- if(depth>3)rect(0,0,VW,VH,theme.wall+'44');
- cinders(now,Math.round(VW*.035));
-
+ drawVista(now);
  ctx.save();
  if(shake&&!soundOptions.reduced)ctx.translate(Math.sin(now*1.3)*shake*.45,Math.cos(now*.65)*shake*.45);
  const lights=[];
- for(let y=Math.max(0,Math.floor(camY/T));y<=Math.min(H-1,Math.floor((camY+VH)/T)+1);y++)
- for(let x=Math.max(0,Math.floor(camX/T));x<=Math.min(W-1,Math.floor((camX+VW)/T));x++){
+ const x0=Math.max(0,Math.floor(camX/T)),y0=Math.max(0,Math.floor(camY/T)-1);
+ const x1=Math.min(W-1,Math.floor((camX+VW)/T)),y1=Math.min(H-1,Math.floor((camY+VH)/T)+1);
+ foundation(x0,y0,x1,y1);
+ for(let y=y0;y<=y1;y++)
+ for(let x=x0;x<=x1;x++){
   const k=idx(x,y);if(!seen[k])continue;
   const sx=x*T-camX,sy=y*T-camY,t=tiles[k]||stone(x,y);
   ctx.drawImage(t.img,sx,sy-T/2,T,T*1.5);

@@ -6,7 +6,9 @@ function panel(x,y,w,h,hot=false){
   rect(x+m,y+m+d,w-2*m,h-2*(d+m),c)
  };
  layer(-2,'#020411cc',6);layer(0,hot?'#ffe39a':'#ac7e4a',5);layer(1,'#362132',5);
- layer(3,'#62503f',3);layer(4,hot?grad(y,h,'#4a3534','#231823'):grad(y,h,'#192438fa','#0b101ffc'),3);
+ layer(3,'#76523e',3);layer(4,hot?grad(y,h,'#4a3534','#231823'):grad(y,h,'#192438fa','#0b101ffc'),3);
+ rect(x+8,y+4,w-16,1,hot?'#ffcf8370':'#92bdf533');
+ rect(x+8,y+h-5,w-16,1,'#000518c2');
  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
   ctx.save();ctx.translate(x+w*i,y+h*j);ctx.scale(1-i*2,1-j*2);
   rect(5,0,10,2,'#d99d56');rect(0,5,2,10,'#c1884d');
@@ -20,16 +22,18 @@ function bar(x,y,w,frac,hp){
  const v=Math.round((w-2)*clamp(frac,0,1));rect(x+1,y+1,v,8,grad(y,9,a,b));rect(x+1,y+1,v,1,hp?'#ffb192':'#bafff3');
  for(let i=1;i<5;i++)rect(x+Math.round(i*w/5),y,1,10,'#06091766');
 }
-function heroPanel(x,y,w,compact){
+function heroPanel(x,y,w,height,compact){
  const p=player,tiny=w<240;
- const height = compact ? 83 : 136;
- const touchHeight = compact && VH>=510 ? 111 : height;
- buttons.push({x,y,w,h:touchHeight,code:'KeyG'});
- panel(x,y,w,height,menu==='pack'||hover(x,y,w,touchHeight));
+ buttons.push({x,y,w,h:height,code:'KeyG'});
+ panel(x,y,w,height,menu==='pack'||hover(x,y,w,height));
  if(!tiny){
   rect(x+13,y+12,56,56,'#876441');rect(x+14,y+13,54,54,'#10101f');
-  glow(x+41,y+41,27,'#ae4123',.67);
-  ctx.drawImage(SPR[outfitArt(player)].img,x+14,y+9,54,54);
+  if(heroPortraits.naturalWidth){
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   const column={knight:0,rogue:1,mage:2}[p.hero];
+   ctx.drawImage(heroPortraits,column*512+34,219,444,356,x+14,y+13,54,43);
+   ctx.restore();
+  }else ctx.drawImage(SPR[outfitArt(player)].img,x+14,y+9,54,54);
   rect(x+14,y+56,54,14,'#311829');type('LV '+p.lvl,x+41,y+63,gold,12,'center');
  }
  const u=x+(tiny?13:82),v=x+w-15;
@@ -139,7 +143,7 @@ function messages(x,y,w,rows,small){
 function drawHUD(now,view){
  buttons=[];
  const {small,pad,ms,mx,s,sy,heroW,side}=view;
- heroPanel(pad,pad,heroW,small);
+ heroPanel(pad,pad,heroW,view.heroH,small);
  mini(mx+10,pad+36,ms,small,now);
  const onStairs=map[idx(player.x,player.y)]===STAIRS;
  const gap=small?4:10;
@@ -154,12 +158,12 @@ function drawHUD(now,view){
   view.blocked.push(messages(pad,sy-8,side?heroW:Math.min(480,VW-pad*2),rows,true));
   if(VH>=510){
    const w=heroW;
-   rect(pad+3,pad+85,w-6,26,'#050918bf');let a=pad+3;
+   rect(pad+10,pad+79,w-20,1,'#445067');let a=pad+8;
    for(const [ico,val] of [['weapon',pAtk()],['armor',pDef()],['coin',player.gold],['skull',player.kills]]){
     const gear=ico==='weapon'||ico==='armor'?equipped(ico):null;
-    icon(gear?gearArt(gear):ico,a+9,pad+99,20);
-    if(gear)rankGems(gear,a+9,pad+108,4);
-    type(val,a+21,pad+100,gear?quality(gear).color:milk,12,'left',mono,true,w/4-22);a+=w/4
+    icon(gear?gearArt(gear):ico,a+9,pad+94,20);
+    if(gear)rankGems(gear,a+9,pad+102,4);
+    type(val,a+21,pad+95,gear?quality(gear).color:milk,12,'left',mono,true,(w-16)/4-21);a+=(w-16)/4
    }
   }
  }else{
@@ -205,38 +209,31 @@ function drawTitle(now){
  buttons=[];cv.style.cursor='pointer';
  const x=VW/2,portrait=VW/VH<.85;
  rect(0,0,VW,VH,'#050711');
- const ratio=1672/941,h=Math.min(VH,VW*(portrait?1.55:1.41)/ratio,portrait?VH*.70:VH),w=h*ratio;
- const top=portrait?(VH-h)*.31:Math.max(0,(VH-h)*.29);
- if(cavern.naturalWidth){
-   const hh=Math.min(VH,VW*.9);
-   if(hh>=VH)ctx.drawImage(cavern,0,0,VW,VH);
-   else {
-    ctx.drawImage(cavern,0,0,VW,hh);
-    rect(0,hh*.67,VW,hh*.33,grad(hh*.67,hh*.33,'#05071100','#050711'));
-    ctx.save();ctx.translate(0,VH);ctx.scale(1,-1);ctx.drawImage(cavern,0,0,VW,hh);
-    rect(0,hh*.67,VW,hh*.33,grad(hh*.67,hh*.33,'#05071100','#050711'));ctx.restore()
-   }
- }
- if(cover.naturalWidth){
+ const tall=portrait && dawnCover.complete && dawnCover.naturalWidth;
+ const art=tall?dawnCover:cover;
+ const ratio=tall?941/1672:1672/941;
+ const w=tall?Math.min(VW*1.08,VH*ratio):Math.min(VH*ratio,VW*1.36);
+ const h=w/ratio,top=(VH-h)*(tall?.35:.28);
+ const left=(VW-w)/2;
+ if(cavern.naturalWidth)ctx.drawImage(cavern,0,0,VW,VH);
+ if(art.naturalWidth){
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(cover,x-w/2,top,w,h);ctx.imageSmoothingEnabled=false;
-  if(w<VW){
-   for(let a of [-1,1]){
-    const px=x+a*w/2,g=ctx.createLinearGradient(px,0,px-a*w*.09,0);
-    g.addColorStop(0,'#040610');g.addColorStop(1,'#04061000');rect(px,0,-a*w*.09,h,g)
-   }
-   rect(0,0,x-w/2,h,'#040610');rect(x+w/2,0,x-w/2,h,'#040610');
+  ctx.drawImage(art,left,top,w,h);ctx.imageSmoothingEnabled=false;
+  if(left>0){
+    for(const edge of [-1,1]){
+      const u=x+edge*w/2,g=ctx.createLinearGradient(u,0,u-edge*w*.08,0);
+      g.addColorStop(0,'#040610');g.addColorStop(1,'#04061000');
+      rect(u,top,-edge*w*.08,h,g);rect(u,0,edge*left,VH,'#040610');
+    }
   }
-  if(top>0){
-    rect(0,0,VW,top,grad(0,top,'#05071100','#050711'));
-    rect(0,top,VW,h*.06,grad(top,h*.06,'#050711','#05071100'))
-  }
+  if(top>0)rect(0,0,VW,top+h*.05,grad(top,h*.05,'#050711','#05071100'));
+  if(!soundOptions.reduced)coverLight(left,top,w,h,tall,now);
  }else type('EMBERFALL DEPTHS',x,VH*.28,gold,44,'center',serif,true,VW*.92);
- const fade=top+h*.70;
+ const fade=top+h*(tall?.69:.70);
  rect(0,fade,VW,VH-fade,grad(fade,h*.30,'#03040c00','#05050ec9','#050711'));
  cinders(now,Math.round(VW/12));
  const bh=Math.min(60,VH*.077,VW*.145),bw=Math.min(312,bh*5.45);
- const y=portrait?Math.min(VH*.75,top+h*.97+bh*.5):Math.min(VH*.803,top+h*.89);
+ const y=portrait?Math.min(VH-bh-95,top+h*.79):Math.min(VH*.803,top+h*.89);
  mainButton(x,y,bw,bh,profile.run || profile.challenge?'CONTINUE':'CHOOSE HERO',now);
  const miniSize=clamp(VH*.019,11,16);
  if(portrait){
@@ -248,7 +245,7 @@ function drawTitle(now){
    type('Enter for Hall of Heroes    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  sound(VW-55,13,42);
- if(best)type(best>MAXD?'◆  Dawn restored  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y-bh*.94:VH*.976,gold,miniSize-1,'center');
+ if(best)type(best>MAXD?'◆  Dawn restored  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y+bh*.95+82:VH*.976,gold,miniSize-1,'center');
 }
 function drawEnd(now){
  buttons=[];

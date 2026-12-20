@@ -28,17 +28,29 @@ function paintChapter(d) {
   const gradient=g.createLinearGradient(0,0,0,115);
   gradient.addColorStop(0,sky);gradient.addColorStop(.65,haze);gradient.addColorStop(1,light);
   box(0,0,360,144,gradient);
+  // Arrival scenes look out on the same painted horizon as the dungeon.
+  // Keep the flashback and the sunrise in their own palettes.
+  const id=REALMS.findIndex(r=>d<=r.end),art=vistas[Math.floor(id/3)];
+  const scenic=d!==21 && d!==25 && art?.naturalWidth;
+  if(scenic){
+    g.drawImage(art,0,(id%3)*512+6,1024,400,0,0,360,141);
+    const shade=g.createLinearGradient(0,0,0,122);
+    shade.addColorStop(0,sky+'20');shade.addColorStop(.6,sky+'45');shade.addColorStop(1,ink+'e0');
+    box(0,0,360,122,shade);
+  }
   for(let i=0;i<200;i++)box(random(360),random(82),1,1,i%5?'#fff8cd85':light);
-  const sun=d===25?209:189,sy=d===25?76:52,r=d===23?40:28;
-  const halo=g.createRadialGradient(sun,sy,3,sun,sy,87);
-  halo.addColorStop(0,light+'e0');halo.addColorStop(1,light+'00');
-  box(85,0,209,144,halo);
-  disk(sun,sy,r,light);disk(sun,sy,r-2,'#fffbe1');
-  if(d!==25)disk(sun+(d===23?0:7),sy-(d===23?0:6),r-4,d===23?ink:haze);
-  for(let i=0;i<35;i++)box(random(344),random(70)+20,random(42)+2,random(3)+1,sky+'3d');
-  for(let i=0;i<2;i++)for(let x=0;x<360;x++){
-    const y=Math.floor(91+i*12-Math.abs(x-180)*.16+Math.sin(x/14+i*7)*7+Math.sin(x/4)*2+random(3));
-    box(x,y,1,145-y,i?near:far);
+  if(!scenic || d===1){
+    const sun=d===25?209:189,sy=d===25?76:52,r=d===23?40:28;
+    const halo=g.createRadialGradient(sun,sy,3,sun,sy,87);
+    halo.addColorStop(0,light+'e0');halo.addColorStop(1,light+'00');
+    box(85,0,209,144,halo);
+    disk(sun,sy,r,light);disk(sun,sy,r-2,'#fffbe1');
+    if(d!==25)disk(sun+(d===23?0:7),sy-(d===23?0:6),r-4,d===23?ink:scenic?sky:haze);
+    for(let i=0;i<35;i++)box(random(344),random(70)+20,random(42)+2,random(3)+1,sky+'3d');
+    for(let i=0;i<2;i++)for(let x=0;x<360;x++){
+      const y=Math.floor(91+i*12-Math.abs(x-180)*.16+Math.sin(x/14+i*7)*7+Math.sin(x/4)*2+random(3));
+      box(x,y,1,145-y,i?near:far);
+    }
   }
   const tower=(x,y,w,c)=>{
     box(x-w,y,w*2,125-y,c);box(x-w-2,y,4+2*w,3,ink);
@@ -60,8 +72,10 @@ function paintChapter(d) {
     box(x-15,y+18,31,3,ink);box(x-14,y+20,29,1,'#fab563');disk(x,y+24,3,ink);
   }
   if(d===1 || d===11 || d===25) {
-    for(let i=0;i<12;i++)tower(random(351),82+random(20),4+random(7),near);
-    tower(76,52,14,near);tower(281,62,11,near);
+    if(!scenic || d===1){
+      for(let i=0;i<12;i++)tower(random(351),82+random(20),4+random(7),near);
+      tower(76,52,14,near);tower(281,62,11,near);
+    }
     if(d===11){
       box(0,101,360,43,'#12415f');
       for(let i=0;i<400;i++)box(random(360),102+random(35),2+random(16),1,i%4?'#227e9d':'#8de9dc');

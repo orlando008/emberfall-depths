@@ -2,6 +2,8 @@
 
 A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 18 — Puzzles, optional encounters and Daily challenges](docs/phase18.md). See [Roadmap 3.0](ROADMAP.md) for upcoming work.
 
+[View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
+
 ## Sound and motion
 
 Tap the speaker on the title screen or action bar, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
@@ -312,7 +314,7 @@ Your backpack, gold and level-up choices carry between floors. A new run starts 
 - `index.html` contains the page shell and loads the game scripts in dependency order.
 - `src/styles/` contains canvas, page and menu styles.
 - `src/scripts/` contains the game code, split by responsibility. The numbered filenames document load order; these are classic scripts so existing shared top-level state remains available between files.
-- `assets/` contains the two title and dungeon background images that were previously embedded in the JavaScript.
+- `assets/` contains the original title and dungeon backgrounds. `assets/realms/` holds the portrait cover, hero portraits, regional scenery and guardian sprites.
 
 ## Script map
 
@@ -333,7 +335,7 @@ There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence, reading and skipping chapters, mid-scene saves, the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check image dimensions, guardian transparency, audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence, reading and skipping chapters, mid-scene saves, the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Each route also reports total bottles found, bought, awarded by guardians and used, plus HP restored by potions, powers, Daily rules, springs, regeneration and level-ups. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
