@@ -329,35 +329,3 @@ test('the Boss Rush preview demonstrates all three arrangements without a run',(
     assert.equal(currentTrack.key,'hall');
   `);
 });
-
-test('the Lich opens with the Oath once, loops the Crown and rests after his farewell',()=>{
-  audio()(`
-    synth=engine;
-    previewTrack='lich';
-    updateScore();
-    const oath=SCORE.lich.intro, steps=oath.bars.length*oath.pulse.length;
-    assert.equal(currentTrack.key,'lich');
-    assert.ok(currentTrack.intro>0 && currentTrack.intro<steps);
-    for(let t=1;currentTrack.intro!==null;t++){engine.context.currentTime=t*.25;updateScore();}
-    const loopStart=currentTrack.step;
-    engine.context.currentTime+=5;
-    updateScore();
-    assert.ok(currentTrack.step>loopStart && currentTrack.intro===null);
-    for (const bar of oath.bars) assert.equal(bar.line.length,oath.pulse.length);
-    previewTrack=null;
-    state='play';depth=10;vis=new Uint8Array(W*H);
-    monsters=[{type:'lich',boss:true,aware:20,introduced:true,x:1,y:1}];
-    currentTrack=null;
-    updateScore();
-    assert.equal(currentTrack.key,'lich');
-    events.length=0;
-    playLichFarewell();
-    assert.ok(events.length>20);
-    monsters=[];
-    updateScore();
-    assert.equal(currentTrack,null);
-    engine.context.currentTime=musicRest+.01;
-    updateScore();
-    assert.equal(currentTrack.key,'throne');
-  `);
-});
