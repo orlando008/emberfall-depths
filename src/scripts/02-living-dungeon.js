@@ -23,9 +23,8 @@ const SITES={
 const RUNES=['Sun','Moon','Leaf'];
 const DEEP_RUNES=[...RUNES,'Star'];
 
-// Clue indices refer to the solution, never to the display order. Keep
-// three-seal inscriptions readable on suspended floors from older versions.
-const INSCRIPTIONS=[
+// Keep the original tile-based lookup for suspended four-seal puzzles.
+const LEGACY_INSCRIPTIONS=[
   [['before',0,1],['apart',0,2],['far',0,3]],
   [['next',2,3],['before',0,2],['follows',1,2]],
   [['inner',1],['follows',2,3],['follows',0,1]],
@@ -33,14 +32,41 @@ const INSCRIPTIONS=[
   [['inner',2],['next',0,1],['apart',1,3],['before',1,3]],
   [['end',3],['far',0,3],['before',1,3],['far',0,2]]
 ];
+// Numbers index the solution, never the buttons. Keys persist in saves.
+// Each pattern has a different set of clue types, even ignoring clue order.
+const SEAL_PATTERNS={
+  crossing: [['between',1,0,3],['closer',2,3,0],['follows',1,2]],
+  bridge:   [['before',2,3],['between',1,3,0],['far',3,1]],
+  edge:     [['end',3],['closer',2,3,0],['before',0,1]],
+  gap:      [['apart',3,1],['between',2,1,3],['follows',0,1]],
+  center:   [['closer',3,1,0],['follows',0,1],['inner',2]],
+  pair:     [['next',2,1],['follows',0,1],['between',2,3,1]],
+
+  arch:     [['between',2,3,1],['far',2,0],['closer',1,0,3],['before',2,3]],
+  step:     [['next',1,0],['closer',2,3,0],['between',2,3,1],['follows',2,3]],
+  reach:    [['inner',2],['apart',0,2],['before',0,1],['closer',1,0,3]],
+  hinge:    [['closer',3,2,0],['end',3],['follows',0,1],['between',1,0,3]],
+  split:    [['far',0,2],['follows',0,1],['closer',1,2,3],['next',2,3]],
+  span:     [['apart',3,1],['between',2,3,1],['before',2,3],['closer',1,0,3]],
+  flank:    [['end',3],['before',0,1],['between',1,0,2],['far',0,3]],
+  link:     [['before',2,3],['next',1,0],['inner',1],['between',2,3,0]]
+};
+function chooseSealPattern(k) {
+  // Use existing floor data so later loot, enemies and rewards keep their rolls.
+  const choices=Object.keys(SEAL_PATTERNS).filter(id=>id!==player.lastSealPattern &&
+    SEAL_PATTERNS[id].length===(depth>=11?4:3));
+  return choices[(Math.floor(k/4)+depth) % choices.length];
+}
 const sealEntry=site=>site.order.length===4 ? site.entry : site.order.slice(0,site.progress);
 function sealClues(site) {
   const order=site.order;
   if(order.length===3)return [order[0]+' goes first.',order[2]+' follows '+order[1]+'.'];
-  const pattern=INSCRIPTIONS[(depth>=11?3:0)+site.k%3];
-  return pattern.map(([kind,i,j])=>{
-    const a=order[i],b=order[j];
+  const pattern=SEAL_PATTERNS[site.pattern] ?? LEGACY_INSCRIPTIONS[(depth>=11?3:0)+site.k%3];
+  return pattern.map(([kind,i,j,k])=>{
+    const a=order[i],b=order[j],c=order[k];
     switch(kind){
+      case 'between':return a+' lies somewhere between '+b+' and '+c+'.';
+      case 'closer':return a+' is closer to '+b+' than to '+c+'.';
       case 'before':return a+' comes before '+b+'.';
       case 'apart':return 'One seal lies between '+a+' and '+b+'.';
       case 'far':return a+' never touches '+b+'.';
@@ -127,6 +153,9 @@ function placeSite(kind,roomsToTry) {
       if(depth>3){
         site.order.splice((site.k+depth)%4,0,'Star');
         site.entry=[];
+        site.pattern=chooseSealPattern(site.k);
+        // The hero carries the last pattern past skipped, solved and absent Halls.
+        player.lastSealPattern=site.pattern;
       } else site.progress=0;
     }
     map[site.k]=SITE;
@@ -338,6 +367,9 @@ function specialReward(m) {
 
 function validDungeon(d) {
   const data=d.dungeon;
+  const last=d.player.lastSealPattern;
+  if (last!==undefined && (d.depth<4 || !known(SEAL_PATTERNS,last) ||
+      (d.depth<11 && SEAL_PATTERNS[last].length!==3))) return false;
   const count=d.map.filter(t=>t===SITE).length;
   if (data===undefined) return count===0; // Phase 8 or earlier
   if (data?.refreshed !== undefined && (data.refreshed !== true || d.depth < 11 || d.player.journey)) return false;
@@ -355,6 +387,8 @@ function validDungeon(d) {
     if (s.kind!=='puzzle') return true;
     if (!Array.isArray(s.order)) return false;
     const runes=d.depth>3 && s.order.length===4 ? DEEP_RUNES : RUNES;
+    if (s.pattern!==undefined && (runes!==DEEP_RUNES || s.pattern!==last ||
+        SEAL_PATTERNS[s.pattern].length!==(d.depth>=11?4:3))) return false;
     if (runes===DEEP_RUNES) {
       if(!Array.isArray(s.entry) || s.entry.length>3 || new Set(s.entry).size!==s.entry.length ||
           !s.entry.every(id=>runes.includes(id)))return false;
