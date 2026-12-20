@@ -60,6 +60,42 @@ function play(seed, explore, hero, difficulty, legacy, path, journey) {
   if(journey==='plus')profile.feats.push('dawn');
   const day=new Date(Date.UTC(2026,0,1+seed-1100)).toISOString().slice(0,10);
   newGame(hero,difficulty,journey,day);
+  // Observe actual gains, including failed purchases and healing at full HP.
+  // Each run has its own compiled game scope. These wrappers never touch the
+  // browser or consume random numbers.
+  const startingPotions = player.potions;
+  const totals = {found:0, bought:0, guardians:0, used:0, potionHP:0, powerHP:0, springHP:0, regenHP:0, levelHP:0};
+  function measure(fn, field, key) {
+    return (...args) => {
+      const before = player[field];
+      const result = fn(...args);
+      totals[key] += player[field] - before;
+      return result;
+    };
+  }
+  pickup = measure(pickup, 'potions', 'found');
+  purchase = measure(purchase, 'potions', 'bought');
+  // Mimic kills can call pickup themselves. Count that bottle only as loot.
+  const slay = kill, slayGuardian = measure(kill, 'potions', 'guardians');
+  kill = m => m.boss ? slayGuardian(m) : slay(m);
+  // The bot has no companion. Its other restoreHealth source is a spring.
+  const event = enterEvent, heal = restoreHealth;
+  const powerHeal = measure(heal, 'hp', 'powerHP'), springHeal = measure(heal, 'hp', 'springHP');
+  restoreHealth = powerHeal;
+  enterEvent = () => {
+    restoreHealth = springHeal;
+    try { return event(); } finally { restoreHealth = powerHeal; }
+  };
+  gainXP = measure(gainXP, 'hp', 'levelHP');
+  // Passive recovery happens between the start of a turn and monster actions.
+  // The bot has no companion, shrine, or other healing within this interval.
+  const finish = endTurn, act = monstersAct;
+  let beforeTurn;
+  endTurn = () => { beforeTurn = player.hp; return finish(); };
+  monstersAct = () => {
+    totals.regenHP += Math.max(0, player.hp - beforeTurn);
+    return act();
+  };
   if(journey==='daily')hero=player.hero;
   if(journey==='plus' && path){
     openMenu('skills');
@@ -101,7 +137,11 @@ function play(seed, explore, hero, difficulty, legacy, path, journey) {
     if (boss?.type === 'eclipse' && vis[idx(boss.x,boss.y)]) potionsAtKing ??= player.potions;
     if (boss?.type === 'lich' && vis[idx(boss.x,boss.y)]) potionsAtLich ??= player.potions;
     if (!caster && player.potions && player.hp <= .44*player.maxhp) {
-      useItem(1);
+      const hp = player.hp;
+      if (useItem(1)) {
+        totals.used++;
+        totals.potionHP += player.hp - hp;
+      }
       endTurn();
       continue;
     }
@@ -139,7 +179,10 @@ function play(seed, explore, hero, difficulty, legacy, path, journey) {
     else if (!menu && state === 'play') throw Error('Invalid move on depth ' + depth);
   }
   if (state === 'play') throw Error('Run exceeded 5200 turns');
-  return {state, depth, potionsAtLich, potionsAtKing};
+  if (startingPotions + totals.found + totals.bought + totals.guardians - totals.used !== player.potions) {
+    throw Error('Potion sources do not match remaining supplies');
+  }
+  return {state, depth, potionsAtLich, potionsAtKing, totals};
 }
 
 const count = Number(process.argv[2] ?? 20);
@@ -153,10 +196,12 @@ const difficulty=process.argv[4] || 'normal', legacy=process.argv[5]==='max';
 if (!['normal','hard','nightmare'].includes(difficulty)) throw Error('Choose normal, hard or nightmare');
 const documentStub = {getElementById: () => ({getContext() {}})};
 for (const explore of journey==='rush'?[false]:[false,true]) {
+  const totals = {};
   const deaths = Array(25).fill(0);
   let wins = 0, potions = 0, encounters = 0, finalPotions = 0, kings = 0;
   for (let n=0; n<count; n++) {
     const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero, difficulty, legacy, path, journey);
+    for (const [key,amount] of Object.entries(result.totals)) totals[key] = (totals[key] || 0) + amount;
     if (result.state === 'win') wins++;
     else deaths[result.depth-1]++;
     if (result.potionsAtKing !== undefined) { finalPotions+=result.potionsAtKing; kings++; }
@@ -166,7 +211,7 @@ for (const explore of journey==='rush'?[false]:[false,true]) {
     }
   }
   console.log(journey || 'campaign',difficulty, legacy?'max':'fresh', path || hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
-    wins, count, deaths, kings, meanPotionsAtKing: kings ? (finalPotions/kings).toFixed(1) : null,
+    wins, count, deaths, totals, kings, meanPotionsAtKing: kings ? (finalPotions/kings).toFixed(1) : null,
     encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
   });
 }

@@ -18,7 +18,7 @@ function spawn(type, x, y) {
   const m = { type, x, y, rx: x, ry: y, name: b.name, maxhp: Math.round(b.hp * (1 + 0.12 * over)),
     atk: Math.round(b.atk * (1 + 0.06 * over)), def: b.def + Math.floor(over / 3), xp: b.xp,
     slow: !!b.slow, erratic: !!b.erratic, boss: !!b.boss, aware: 0, flash: 0, bt: 0, bx: 0, by: 0, ph: gameRandom() * 6 };
-  m.maxhp = Math.round(m.maxhp*(1+mode().health*threatScale()));
+  m.maxhp = Math.round(m.maxhp*(1+enemyScaling().health*threatScale()));
   m.atk = enemyAttack(m.atk);
   if(player.journey==='plus' || player.cycle){
     const scale=trialStrength();
@@ -167,7 +167,7 @@ function genLevel() {
     // Let the player try a colored upgrade in the very first room.
     if (depth === 1 && i === 0 && chest) it = makeGear(r < .5 ? 'weapon' : 'armor', true, true);
     else if (r < 0.28) it = { kind: 'gold', amt: R(4, 12) * depth };
-    else if (r < (depth <= 3 ? .46 : .38)) it = { kind: 'potion' };
+    else if (r < 0.28 + potionChance(depth <= 3 ? .18 : .10)) it = { kind: 'potion' };
     else if (r < .54) it = { kind: 'gold', amt: R(3, 6) * depth };
     else if (r < 0.66) it = { kind: 'scrollMap' };
     else if (r < 0.77) it = { kind: 'scrollTele' };

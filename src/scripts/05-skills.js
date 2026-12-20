@@ -30,6 +30,11 @@ function skipEnemyAction(m) {
   }
   return skip;
 }
+// Reward melee specialists for staying next to a bleeding opponent.
+function bleedReduction() {
+  const trained = player.path==='assassin' || player.path==='berserker';
+  return 3 + (trained && !player.journey ? player.passive : 0);
+}
 function meleeBonus(m) {
   if (player.path==='berserker' && player.hp*2<=player.maxhp) return 2*player.passive;
   if (player.path==='assassin' && m.effects?.bleed) return 2*player.passive;

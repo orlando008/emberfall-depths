@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 3.0
 
-Phases [1–5](#completed-phases) and [6–12](#second-development-cycle) are complete. **Phases 13–18 are planned.** [Phase 13](#phase-13) comes next.
+Phases [1–5](#completed-phases) and [6–12](#second-development-cycle) are complete. **[Phase 13](#phase-13) is ready for playtesting.** See the [balance report](docs/phase13.md). Phases 14–18 are planned.
 
 ## Third development cycle
 

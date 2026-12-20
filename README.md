@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. The game includes [Phase 12 — Endgame and challenges](ROADMAP.md#phase-12). [Roadmap 3.0](ROADMAP.md) covers the planned work for Phases 13–18.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 13 — Campaign balance](ROADMAP.md#phase-13). See the [balance report](docs/phase13.md) for playtest results and [Roadmap 3.0](ROADMAP.md) for upcoming work.
 
 ## Sound and motion
 
@@ -55,19 +55,32 @@ The first point locks in one specialization for this run. **F** keeps your class
 
 Each path branches into two ranks of upgrades for **R** and two ranks of a passive talent. Learn one rank of each to unlock the final mastery for **F**. All six points fit into a complete tree. Saved runs retain the path, ranks, cooldowns and enemy effects. A Phase 6 save gets the points for levels already earned when you resume.
 
-**Burn** and **bleed** damage enemies before they act, beginning on the turn of the hit. Bleeding also reduces their melee damage by 3, to a minimum of 1. **Stun** cancels a charged attack and skips one action. **Freeze** cancels the attack and skips two actions, or one for a boss. The marker above an enemy shows remaining turns. Try Ice Lance followed by Arc Bolt with Shatter against an ordinary foe.
+**Burn** and **bleed** damage enemies before they act, beginning on the turn of the hit. Bleeding also reduces their melee damage by 3, to a minimum of 1. In the campaign, each rank of Fury or Exploit increases the reduction by 1. Crossfire lets a Shadow Ranger use Ambush from 2–3 tiles away at 1.5× attack in the campaign. An adjacent Ambush still deals 2× attack before armor. **Stun** cancels a charged attack and skips one action. **Freeze** cancels the attack and skips two actions, or one for a boss. The marker above an enemy shows remaining turns. Try Ice Lance followed by Arc Bolt with Shatter against an ordinary foe.
 
 ### Difficulty
 
 Choose a difficulty before descending. Your choice lasts for the whole run. Enemy bonuses increase gradually through depth 6. Permanent upgrades never increase enemy strength.
 
-| Mode | Combat | Embers per boss | Embers for victory | Achievement |
+| Mode | Campaign combat | Embers per boss | Embers for victory | Achievement |
 | --- | --- | ---: | ---: | --- |
 | Normal | Original enemy strength and healing | 2 | 5 | Steady hand — reach depth 6 |
-| Hard | Enemies gain up to 13% health and hit 12.5% harder before rounding | 3 | 8 | Iron oath — bring back the Dawn Ember |
-| Nightmare | Enemies gain up to 25% health and hit 23% harder before rounding | 4 | 12 | Nightbreaker — bring back the Dawn Ember |
+| Hard | Enemies gain up to 11% health and hit 10% harder before rounding | 3 | 8 | Iron oath — bring back the Dawn Ember |
+| Nightmare | Enemies gain up to 17% health and hit 16% harder before rounding | 4 | 12 | Nightbreaker — bring back the Dawn Ember |
 
 On Nightmare, you recover 1 HP every 14 turns and potions restore 35% of maximum HP with a minimum of 12. On Normal and Hard, you recover 1 HP every 9–11 turns depending on level and potions restore 45% with a minimum of 15.
+
+### Campaign supplies
+
+Random potion drops depend on what you carry when a floor generates or an enemy falls.
+
+| Difficulty | Standard chance | Half chance | No random bottles | Extra gold replaces the guardian potion |
+| --- | --- | --- | --- | --- |
+| Normal | 0–2 | 3 | 4 or more | 5 or more |
+| Hard and Nightmare | 0–1 | 2 | 3 or more | 4 or more |
+
+From depth 11 on, carrying fewer than two bottles increases standard odds by 50%. Shops, village preparations, secret vaults, existing loot and saved supplies remain available at any count. There is no carry limit.
+
+Daily, Boss Rush, Endless and New Game Plus keep their earlier loot and skill rules. Challenge enemies still scale up to +13% HP and +12.5% damage on Hard or +25% HP and +23% damage on Nightmare.
 
 ### Legacy and achievements
 
@@ -182,7 +195,7 @@ The five new bosses change attack patterns at half health. A gold tick marks the
 
 Red tiles with exclamation marks show where a special attack will land **after your next turn**. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
 
-When a boss first comes into view, its entrance interrupts automatic travel. You can act immediately. A skull marks sealed stairs. Guardians on depths 3, 6, 9, 13, 16, 19 and 22 award a potion plus 8 gold per depth and remove the seal. On depth 10 you must pick up the Amulet after defeating the Lich. Stand on the stairs and press **Enter** or tap **Down**.
+When a boss first comes into view, its entrance interrupts automatic travel. You can act immediately. A skull marks sealed stairs. Guardians on depths 3, 6, 9, 13, 16, 19 and 22 remove the seal and award a potion plus 8 gold per depth. Well-stocked campaign heroes receive 12 gold per depth instead, as shown in [Campaign supplies](#campaign-supplies). On depth 10 you must pick up the Amulet after defeating the Lich. Stand on the stairs and press **Enter** or tap **Down**.
 
 ### Regional hazards
 
@@ -256,7 +269,7 @@ Open **Inventory → Blacksmith** or visit Copper and choose **Blacksmith**. Sel
 
 ### Legendary powers
 
-The Briar Queen drops a Legendary class weapon on depth 6. The Prism Drake drops a Legendary accessory on depth 9. Guardians on depths 13, 16, 19 and 22 drop a Legendary item for a random slot. Legendary gear also appears in random loot and merchant stock from depth 4 onward. Its power works while equipped and survives rerolls.
+In the campaign, the Iron Warden drops a tier 2 class weapon of at least Uncommon quality on depth 3. The Briar Queen drops an Epic or Legendary class weapon on depth 6. The Prism Drake drops a Legendary accessory on depth 9. Guardians on depths 13, 16, 19 and 22 drop a Legendary item for a random slot. Legendary gear also appears in random loot and merchant stock from depth 4 onward. Its power works while equipped and survives rerolls.
 
 | Item | Power |
 | --- | --- |
@@ -308,7 +321,7 @@ There is no build step or package install.
 
 With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence and the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
 
-Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
+Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Each route also reports total bottles found, bought, awarded by guardians and used, plus HP restored by potions, powers, springs, regeneration and level-ups. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
 To simulate a specialization, pass the hero, difficulty, starting upgrades and path, for example `node tools/balance.cjs 24 mage nightmare fresh frost`. Use `paladin` or `berserker` for Knight, `assassin` or `ranger` for Rogue, and `pyro` or `frost` for Mage. The simulated player learns the power, one rank in each branch, the mastery and then the remaining ranks.
 

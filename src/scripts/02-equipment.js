@@ -37,7 +37,7 @@ const RARITIES = [
 ];
 
 // Percent chance for each rarity, in the order above. Chests keep the
-// better of two rolls. Only the starting chest has a minimum rarity.
+// better of two rolls. Starting gear chests and guardian rewards have rarity floors.
 const RARITY_ODDS = [
   [65, 27,  7,  1, 0], // 1–3
   [54, 29, 13,  3, 1], // 4–6
@@ -73,6 +73,18 @@ function makeGear(kind, chest, starting = false, minimum = 0) {
   const maxTier = (weapon ? WEAPONS : ARMORS).length - 1;
   const rarity = Math.max(minimum,starting ? 1 : 0, rollRarity(depth, chest));
   return {kind, tier: clamp(tier, 1, maxTier), rarity, ...rollMods(kind,rarity)};
+}
+
+function guardianGear(type) {
+  if (type==='warden' && !player.journey) {
+    const weapon=makeGear('weapon',true,false,1);
+    weapon.tier=2;
+    return weapon;
+  }
+  if (type==='briar') return makeGear('weapon',true,false,player.journey ? 4 : 3);
+  if (type==='drake') return makeGear(pick(Object.keys(ACCESSORIES)),true,false,4);
+  if (depth>10) return makeGear(pick(Object.keys(SLOTS)),true,false,4);
+  return null;
 }
 
 function equipped(kind) {

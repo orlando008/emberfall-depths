@@ -2,6 +2,9 @@
 
 // Specializations live on the current hero. F keeps the class power and R
 // uses the chosen path's power. Both cooldowns count actual dungeon turns.
+function bleedTrait(effect) {
+  return effect + (player?.journey ? '' : ' Each rank also weakens bleeding foes’ melee hits by 1 more.');
+}
 const PATHS = {
   paladin: {
     hero:'knight', name:'Paladin', color:'#ffe19a', power:'Judgment', short:'Judge', range:2, cooldown:7,
@@ -12,16 +15,16 @@ const PATHS = {
   },
   berserker: {
     hero:'knight', name:'Berserker', color:'#ff956a', power:'Rend', short:'Rend', range:1, cooldown:6,
-    detail:'Cleave all adjacent foes for attack damage after armor. Bleed for 2 damage and weaken their melee hits by 3 for 3 turns.',
+    detail:'Cleave all adjacent foes for attack damage after armor. Bleed for 2 damage and weaken their melee hits for 3 turns.',
     upgrade:'Deep cuts', boost:'+1 bleed damage per turn per rank.',
-    passive:'Fury', trait:'Melee attacks deal +2 damage per rank at half HP or below.',
+    passive:'Fury', get trait() { return bleedTrait('Melee attacks deal +2 damage per rank at half HP or below.'); },
     mastery:'War cry', finish:'Shield Bash deals +4 damage to bleeding enemies.'
   },
   assassin: {
     hero:'rogue', name:'Assassin', color:'#ff86a9', power:'Viper fang', short:'Fang', range:1, cooldown:5,
-    detail:'Pierce the weakest adjacent foe for attack damage through armor. Bleed for 3 damage and weaken its melee hits by 3 for 3 turns.',
+    detail:'Pierce the weakest adjacent foe for attack damage through armor. Bleed for 3 damage and weaken its melee hits for 3 turns.',
     upgrade:'Serration', boost:'+2 impact damage and +1 bleed damage per turn per rank.',
-    passive:'Exploit', trait:'Melee attacks deal +2 damage per rank to bleeding enemies.',
+    passive:'Exploit', get trait() { return bleedTrait('Melee attacks deal +2 damage per rank to bleeding enemies.'); },
     mastery:'Execution', finish:'Ambush deals +6 damage against foes at half HP or below.'
   },
   ranger: {
@@ -29,7 +32,10 @@ const PATHS = {
     detail:'Fire at one foe for attack damage after armor. Stun for 1 turn and interrupt its attack.',
     upgrade:'Broadhead', boost:'+3 arrow damage per rank.',
     passive:'Quick draw', trait:'Each kill cuts the remaining Pinning Shot cooldown by 1 turn per rank.',
-    mastery:'Crossfire', finish:'Ambush can strike from up to 3 tiles away.'
+    mastery:'Crossfire', get finish() {
+      return player?.journey ? 'Ambush can strike from up to 3 tiles away.' :
+        'Ambush reaches 3 tiles. Deal 1.5× attack at range or 2× up close, before armor.';
+    }
   },
   pyro: {
     hero:'mage', name:'Pyromancer', color:'#ffac59', power:'Fireburst', short:'Flare', range:4, cooldown:7,
