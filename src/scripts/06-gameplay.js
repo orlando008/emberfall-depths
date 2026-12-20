@@ -81,15 +81,16 @@ function kill(m) {
     return;
   }
   if (m.boss) {
-    player.gold += depth * 8;
-    player.potions++;
+    const bottle = !!player.journey || player.potions <= potionReserve();
+    const gold = depth * (bottle ? 8 : 12);
+    player.gold += gold;
+    if (bottle) player.potions++;
     if(player.journey==='rush'){
       sfx('seal');addMsg('Arena clear! Take the stairs to heal and improve your equipment.','#ffd682');
       return;
     }
-    if (m.type==='briar' || m.type==='drake' || depth>10) {
-      const kind=m.type==='briar'?'weapon':pick(Object.keys(depth>10?SLOTS:ACCESSORIES));
-      const relic=makeGear(kind,true,false,4);
+    const relic=guardianGear(m.type);
+    if (relic) {
       const pos=itemAt(m.x,m.y) ? freeIn(m.arena || rooms.at(-1)) : {x:m.x,y:m.y};
       if (pos) {
         items.push({...relic,...pos,seen:true});
@@ -97,13 +98,13 @@ function kill(m) {
       } else collectGear(relic);
     }
     sfx('seal');
-    addMsg(`Stairs unsealed! +${depth * 8} gold and a potion.`, '#ffd682');
+    addMsg(`Stairs unsealed! +${gold} gold${bottle ? ' and a potion' : ' (extra gold for stocked supplies)'}.`, '#ffd682');
     return;
   }
   if (specialReward(m) || itemAt(m.x, m.y)) return;
   const r = gameRandom();
   if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
-  else if (r < (depth <= 3 ? .38 : .35)) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
+  else if (r < 0.32 + potionChance(depth <= 3 ? .06 : .03)) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
 }
 function attack(a, d, weakened=false) {
   const isP = a === player;
@@ -122,7 +123,7 @@ function attack(a, d, weakened=false) {
   const crit = gameRandom() < (isP ? critChance(bonus)/100 : 0.08);
   if (crit) dmg = dmg*2 + (isP ? bonus.impact : 0);
   if (isP) dmg+=meleeBonus(d);
-  else if (weakened) dmg=Math.max(1,dmg-3);
+  else if (weakened) dmg=Math.max(1,dmg-bleedReduction());
   else if (player.path==='frost' && skillCooldown()) dmg=Math.max(1,dmg-player.passive);
   if (!isP && dungeon.aura==='curse') dmg+=2;
   if (!isP && legendary('armor') && player.hp<=player.maxhp*.3) dmg=Math.ceil(dmg/2);

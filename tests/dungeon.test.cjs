@@ -931,11 +931,11 @@ test('difficulty scales enemy stats, recovery and rewards while Legacy bonuses s
       assert.ok(profile.feats.includes({normal:'steady',hard:'oath',nightmare:'night'}[id]));
       profile=freshProfile();
     }
-    assert.deepEqual(stats,[[64,11,12,15],[72,12,14,15],[80,14,15,12]]);
+    assert.deepEqual(stats,[[64,11,12,15],[71,12,13,15],[75,13,14,12]]);
     profile.upgrades.heart=3;
     newGame('knight','nightmare');
     depth=6; genLevel();
-    assert.equal(floorBoss().maxhp,80);
+    assert.equal(floorBoss().maxhp,75);
     assert.equal(player.maxhp,36);
     hall(FLOOR);
     player.hp=30;
@@ -1170,7 +1170,7 @@ test('Shadow Ranger respects blocked sight, interrupts and refunds its own coold
     assert.ok(useSkill());endTurn();
     assert.equal(skillCooldown(),4);
     const orc=spawn('orc',6,5);
-    assert.ok(usePower());assert.equal(orc.hp,21);
+    assert.ok(usePower());assert.equal(orc.hp,23);
     turn=10;
     const watcher=spawn('watcher',8,5);
     watcher.cast=[idx(3,5)];
@@ -1524,17 +1524,22 @@ test('buying, socketing, exchanging and salvaging conserve every gemstone',()=>{
   `);
 });
 
-test('Briar Queen and Prism Drake award legendary gear while the Lich drops the quest item',()=>{
+test('campaign guardians offer a tier 2 weapon, Epic or better weapon, Legendary accessory, then Amulet',()=>{
   game()(`
-    for (const floor of [6,9,10]) {
+    for (const floor of [3,6,9,10]) {
       depth=floor;genLevel();
       const boss=floorBoss(), old=new Set(items);
       if (floor===9) items.push({kind:'potion',x:boss.x,y:boss.y});
       kill(boss);
       const reward=items.find(it=>!old.has(it) && it.kind!=='potion');
       if (floor===10) {assert.equal(reward.kind,'amulet');continue;}
-      assert.equal(reward.rarity,4);
-      assert.ok(floor===6?reward.kind==='weapon':isAccessory(reward.kind));
+      if (floor===3) {
+        assert.equal(reward.tier,2);
+        assert.ok(reward.rarity>=1);
+      }
+      if (floor===6) assert.ok(reward.rarity>=3);
+      if (floor===9) assert.equal(reward.rarity,4);
+      assert.ok(floor<9?reward.kind==='weapon':isAccessory(reward.kind));
       assert.equal(itemAt(reward.x,reward.y),reward);
       assert.ok(validEquipment(reward));
     }
@@ -2452,5 +2457,147 @@ test('profile import rejects invalid challenge data, locked regalia and swapped 
     invalid(p=>p.run=p.challenge);
     invalid(p=>p.challenge=p.run);
     invalid(p=>p.run.player.cycle=3);
+  `);
+});
+
+test('campaign potion odds respond to supplies while saved bottles, loot and shop purchases remain available',()=>{
+  game(memoryStorage())(`
+    for(const difficulty of ['normal','hard','nightmare']){
+      newGame('knight',difficulty);
+      const reserve=difficulty==='normal'?4:3;
+      player.potions=reserve-2;
+      assert.equal(potionChance(.10),.10);
+      player.potions++;
+      assert.equal(potionChance(.10),.05);
+      player.potions++;
+      assert.equal(potionChance(.10),0);
+      const potion={kind:'potion',x:player.x,y:player.y,seen:true};
+      items.push(potion);
+      pickup(potion);
+      assert.equal(player.potions,reserve+1);
+      player.gold=500;
+      openMenu('trade'); purchase(stock[0]); closeMenu();
+      assert.equal(player.potions,reserve+2);
+      player.potions=24;
+      checkpoint(true);
+      restoreRun(parseProfile(JSON.stringify(profile)).run);
+      assert.equal(player.potions,24);
+      depth=3;genLevel();
+      assert.ok(!items.some(it=>it.kind==='potion'));
+      const gold=player.gold;
+      kill(floorBoss());
+      assert.equal(player.gold-gold,36);
+      assert.equal(player.potions,24);
+    }
+  `);
+});
+
+test('low supplies restore enemy drops and a guardian can give one bottle beyond the reserve',()=>{
+  game()(`
+    hall(FLOOR);
+    Math.random=()=>.37;
+    player.potions=3;
+    kill(spawn('rat',4,5));
+    assert.equal(items.length,0);
+    player.potions=2;
+    kill(spawn('rat',4,5));
+    assert.equal(items[0].kind,'potion');
+    player.potions=4;
+    depth=3;
+    kill(spawn('warden',5,5));
+    assert.equal(player.potions,5);
+    assert.equal(player.gold,24);
+  `);
+});
+
+test('Fury and Exploit weaken bleeding melee hits by another point per rank in campaigns',()=>{
+  game()(`
+    for (const path of ['berserker','assassin']) {
+      newGame(PATHS[path].hero);
+      hall(FLOOR);
+      Object.assign(player,{path,lvl:7,hp:60,maxhp:60});
+      const orc=spawn('orc',4,5);
+      const random=Math.random;
+      Math.random=()=>.5;
+      inflict(orc,'bleed',3,2);
+      for (let rank=0;rank<=2;rank++) {
+        player.passive=rank;
+        const hp=player.hp;
+        endTurn();
+        assert.equal(hp-player.hp,7-rank);
+      }
+      const hp=player.hp;
+      endTurn();
+      assert.equal(hp-player.hp,10);
+      Math.random=random;
+    }
+  `);
+});
+
+test('challenges keep the original loot, combat scaling and bleed rules',()=>{
+  game()(`
+    profile.feats.push('dawn');
+    for (const journey of ['daily','rush','plus','endless']) {
+      newGame('knight','nightmare',journey,'2026-01-01');
+      player.potions=12;
+      assert.equal(potionChance(.18),.18);
+      if(journey==='daily') {
+        depth=3;genLevel();
+        const count=items.length;
+        kill(floorBoss());
+        assert.equal(items.length,count);
+        assert.equal(player.potions,13);
+        continue;
+      }
+      Object.assign(player,{path:'berserker',passive:2});
+      assert.equal(bleedReduction(),3);
+      depth=6;genLevel();
+      assert.equal(enemyAttack(12),15);
+      assert.equal(enemyScaling().health,.25);
+      const old=new Set(items);
+      kill(floorBoss());
+      assert.equal(player.potions,13);
+      if(journey==='rush') assert.equal(items.length,0);
+      else assert.equal(items.find(it=>!old.has(it)).rarity,4);
+    }
+  `);
+});
+
+test('the campaign Queen guarantees Epic but a lucky roll can still yield Legendary gear',()=>{
+  game()(`
+    depth=6;
+    Math.random=()=>.25;
+    assert.equal(guardianGear('briar').rarity,3);
+    Math.random=()=>.999;
+    assert.equal(guardianGear('briar').rarity,4);
+  `);
+});
+
+test('Crossfire trades damage for distance in the campaign and keeps full Ambush damage in trials',()=>{
+  game()(`
+    for (const [journey,x,damage] of [[undefined,4,7],[undefined,6,5],['endless',6,7]]) {
+      newGame('rogue','normal',journey);
+      hall(FLOOR);
+      Object.assign(player,{path:'ranger',lvl:7,active:2,passive:2,mastery:1});
+      const foe=spawn('orc',x,5);
+      assert.equal(pAtk(),5);
+      assert.ok(usePower());
+      assert.equal(foe.hp,foe.maxhp-damage);
+    }
+  `);
+});
+
+test('below the Lich only low stocks qualify for extra supplies, with no change to challenges',()=>{
+  game()(`
+    player.potions=1;
+    depth=10;
+    assert.equal(potionChance(.10),.10);
+    depth=11;
+    assert.equal(potionChance(.10),.10*1.5);
+    player.potions=2;
+    assert.equal(potionChance(.10),.10);
+    newGame('mage','normal','endless');
+    depth=11;
+    assert.equal(potionChance(.10),.10);
   `);
 });

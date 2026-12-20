@@ -29,7 +29,9 @@ function usePower() {
   sfx(player.hero);
   burst(player.x,player.y,hero.color,10);
   for (const m of foes) {
-    let damage = player.hero==='rogue' ? Math.max(1,2*pAtk()-m.def) :
+    // Crossfire trades some damage for safety. A close Ambush still hits at full strength.
+    const ranged = player.path==='ranger' && !player.journey && targetRange(m)>1;
+    let damage = player.hero==='rogue' ? Math.max(1,Math.round((ranged ? 1.5 : 2)*pAtk())-m.def) :
       player.hero==='mage' ? pAtk()+2 : Math.max(1,pAtk()-m.def);
     damage+=masteryBonus(m)+gearBonuses().skill+(player.companion==='owl'?1:0);
     m.hp-=damage;
