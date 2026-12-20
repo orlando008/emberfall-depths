@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 3.0
 
-Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13](#phase-13) are complete. See the [balance report](docs/phase13.md). **[Phase 14](#phase-14) is ready for playtesting.** Phases 15–18 are planned.
+Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13) and [14](#phase-14) are complete. **[Phase 15](#phase-15) is ready for playtesting.** Phases 16–18 are planned.
 
 ## Third development cycle
 
@@ -20,6 +20,8 @@ Keep turn-based combat, pixel art, and offline play. Preserve existing profiles 
 ## Phase 13
 
 ### Campaign difficulty, potions, and class balance
+
+See the [Phase 13 balance report](docs/phase13.md) for the results.
 
 Normal should give new players room to learn. On Hard, dodging a guardian attack should save resources that matter later. Nightmare should reward a well-built hero and careful play.
 
@@ -63,7 +65,7 @@ Three optional pages on depths 2, 5 and 8 trace Mara’s family history. In New 
 
 ### Village restoration and rewards
 
-Make the three existing building ranks recognizable at a glance across all seven buildings.
+See the [village at all three ranks and the reward measurements](docs/phase15.md). Repairs still cost 3 timber and Masterwork upgrades cost 5. Campaign victories now pay 21 timber before optional rewards. A repeat Normal Boss Rush clear pays 3 Embers and 1 timber before contracts.
 
 - Give ruins visibly collapsed roofs, exposed beams, and blocked entrances. Show repaired silhouettes, open doors, and warm windows after restoration. Add trade-specific details and activity to Masterwork buildings.
 - Track repeatable rewards separately from first-time achievement bonuses. Compare timber and Embers earned per run and per 100 turns in the campaign and each challenge.

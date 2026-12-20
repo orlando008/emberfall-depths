@@ -234,7 +234,12 @@ function profileRows(body) {
     const label={win:'Victory',dead:'Fallen',retired:'Retired'}[h.result];
     info.append(el('strong','',(h.journey?trialName(h)+' · ':'')+label+' · '+heroTitle(h)+' · '+MODES[h.difficulty].name),
       el('span','desc',(h.journey==='endless'?'Floor '+h.floor:stageLabel(h,h.depth)+(h.day?' · '+h.day:''))+' · Level '+h.level+' · '+h.kills+' kills · '+h.turn+' turns'),
-      el('small','',new Date(h.date).toLocaleDateString()+' · +'+h.earned+' Embers'));
+      el('small','',new Date(h.date).toLocaleDateString()+' · +'+h.earned+' Embers'+(h.rewards?' · +'+h.rewards.timber+' timber':'')));
+    if (h.rewards) {
+      const {repeat,feats,daily}=h.rewards;
+      info.append(el('br'),el('small','','Play +'+repeat+
+        (feats?' · Achievements +'+feats:'')+(daily?' · Daily +'+daily:'')));
+    }
     row.append(art(h.journey?TRIALS[h.journey].icon:h.result==='win'?(h.depth===MAXD?'dawn':'amulet'):heroArt(h)),info);
     body.append(row);
   }

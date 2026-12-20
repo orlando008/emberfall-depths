@@ -2018,7 +2018,7 @@ test('guardian and elite bounties distinguish targets and record timber and lore
       kill(guardian);kill(guardian);
     }
     assert.equal(t.contract.progress,2);
-    assert.equal(t.wood,6);assert.equal(player.timber,6);
+    assert.equal(t.wood,3);assert.equal(player.timber,3);
     assert.deepEqual(t.lore,['descent','warden','briar']);
     die();assert.ok(townAction('claim','boss'));
     assert.ok(townAction('accept','elite'));
@@ -2029,7 +2029,7 @@ test('guardian and elite bounties distinguish targets and record timber and lore
       const rat=spawn('rat',4,5);makeElite(rat,'iron');kill(rat);
     }
     die();assert.ok(townAction('claim','elite'));
-    assert.equal(t.wood,15);
+    assert.equal(t.wood,12);
   `);
 });
 
@@ -2344,6 +2344,10 @@ test('daily exit requires the Warden and awards the date bonus once while retain
       assert.equal(profile.embers,before+bonus);
       assert.equal(profile.challenge,null);
       assert.equal(profile.history[0].day,day);
+      const rewards=profile.history[0].rewards;
+      assert.equal(rewards.daily,bonus ? 3 : 0);
+      assert.equal(rewards.repeat,2);
+      assert.equal(rewards.timber,2);
     }
     const day='2026-12-19';
     clear(day,170,5);clear(day,135,0);clear(day,156,0);
@@ -2705,6 +2709,111 @@ test('only story runs get the early pages and only Plus gets the keeper memory',
       assert.equal(validRun(captureRun()),false);
       delete player.storyPage;
       assert.ok(validRun(captureRun()));
+    }
+  `);
+});
+
+test('a new village can brew immediately, hire after a defeat and grow over multiple descents',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    const t=profile.town;
+    assert.ok(townAction('build','alchemist'));
+    assert.ok(townAction('brew'));
+    assert.equal(t.wood,0);
+    startPlaying();
+    takeGate();takeGate();clearGuardian();die();
+    assert.equal(t.wood,2);
+    startPlaying();
+    takeGate();die();
+    assert.ok(townAction('build','tavern'));
+    assert.ok(townAction('hire','fox'));
+    startPlaying();
+    assert.equal(player.companion,'fox');
+    for(let d=1;d<=MAXD;d++){
+      assert.equal(depth,d);
+      if(menu==='story') advanceChapter(true);
+      const boss=floorBoss();
+      if(boss){
+        clearGuardian();
+        if(d===10 || d===MAXD){
+          player.x=boss.x;player.y=boss.y;onEnter();advanceChapter(true);
+        }
+      }
+      if(d<MAXD)takeGate();
+    }
+    assert.equal(state,'win');
+    assert.equal(t.wood,21);
+    const h=profile.history[0];
+    assert.equal(h.rewards.repeat,47);
+    assert.equal(h.rewards.timber,21);
+    assert.equal(h.earned,h.rewards.repeat+h.rewards.feats);
+    assert.ok(townAction('build','tavern'));
+    assert.equal(t.wood,16);
+    assert.ok(townAction('hire','owl'));
+    assert.ok(townAction('brew'));
+    assert.ok(t.wood<5*townPrice(0)+6*townPrice(1));
+  `);
+});
+
+test('Boss Rush milestones pay once, with separate achievements, clear timber and bounty credit',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    profile.town.wood=8;
+    townAction('build','guild');townAction('build','guild');
+    townAction('accept','boss');
+    for(const [index,difficulty] of ['normal','normal','hard','nightmare'].entries()){
+      newGame('knight',difficulty,'rush');
+      const before=profile.embers,prize={normal:1,hard:2,nightmare:3}[difficulty];
+      for(let round=1;round<=9;round++){
+        clearGuardian();
+        checkpoint();
+        restoreRun(parseProfile(JSON.stringify(profile)).challenge);
+        assert.equal(runRewards(player).repeat,Math.floor(round/3)*prize);
+        assert.equal(player.timber,0);
+        assert.equal(profile.town.contract.progress,Math.min(index,2));
+        if(round<9)takeGate();
+      }
+      pickup(items.find(o=>o.kind==='dawn'));
+      win();
+      const h=profile.history[0];
+      assert.equal(profile.embers-before,h.earned);
+      assert.equal(h.rewards.timber,1);
+      assert.equal(h.rewards.repeat,3*prize);
+      assert.equal(h.rewards.feats,index===0?player.newFeats.length*2:0);
+      assert.equal(profile.town.wood,index+1);
+      assert.equal(profile.town.contract.progress,Math.min(index+1,2));
+      profile=parseProfile(JSON.stringify(profile));
+    }
+    assert.ok(townAction('claim','boss'));
+    assert.equal(profile.town.wood,9);
+    assert.equal(townAction('claim','boss'),false);
+    newGame('knight','normal','rush');
+    clearGuardian();takeGate();clearGuardian();die();
+    assert.equal(profile.history[0].rewards.repeat,0);
+    assert.equal(profile.town.wood,9);
+  `);
+});
+
+test('prior balances, mixed building ranks, unsplit history and suspended rewards survive import',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    profile.town.wood=35;profile.embers=11;
+    townAction('build','temple');townAction('build','temple');
+    townAction('build','tavern');
+    startPlaying();takeGate();die();
+    delete profile.history[0].rewards;
+    startPlaying();takeGate();takeGate();clearGuardian();checkpoint();
+    const old=JSON.stringify(profile);
+    const imported=parseProfile(old);
+    assert.deepEqual(imported.town,profile.town);
+    assert.equal(imported.embers,profile.embers);
+    assert.equal(imported.earned,profile.earned);
+    assert.deepEqual(imported.history,profile.history);
+    profile=imported;restoreRun(profile.run);
+    const original=runRewards(player);
+    die();
+    assert.deepEqual(profile.history[0].rewards,original);
+    assert.equal(profile.history[1].rewards,undefined);
+    for(const patch of [{timber:-1},{repeat:90},{daily:3},{feats:1}]){
+      profile.history[0].rewards={...original,...patch};
+      assert.throws(()=>parseProfile(JSON.stringify(profile)));
     }
   `);
 });

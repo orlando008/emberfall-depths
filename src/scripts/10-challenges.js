@@ -58,7 +58,7 @@ function challengeCards(body) {
   const copy={
     daily:[day+' UTC · '+HEROES[plan.hero].name,'Normal · '+DAILY_KITS[plan.kit].detail+'. Defeat the Warden and exit floor 3 in as few turns as possible.',
       Object.hasOwn(t.days,day)?'Best · '+t.days[day]+' turns':'First clear today · +3 Embers'],
-    rush:['9 arenas · Standard gear','Fight the guardians in order. Each gate restores 35% HP, resets powers and improves gear.',
+    rush:['9 arenas · Standard gear','Gates heal 35%, reset powers and improve gear. Every third boss pays 1, 2 or 3 Embers on Normal, Hard or Nightmare. Clear all nine for 1 timber.',
       t.rushTurns!==null?'Best · '+t.rushTurns+' turns':'Best · '+t.rushBest+' of 9 bosses'],
     endless:['No final floor','Pass the Eclipse King to loop through the lower regions. Enemies grow stronger with every loop.',
       'Best · Floor '+t.endlessBest],

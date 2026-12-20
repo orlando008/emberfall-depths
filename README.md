@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 14 — A lantern at noon](ROADMAP.md#phase-14). See the [Phase 13 balance report](docs/phase13.md) for playtest results and [Roadmap 3.0](ROADMAP.md) for upcoming work.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 15 — Restoring Emberfall](ROADMAP.md#phase-15). See the [village comparison and reward measurements](docs/phase15.md) for playtest results and [Roadmap 3.0](ROADMAP.md) for upcoming work.
 
 ## Sound and motion
 
@@ -97,7 +97,7 @@ The Achievements tab tracks 26 goals, lifetime kills, best depth and victories b
 
 Press **P** or open the backpack and choose **Save & exit** to return to the Hall. Select **Resume** to continue without spending a turn. The browser also saves after every turn, floor change, purchase, gear change and level-up choice. Resuming preserves the dungeon, enemy attacks, cooldowns and any choices you still need to make. Automatic movement stops.
 
-Open **Profiles** in the Hall to choose or rename one of three slots. Each keeps one campaign save and one challenge save, separate upgrades and achievements, lifetime statistics and the last 20 victories, deaths and retirements. Starting over asks for confirmation before replacing a save of the same kind. Retiring ends the run and keeps your earned Embers. Legacy purchases apply to new campaigns, Endless and New Game Plus.
+Open **Profiles** in the Hall to choose or rename one of three slots. Each keeps one campaign save and one challenge save, separate upgrades and achievements, lifetime statistics and the last 20 victories, deaths and retirements. New history entries show timber and split Embers into repeatable play, one-time achievements and Daily bonuses. Older entries keep their original totals. Starting over asks for confirmation before replacing a save of the same kind. Retiring ends the run and keeps your earned Embers. Legacy purchases apply to new campaigns, Endless and New Game Plus.
 
 A save from the original ten-floor campaign keeps its village, inventory, wins and achievements. A previous victory displays as depth 10 in the Hall. If you saved at the Ashen Throne, collecting the Amulet creates a staircase under your feet. If you already finished that run, start a new one to explore the expanded campaign.
 
@@ -112,7 +112,7 @@ Open **Hall of Heroes → Challenges**. Choose a hero and difficulty for Boss Ru
 | Challenge | Goal and rules | Personal record |
 | --- | --- | --- |
 | Daily challenge | Defeat the Iron Warden and exit floor 3. The UTC date on your device determines the hero, starting bonus and three floors on Normal. Play offline and retry as often as you like. The first clear for each date earns 3 extra Embers. | Fewest turns per date |
-| Boss Rush | Fight the nine guardians in order. The gate between arenas heals 35% of maximum HP, clears poison, resets powers and improves equipment. Defeat the Eclipse King and pick up the Dawn Ember for 8 extra Embers. | Guardians beaten and fewest turns to victory |
+| Boss Rush | Fight the nine guardians in order. The gate between arenas heals 35% of maximum HP, clears poison, resets powers and improves equipment. Bosses 3, 6 and 9 each pay 1 Ember on Normal, 2 on Hard or 3 on Nightmare. Pick up the Dawn Ember to earn 1 timber and one guardian credit for the Guild bounty. | Guardians beaten and fewest turns to victory |
 | Endless | Collect the Amulet at depth 10 as usual. After the Eclipse King, the stairs lead to a new version of depths 11–25. Each repeat adds 25% of base enemy HP, 4 attack and 2 defense. | Highest floor reached across all loops |
 | New Game Plus | Win the 25-floor campaign to unlock a harder campaign. Start at level 7 with six skill points and a copy of your last winning weapon adapted to your class. Phase 11 winners receive a top-tier Epic weapon until their next campaign victory. Completing the run earns the usual victory bonus plus 5 Embers. | Total clears |
 
@@ -124,7 +124,9 @@ In **Hall of Heroes → Trophies**, equip regalia for all heroes on the current 
 
 Choose **Visit Emberfall** in the Hall of Heroes or after a run. **V** also opens the village from the title, hero selection or results screen. Click a building to walk there, tap a road to explore, or use the arrows or **WASD** to move between buildings. **Enter** focuses a service. **Esc** returns to the Hall.
 
-Each profile starts with seven ruins and **4 timber**. Spend 3 timber to restore a building and 5 more to upgrade it to Masterwork. Earn 1 timber each time you descend a campaign floor, 1 for rescuing a scout and 2 for defeating a floor guardian. Timber, buildings, contracts, the Library and stored equipment survive death. Older saves start with a fresh village and keep their dungeon progress.
+Each profile starts with seven ruins and **4 timber**. Spend 3 timber to restore a building and 5 more to upgrade it to Masterwork. Earn 1 timber when you reach each even campaign depth, 1 for each campaign guardian and 1 for each rescued scout. Daily, Endless and New Game Plus guardians award 2 timber each. Boss Rush pays 1 timber per clear. Timber, buildings, contracts, the Library and stored equipment survive death. Saves from before the village was added start with a fresh village and keep their dungeon progress.
+
+Look for broken rafters and barricades at ruins. Restored shops have lit windows and open doors. Masterwork shops have their own moving details, such as sparks at the forge and bubbles at the Alchemist. **Reduced motion** keeps the scene still. See [all three ranks](docs/phase15.md#village-at-each-rank).
 
 | Building | Restored | Masterwork |
 | --- | --- | --- |
@@ -329,4 +331,4 @@ Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy witho
 
 To simulate a specialization, pass the hero, difficulty, starting upgrades and path, for example `node tools/balance.cjs 24 mage nightmare fresh frost`. Use `paladin` or `berserker` for Knight, `assassin` or `ranger` for Rogue, and `pyro` or `frost` for Mage. The simulated player learns the power, one rank in each branch, the mastery and then the remaining ranks.
 
-To simulate a challenge, append `daily`, `rush` or `plus` after the path. Use `-` to skip specialization. For example, run `node tools/balance.cjs 30 knight normal fresh - rush` or `node tools/balance.cjs 12 mage normal max frost plus`. For daily runs, `node tools/balance.cjs 24 knight normal fresh - daily` samples consecutive UTC dates starting January 1, 2026. Each date sets its own hero.
+To simulate a challenge, append `daily`, `rush`, `endless` or `plus` after the path. Endless samples stop after 5,200 turns and count surviving runs as capped. All routes report timber, repeatable Embers, achievement Embers and Daily bonuses per run and per 100 turns. Use `-` to skip specialization. For example, run `node tools/balance.cjs 30 knight normal fresh - rush` or `node tools/balance.cjs 12 mage normal max frost plus`. For daily runs, `node tools/balance.cjs 24 knight normal fresh - daily` samples consecutive UTC dates starting January 1, 2026. Each date sets its own hero.

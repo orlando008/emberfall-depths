@@ -18,6 +18,7 @@ function openVillage() {
   for (const [id,b] of townDoors) {
     const sign=control('','',()=>walkTo(b.x,b.y,id));
     sign.dataset.door=id;
+    sign.classList.toggle('south',b.y>160);
     sign.style.left=b.x/432*100+'%';
     sign.style.top=(b.y-32)/320*100+'%';
     sign.append(el('span','',b.name));
@@ -92,11 +93,13 @@ function drawVillage(now) {
     g.fillStyle='#dbffff82';g.fillRect(x,171+i*7%13,2+i%4,1);
   }
   for(const [id,b] of townDoors){
-    if (!profile.town.ranks[id] || !['smith','tavern','alchemist'].includes(id)) continue;
+    const rank=profile.town.ranks[id];
+    if(rank===2)tradeActivity(g,id,b,t);
+    if (!rank || !['smith','tavern','alchemist'].includes(id)) continue;
     for(let i=0;i<5;i++){
       const a=(t/2000+i*.2)%1;
       g.fillStyle='rgba(255,211,168,'+(.55-a*.54)+')';
-      g.fillRect(b.x+17+Math.floor(10*a),b.y-90-Math.floor(a*18),3+Math.floor(a*6),3);
+      g.fillRect(b.x+17+Math.floor(10*a),b.y-(rank===2?101:90)-Math.floor(a*18),3+Math.floor(a*6),3);
     }
   }
   for(let i=0;i<27;i++){
@@ -165,7 +168,7 @@ function townDetails(message='') {
   banner.append(art(b?.icon||'ember'),name);
   if (!b) {
     text(total?'Choose a building to use its services or improve it.':'The roads are open again. Choose a ruin on the map to restore your first building.');
-    text('Earn timber by descending (+1), rescuing scouts (+1) and defeating guardians (+2).');
+    text('In the campaign, earn 1 timber on each even depth, for each guardian and for each rescued scout.');
     heading('Next run');
     const prep=[];
     if(t.potions)prep.push('+'+t.potions+' healing potions');
@@ -229,6 +232,8 @@ function townDetails(message='') {
       }
       if(id==='guild'){
         heading(t.contract?'Active contract':'Choose one contract');
+        if(rank===2 && (!t.contract || t.contract.id==='boss'))
+          text('Each full Boss Rush clear counts as one guardian for Break the seals.','muted');
         for(const [k,q] of Object.entries(CONTRACTS)){
           if(q.rank>rank || (t.contract && t.contract.id!==k))continue;
           const reward=q.wood+' timber · '+q.embers+' Ember'+(q.embers===1?'':'s');
