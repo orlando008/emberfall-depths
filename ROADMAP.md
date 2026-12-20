@@ -6,16 +6,15 @@
 
 [Claude’s Review 2](reviews/claudeReview2.md) rated the game **9/10**. On Normal, the reviewer’s Rogue chose Assassin, entered the Lich fight with five potions and finished the campaign with three. Giving a potion to a stranded scout finally felt like a choice. The same hero carried **3,533 gold, 18 mapping scrolls and 13 teleport scrolls** home. Start by making those resources worth using. Then give returning players new puzzles to solve and clearer cues in combat.
 
-The six proposed phases group the review’s [seven priorities](reviews/claudeReview2.md#top-fixes-before-the-next-review). Use a separate branch, playtest notes and pull request for each phase. Start listening to the current score during Phase 19 so the results can guide Phase 22.
+These five phases address the [Review 2 priorities](reviews/claudeReview2.md#top-fixes-before-the-next-review) listed below. Use a separate branch, playtest notes and pull request for each phase.
 
 | Phase | What changes for the player | Review 2 priorities |
 | --- | --- | --- |
 | [19](#phase-19) | Copper offers a late-game gear refresh and surplus scroll drops taper | 1 |
 | [20](#phase-20) | Successive Halls of Seals require different deductions | 2 |
 | [21](#phase-21) | Combat information fits, corner interactions are predictable and the level 2 screen explains Skills | 4, 6 and floating text |
-| [22](#phase-22) | More realms have a distinct musical identity and warnings remain audible | 3 |
-| [23](#phase-23) | The scout is recognizable, Copper returns before the finale and the eighth keeper’s story unfolds on screen | 5 and story |
-| [24](#phase-24) | Heroes step, guardians prepare attacks and village restorations get a moment to shine | 7 |
+| [22](#phase-22) | The scout is recognizable, Copper returns before the finale and the eighth keeper’s story unfolds on screen | 5 and story |
+| [23](#phase-23) | Heroes step, guardians prepare attacks and village restorations get a moment to shine | 7 |
 
 ### What to preserve
 
@@ -75,17 +74,6 @@ The [current generator](src/scripts/02-living-dungeon.js) has six four-seal patt
 
 ## Phase 22
 
-### Give two more regions a distinct sound
-
-Review 2 covered build `62265e2` without speakers. Since then, [four reworked themes](docs/new-themes.md) have added new arrangements for the Drowned Belfry, Brass Foundry, Lich and Eclipse King. Listen to those tracks first. The [score](src/scripts/03-score.js) already transposes melodies, so focus on chord movement, voicing and cadence as well as key.
-
-- Try a Dorian melody over an open fifth in **Sunken Grove** and a major progression with a raised fourth in **Star Archive**. Keep their recognizable opening phrases. Compare the two arrangements with the rest of the descent before committing to either.
-- Preserve the Orchard melody’s return in the village, the missing third bell, both boss farewells and uninterrupted Boss Rush music. Protect the warning cue during the loudest guitar and drum passages.
-
-**Release check.** Follow the [listening guide](docs/phase17.md) on real headphones and phone speakers. Record device, volume, scene, what was heard and any fixes. Listen through two loops per revised track, both boss introductions and endings, consecutive Rush arenas and a return from preview. Check mute, separate sliders and warnings over combat. Keep the hardware check open until someone has listened on both outputs.
-
-## Phase 23
-
 ### Bring Copper back before the ending
 
 - Give the stranded scout a silhouette and palette distinct from Mara. Check the dungeon, rescue prompt and story scenes side by side at phone size.
@@ -95,7 +83,7 @@ Review 2 covered build `62265e2` without speakers. Since then, [four reworked th
 
 **Release check.** Read campaign and Plus side by side. Confirm the first campaign never reveals the memory early. Skip and resume every changed scene, including an older mid-scene save. Verify the same turns, loot and rewards either way. Daily, Rush and Endless stay free of chapter interruptions.
 
-## Phase 24
+## Phase 23
 
 ### Put motion where it helps the player
 

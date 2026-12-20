@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 18](docs/phase18.md) is complete. [Roadmap 4.0](ROADMAP.md) proposes phases 19–24 based on [Review 2](reviews/claudeReview2.md), starting with late-game gold and scrolls.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 18](docs/phase18.md) is complete. [Roadmap 4.0](ROADMAP.md) proposes phases 19–23 based on [Review 2](reviews/claudeReview2.md), starting with late-game gold and scrolls.
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
