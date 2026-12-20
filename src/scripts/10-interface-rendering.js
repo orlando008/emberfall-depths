@@ -116,8 +116,7 @@ function messages(x,y,w,rows,small){
  ctx.font='bold '+size+'px '+sans;
  for(const l of lines){
   let line='';
-  const content=small?l.text.replace('You enter the Emberfall Depths. Find the Amulet on depth 10.','Find the Emerald Amulet on depth 10.'):l.text;
-  for(const word of content.split(' ')){
+  for(const word of l.text.split(' ')){
    if(line&&ctx.measureText(line+' '+word).width>w-40){txt.push([line,l]);line=''}
    line+=(line?' ':'')+word
   }
@@ -233,11 +232,11 @@ function drawTitle(now){
  mainButton(x,y,bw,bh,profile.run || profile.challenge?'CONTINUE':'CHOOSE HERO',now);
  const miniSize=clamp(VH*.019,11,16);
  if(portrait){
-   type('Descend 25 floors. Face the Lich.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
-   type('Bring back the Dawn Ember.',x,y+bh*.95+23,cyan,16,'center',serif,true,VW*.94);
+   type('Claim the Amulet on depth 10.',x,y+bh*.95,milk,16,'center',serif,true,VW*.94);
+   type('Bring the Dawn Ember home from depth 25.',x,y+bh*.95+23,cyan,16,'center',serif,true,VW*.94);
    type('Tap a tile to move, attack or interact',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
  }else{
-   type('Descend 25 floors. Face the Lich. Bring back the Dawn Ember.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
+   type('Claim the Amulet on depth 10. Bring the Dawn Ember home from depth 25.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
    type('Enter for Hall of Heroes    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  sound(VW-55,13,42);

@@ -188,3 +188,14 @@ test('shrines and mimics have distinct encounter cues',()=>{
     assert.equal(cues.size,3);
   `);
 });
+
+test('the two bells under the Grove resolve with a third note at home',()=>{
+  audio()(`
+    for(const [cue,notes] of [['twoBells',[392,494]],['homeBells',[392,494,587]]]){
+      playCue(engine,cue,0);
+      const bells=events.splice(0).filter((_,i)=>i%2===0);
+      assert.deepEqual(bells.map(e=>e[2]),notes);
+      assert.deepEqual(bells.map(e=>e[1]),notes.map((_,i)=>i*.56));
+    }
+  `);
+});

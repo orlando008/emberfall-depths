@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 13 — Campaign balance](ROADMAP.md#phase-13). See the [balance report](docs/phase13.md) for playtest results and [Roadmap 3.0](ROADMAP.md) for upcoming work.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 14 — A lantern at noon](ROADMAP.md#phase-14). See the [Phase 13 balance report](docs/phase13.md) for playtest results and [Roadmap 3.0](ROADMAP.md) for upcoming work.
 
 ## Sound and motion
 
@@ -187,9 +187,13 @@ The game saves your partial puzzle answers, shrine outcome, rescued scouts and a
 
 ### Beyond the Lich
 
-The Emerald Amulet is the key to the last fifteen floors. You keep your hero, gear, supplies and skill tree. A story scene opens at the start of each new region. Press **Enter** or tap **Continue** to advance. **Esc** or **Skip scene** returns you to play. Reading dialogue costs no turns. You can save with **P** during a chapter and resume at the same line. The final victory saves before the epilogue.
+Mara needs a lantern at noon. To bring daylight back to Emberfall, claim the Emerald Amulet from the Lich on depth 10 and recover the Dawn Ember on depth 25. Open **Equipment** to check your current objective.
 
-Five lost pages appear on depths **12, 15, 18, 21 and 24**. Look for a sealed parchment and a white diamond on the minimap. Walk over the page to collect it. Read it in **Equipment → Lost pages** or in the village Library. Pages stay with your profile even if you die. The upgraded Library also reveals a chronicle for each defeated guardian.
+Story scenes open on depths **1, 4 and 7**. The fourth starts when you pick up the Amulet on **10**. Listen for the Lich’s echo as you continue through **11, 14, 17, 20 and 23** with your hero, gear, supplies and skill tree intact. **New Game Plus** adds a memory on depth **21** in the Star Archive.
+
+Press **Enter** or tap **Continue** to advance. **Esc** or **Skip scene** ends the scene. Reading or skipping costs no turns. Press **P** during a chapter to save and exit, then resume at the same line. Collecting the Dawn Ember records the victory before the epilogue begins.
+
+Eight optional lost pages appear on depths **2, 5, 8, 12, 15, 18, 21 and 24** in the campaign and New Game Plus. The first three tell more of Mara’s family story. Look for a sealed parchment and a white diamond on the minimap. Walk over the page to collect it. Read it in **Equipment → Lost pages** or in the village Library. Pages stay with your profile even if you die. The upgraded Library also reveals a chronicle for each defeated guardian.
 
 The five new bosses change attack patterns at half health. A gold tick marks the threshold on the health bar. A wave cuts across the direction of attack. Petals hit your square and the diagonal tiles, leaving straight steps open. A cross leaves the diagonals open. Trust the highlighted tiles in narrow passages.
 
@@ -319,7 +323,7 @@ There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence and the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence, reading and skipping chapters, mid-scene saves, the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Each route also reports total bottles found, bought, awarded by guardians and used, plus HP restored by potions, powers, springs, regeneration and level-ups. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 

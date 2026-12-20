@@ -11,6 +11,8 @@ function playCue(engine,type,t) {
     note(hz*2.01,span*.36,amp*.22,i*step);
   });
   switch(type) {
+    case 'twoBells': chime([392,494],.56,.09,1.35); break;
+    case 'homeBells': chime([392,494,587],.56,.09,1.35); break;
     case 'step':
       dust(510,.11,.20); dust(2100,.064,.078,.012);
       note(134,.09,.044,.006,72,'triangle'); break;

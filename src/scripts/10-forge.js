@@ -87,6 +87,7 @@ function drawLoadout(body) {
       powers.append(el('p','',ally.name+' · '+ally.effect));
     }
     panel.append(powers);
+    if (storyRun(player)) panel.append(el('p','',campaignGoal()));
     const pages=Object.entries(FOLIOS).filter(([d])=>profile.town.lore.includes('page'+d));
     if (pages.length) {
       const journal=el('details','powers');

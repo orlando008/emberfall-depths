@@ -21,8 +21,10 @@ function newGame(hero='knight',difficulty='normal',journey,day=currentDay()) {
   else prepareDescent();
   state='play';
   genLevel();
-  recordFloor();checkpoint();
-  addMsg(trialIntro() || 'You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
+  recordFloor();
+  addMsg(trialIntro() || campaignGoal(), '#ffd24a');
+  if (depth===1) beginChapter();
+  checkpoint();
 }
 function descend() {
   if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
@@ -34,7 +36,7 @@ function descend() {
   else if(depth===MAXD){player.cycle++;depth=11;}
   else depth++;
   recordFloor();sfx('stairs');genLevel();
-  if ((!journey || journey==='plus') && depth<MAXD && CHAPTERS[depth]) beginChapter();
+  if (depth<MAXD && depth!==10) beginChapter();
   checkpoint();
   const boss = floorBoss();
   const goal = journey==='rush' ? 'Defeat the '+boss.name+'.' :
@@ -77,6 +79,7 @@ function kill(m) {
   if ((m.type==='lich' && player.journey!=='rush') || (m.type==='eclipse' && player.journey!=='endless')) {
     const final=m.type==='eclipse';
     items.unshift({x:m.x,y:m.y,kind:final?'dawn':'amulet',seen:true});
+    if (!final && storyRun(player)) addMsg('The Lich whispers, “'+LAST_WORDS+'”','#a2f9d8');
     addMsg(final?'The crown breaks! Pick up the Dawn Ember.':'Claim the Emerald Amulet to unlock the stairs.', '#7f7');
     return;
   }
@@ -169,6 +172,7 @@ function pickup(it = itemAt(player.x, player.y)) {
         map=map.slice();map[idx(player.x,player.y)]=STAIRS;
       }
       addMsg('The Amulet reveals a passage beneath the throne. Descend the stairs.','#72ffe4');
+      if (depth===10) beginChapter();
       break;
     case 'folio': {
       const key='page'+depth;
