@@ -1,12 +1,12 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 20](docs/phase20.md) is ready for playtesting. Look for new Hall of Seals puzzles starting at depth 4. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 21](docs/phase21.md) is ready for playtesting. Check the new combat display, diagonal interactions and first skill point. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
 ## Sound and motion
 
-Tap the speaker on the title screen or action bar, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
+Tap the speaker on the title screen, action bar or results panel, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
 
 Music and effects have separate volume controls. Open **Follow the game** to preview music by scene. Close the panel to return to the current scene. Tap **Knight**, **Rogue** or **Mage** to hear a hit and pickup. Use **Test warning** to check the attack signal over any track.
 
@@ -48,7 +48,9 @@ Press **F** or tap the hero portrait on the action bar. A successful power costs
 
 Open the skill tree with **T**, the **Skills** button on the action bar, or **Inventory → Skills**. You earn one point per level from 2 through 7, in addition to the usual stat choice. Select a portrait or talent to preview it. Use the button below the tree to spend a point. Choosing a stat closes the level-up screen and saves any unused points.
 
-The first point locks in one specialization for this run. **F** keeps your class power. **R** or the second action button uses the new power. They recharge separately. Ranged powers need a visible target within the listed number of clear steps and prioritize foes preparing an attack.
+In a Normal campaign, after the level 2 stat choice, **Open Skills** or **T** lets you compare both paths for free. **Maybe later** keeps the point and dismisses the invitation for this run. If you already chose a path during level-up, the invitation is skipped.
+
+Spending the first point locks in one specialization for this run. **F** keeps your class power. **R** or the second action button uses the new power. They recharge separately. Ranged powers need a visible target within the listed number of clear steps and prioritize foes preparing an attack.
 
 | Hero | Path | R power | Range / cooldown | Passive | F mastery |
 | --- | --- | --- | --- | --- | --- |
@@ -170,6 +172,8 @@ Move with WASD or the arrow keys, or click or tap a destination. Move into an ob
 
 ## A living dungeon
 
+A diagonal attack or interaction needs both side tiles clear. Use **Q**, **E**, **Z** or **C**, or tap the adjacent object. A blocked corner costs no turns. Step around the obstruction and try again. Tapping a distant object still plans a route to it.
+
 Look for a floating diamond over an encounter. Move into the object or tap it to inspect it. You can leave and return without spending a turn. Accepting an encounter or finishing a puzzle takes one turn. You can always reach the stairs without using these sites.
 
 | Encounter | What to look for | What happens |
@@ -217,6 +221,8 @@ Eight optional lost pages appear on depths **2, 5, 8, 12, 15, 18, 21 and 24** in
 The five new bosses change attack patterns at half health. A gold tick marks the threshold on the health bar. A wave cuts across the direction of attack. Petals hit your square and the diagonal tiles, leaving straight steps open. A cross leaves the diagonals open. Trust the highlighted tiles in narrow passages.
 
 In Boss Rush the camera frames the arena and stays still when the introduction ends. Look for the guardian’s health in the encounter panel. On short landscape screens it sits below your hero stats.
+
+The encounter panel shows health below the warning. The minimap keeps the region name. A separate panel shows blessings, curses, the Daily rule and any current extra melee damage. A status such as **Stun ×2** counts affected enemies. The number above each enemy counts remaining turns.
 
 Red tiles with exclamation marks show where a special attack will land **after your next turn**. A warning at your hero’s feet means you are standing on a targeted tile. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
 

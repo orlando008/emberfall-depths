@@ -7,8 +7,8 @@ let hallPage, selectedHero, selectedMode;
 function saveAndExit() {
   if (state!=='play') return;
   checkpoint(true);
-  closeMenu(); syncMenu();
   state='title';
+  closeMenu(); syncMenu();
   travel=[];
   openHall();
 }

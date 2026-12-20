@@ -135,7 +135,7 @@ function collectGear(it) {
     if (current.tier) player.pack.unshift(current);
     wear(item);
     detail = `Equipped  ·  ${BONUS[gearStat(it)].trim()} ${before} → ${before + diff}`;
-    floatT(player.x, player.y, gearValue(it,diff), rank.color);
+    floatT(player.x, player.y, gearValue(it,diff), rank.color, 'gear');
     burst(player.x, player.y, rank.color, 5 + 3 * rank.bonus);
   } else {
     player.pack.unshift(item);

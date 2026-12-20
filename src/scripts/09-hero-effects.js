@@ -55,7 +55,7 @@ function drawAilments(m,u,v,size,view) {
   let x=u-w*(active.length-1)/2;
   for (const [id,fx] of active) {
     const y=v-T*(m.boss?1.15:.73)-size/2-3;
-    view.sprites.push({x:x-w/2,y:y-size/2,w,h:size});
+    view.critical.push({x:x-w/2,y:y-size/2,w,h:size});
     rect(x-w/2,y-size/2,w,size,'#08091dee');
     icon(id+'Icon',x-5,y,size);
     type(fx.left,x+size*.32,y,ailments[id].color,11,'center');

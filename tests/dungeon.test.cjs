@@ -9,7 +9,7 @@ const vm = require('node:vm');
 function game(localStorage, start=true) {
   const context = vm.createContext({
     assert, performance, localStorage, innerWidth: 800, innerHeight: 600,
-    document: { getElementById: () => ({getContext() {}}) },
+    document: { getElementById: () => ({getContext() {return {}}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
   for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-challenges', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '04-boss-rush',
@@ -3365,5 +3365,203 @@ test('replacing scrolls keeps all other generated loot, geometry and randomness 
     });
     assert.ok(changed);
     assert.deepEqual(regular,full);
+  `);
+});
+
+// Exercise the same input listeners and prompt dispatch as the browser.
+// Native dialog rendering is covered by the viewport playtest.
+function inputGame(store,start=true) {
+  const run=game(store,start);
+  run(`
+    const listeners={}, settingsPanel={}, heroHall={};
+    cv.addEventListener=addEventListener=(name,fn)=>{listeners[name]=fn};
+    const key=code=>listeners.keydown({code,target:cv,preventDefault(){}});
+    const tap=(x,y)=>listeners.mousedown({clientX:(x+.5)*T-camX,clientY:(y+.5)*T-camY});
+  `);
+  run(readFileSync(join(__dirname,'../src/scripts/07-input.js'),'utf8'));
+  run('document.getElementById=()=>({addEventListener(){}})');
+  run(readFileSync(join(__dirname,'../src/scripts/10-menus.js'),'utf8'));
+  run('refreshMenu=()=>{displayedMenu=menu}');
+  return run;
+}
+
+test('keys, taps and queued steps share all four diagonal corner checks for chests and Halls',()=>{
+  inputGame()(`
+    const directions={KeyQ:[-1,-1],KeyE:[1,-1],KeyZ:[-1,1],KeyC:[1,1]};
+    for(const [code,[dx,dy]] of Object.entries(directions)){
+      for(const tile of [CHEST,SITE])for(const action of ['key','tap','travel'])for(let mask=0;mask<4;mask++){
+        closeMenu();hall(FLOOR);
+        const x=player.x,y=player.y,k=idx(x+dx,y+dy);
+        map[idx(x+dx,y)]=mask&1?WALL:FLOOR;
+        map[idx(x,y+dy)]=mask&2?DOOR:FLOOR;
+        map[k]=tile;seen[k]=1;log=[];
+        if(tile===CHEST)items.push({kind:'gold',amt:9,x:x+dx,y:y+dy});
+        else dungeon.sites.push({kind:'puzzle',order:[...RUNES],progress:0,k});
+        const before=turn,coins=player.gold;
+        if(action==='key')key(code);
+        if(action==='tap')tap(x+dx,y+dy);
+        if(action==='travel'){
+          // A side may become blocked after the next step was queued.
+          travel=[k];travelT=0;update(.1);
+        }
+        update(.1);
+        assert.equal(travel.length,0);
+        assert.equal(player.x,x);assert.equal(player.y,y);
+        assert.equal(turn-before,!mask && tile===CHEST?1:0);
+        assert.equal(player.gold-coins,!mask && tile===CHEST?9:0);
+        assert.equal(map[k],!mask && tile===CHEST?EMPTY_CHEST:tile);
+        assert.equal(menu,!mask && tile===SITE?'site':null);
+        if(mask)assert.match(log.at(-1).text,/Corner blocked/);
+      }
+    }
+  `);
+});
+
+test('a distant tap walks up to an object and performs its legal diagonal interaction once',()=>{
+  inputGame()(`
+    for(const tile of [CHEST,SITE]){
+      closeMenu();hall(FLOOR);
+      map.fill(WALL);seen.fill(1);
+      for(let x=3;x<=5;x++)for(let y=3;y<=5;y++)map[idx(x,y)]=FLOOR;
+      const k=idx(5,3);
+      map[k]=tile;
+      if(tile===CHEST)items.push({kind:'gold',amt:4,x:5,y:3});
+      else dungeon.sites.push({kind:'puzzle',order:[...RUNES],progress:0,k});
+      const before=turn;
+      tap(5,3);
+      assert.deepEqual(travel,[idx(4,4),k]);
+      update(.1);update(.1);update(.1);
+      assert.equal(turn-before,tile===CHEST?2:1);
+      assert.equal(menu,tile===SITE?'site':null);
+      assert.equal(map[k],tile===CHEST?EMPTY_CHEST:SITE);
+      assert.equal(travel.length,0);
+    }
+  `);
+});
+
+test('a level 2 invitation survives reload, defers once and leaves all six points available',()=>{
+  const store=memoryStorage();
+  inputGame(store)(`
+    gainXP(player.next);endTurn();
+    assert.equal(menu,'level');
+    assert.equal(player.skillInvite,undefined);
+    chooseUpgrade(0);syncMenu();
+    assert.equal(menu,'invite');assert.equal(turn,1);
+  `);
+  inputGame(store,false)(`
+    restoreRun(profile.run);syncMenu();
+    assert.equal(menu,'invite');
+    key('Escape');syncMenu();
+    assert.equal(menu,null);
+    assert.equal(skillPoints(player),1);assert.equal(turn,1);
+  `);
+  inputGame(store,false)(`
+    restoreRun(profile.run);syncMenu();
+    assert.equal(menu,null);
+    while(player.lvl<7){
+      gainXP(player.next);chooseUpgrade(0);syncMenu();
+      assert.equal(menu,null);
+    }
+    assert.equal(skillPoints(player),6);
+    assert.equal(turn,1);assert.equal(player.path,null);
+  `);
+});
+
+test('opening Skills via T or the invitation is free and does not select a path',()=>{
+  for(const viaKey of [true,false])inputGame(memoryStorage())(`
+    gainXP(player.next);chooseUpgrade(1);syncMenu();
+    assert.equal(menu,'invite');
+    if(${viaKey})key('KeyT');else answerSkillInvite(true);
+    assert.equal(menu,'skills');assert.equal(skillPoints(player),1);
+    assert.equal(player.path,null);assert.equal(turn,0);
+    restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run);syncMenu();
+    assert.equal(menu,null);assert.equal(skillPoints(player),1);
+  `);
+});
+
+test('the skill invitation respects difficulty, challenges, learned paths and queued upgrades',()=>{
+  inputGame()(`
+    for(const args of [['mage','hard'],['rogue','nightmare'],['knight','normal','daily'],['mage','normal','endless']]){
+      startPlaying(...args);gainXP(player.next);chooseUpgrade(0);syncMenu();
+      assert.equal(menu,null);
+    }
+    startPlaying();gainXP(player.next);learnSkill('paladin');chooseUpgrade(0);syncMenu();
+    assert.equal(menu,null);
+    startPlaying();gainXP(53);endTurn();chooseUpgrade(0);syncMenu();
+    assert.equal(menu,'level');assert.equal(turn,0);
+    chooseUpgrade(1);syncMenu();
+    assert.equal(menu,'invite');assert.equal(turn,1);
+    assert.equal(skillPoints(player),2);
+    const bad=JSON.parse(JSON.stringify(captureRun()));
+    bad.player.skillInvite='yes';
+    assert.equal(validRun(bad),false);
+  `);
+});
+
+test('a refreshed status counts targets once across movement and differing durations',()=>{
+  game()(`
+    hall(FLOOR);
+    const a=spawn('orc',2,5),b=spawn('orc',4,5);
+    inflict(a,'stun',1);a.x=5;
+    inflict(a,'stun',2);inflict(b,'stun',1);
+    assert.deepEqual(floats.map(f=>f.txt),['Stun ×2']);
+    assert.match(log.at(-1).text,/2 foes · Stun .1–2 turns/);
+    assert.equal(a.effects.stun.left,2);assert.equal(b.effects.stun.left,1);
+  `);
+});
+
+test('Prism breath, HP, stun counts, separate damage rolls and a gear gain share a crowded frame',()=>{
+  const run=game();
+  run(`
+    const SPR={},sprite=()=>({}),icon=()=>{},rect=()=>{},sans='',serif='',mono='',milk='',cyan='',gold='',mutedInk='';
+    const labels=[];
+    function type(text,x,y,col,size){labels.push({text,x,y,size});}
+    ctx.measureText=text=>({width:text.length*9});
+    ctx.save=ctx.restore=()=>{};
+  `);
+  for(const file of ['09-regions','10-interface-rendering']){
+    run(readFileSync(join(__dirname,'../src/scripts/'+file+'.js'),'utf8'));
+  }
+  run(`
+    panel=()=>{};
+    depth=9;hall(FLOOR);
+    const boss=spawn('drake',6,5),foe=spawn('orc',4,5);
+    vis.fill(1);prepareStrike(boss);
+    inflict(foe,'stun',1);inflict(foe,'stun',1);
+    floatT(4,5,'8','#fff');floatT(4,5,'7','#fff');
+    collectGear({kind:'armor',tier:1,rarity:0});
+    assert.equal(floats.find(f=>f.kind==='gear').txt,'+1 DEF');
+    for(const [w,h] of [[1600,900],[390,844],[568,320],[320,568]]){
+      innerWidth=w;innerHeight=h;resize();player.rx=player.x;player.ry=player.y;
+      const v=playLayout();
+      labels.length=0;
+      for(const k of [...boss.cast,idx(boss.x,boss.y),idx(5,4)]){
+        v.critical.push({x:(k%W)*T-camX,y:(k/W|0)*T-camY,w:T,h:T});
+      }
+      encounterHUD(v,boss);
+      const card=v.blocked.at(-1);
+      assert.ok(!v.critical.some(r=>overlaps(card,r)));
+      const warning=labels.find(t=>t.text.startsWith('Prism breath'));
+      assert.ok(labels.some(t=>t.text.includes('Move off red!')));
+      assert.ok(labels.find(t=>t.text==='104/104').y>=warning.y+18);
+      labels.length=0;
+      drawMapLabels(v);
+      assert.deepEqual(labels.map(l=>l.text).sort(),['+1 DEF','7','8','Stun']);
+      const boxes=labels.map(l=>({x:l.x-l.text.length*4.5,y:l.y-l.size/2,w:l.text.length*9,h:l.size}));
+      for(const [i,box] of boxes.entries()){
+        assert.ok(![...v.critical,...v.blocked,...boxes.slice(0,i)].some(b=>overlaps(box,b,0)));
+      }
+    }
+    labels.length=0;
+    newGame('knight','normal','daily','2026-01-01');
+    dungeon.aura='curse';
+    drawMiniTerrain=()=>{};
+    const diamond=()=>{}, glow=()=>{};
+    const v=playLayout();
+    mini(v.mx+10,v.pad+36,v.ms,true,0);
+    drawConditions(v);
+    for(const text of [realm().name,dailyRule().name,'Cursed','Take +'+extraMeleeDamage()+' melee damage']){
+      assert.ok(labels.some(l=>l.text===text),text);
+    }
   `);
 });

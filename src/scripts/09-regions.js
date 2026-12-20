@@ -188,28 +188,24 @@ function encounterHUD(view,m) {
   view.blocked.push(box);
   const {x,y,w,h}=box;
   if(h===86)return drawBossBanner(m,x,y,w);
-  if (intro || w < 220) {
-    panel(x,y,w,52,!!(intro || warning));
-    icon(m.type,x+26,y+26,40);
-    type(m.name,x+51,y+17,milk,17,'left',serif,true,w-62);
-    const cue = warning ? 'Move off red!' : m.hp+' / '+m.maxhp+' HP';
-    type(cue,x+51,y+32,warning?'#ffab70':realm().color,13,'left',sans,true,w-62);
-    rect(x+51,y+41,w-64,3,'#341e37');
-    rect(x+51,y+41,(w-64)*m.hp/m.maxhp,3,warning?'#ff6653':realm().color);
-    return;
-  }
-  const label = warning ? MON[m.type].skill.name + ' · Move off red!' : m.name;
-  panel(x,y,w,52,!!warning);
-  icon(m.type,x+26,y+26,39);
-  type(label,x+51,y+18,warning?'#ffba85':milk,14,'left',sans,true,w-114);
-  type(m.hp+'/'+m.maxhp,x+w-12,y+18,milk,12,'right');
-  if (m.elite && !warning) {
-    type(ELITES[m.elite].hint,x+51,y+36,ELITES[m.elite].color,12,'left',sans,true,w-64);
-    return;
-  }
-  rect(x+51,y+32,w-64,7,'#341e37');
-  rect(x+51,y+32,(w-64)*m.hp/m.maxhp,7,warning?'#ff6653':realm().color);
-  if (MON[m.type].skill?.second) rect(x+51+(w-64)/2,y+30,2,11,'#fff1ac');
+  const narrow=w<236;
+  const left=x+(narrow?42:52), right=x+w-12, width=right-left;
+  panel(x,y,w,h,!!(intro || warning));
+  icon(m.type,x+(narrow?22:27),y+h/2,narrow?32:40);
+  const move='Move off red!';
+  const name=warning ? MON[m.type].skill.name : m.name;
+  const detail=warning && narrow ? move : !warning && m.elite ? ELITES[m.elite].hint : '';
+  const title=warning && !narrow ? name+' · '+move : name;
+  type(title,left,y+(detail?15:20),warning?'#ffba85':milk,narrow?13:15,'left',sans,true,width);
+  if(detail)type(detail,left,y+30,warning?'#ffba85':ELITES[m.elite].color,12,'left',sans,true,width);
+
+  // The health row owns the full width, independent of the warning text.
+  const hp=m.hp+'/'+m.maxhp, mid=y+(detail?46:42);
+  const length=width-hp.length*7.3-9;
+  type(hp,right,mid,milk,12,'right');
+  rect(left,mid-3,length,6,'#341e37');
+  rect(left,mid-3,length*m.hp/m.maxhp,6,warning?'#ff6653':realm().color);
+  if (MON[m.type].skill?.second) rect(left+length/2,mid-5,2,10,'#fff1ac');
 }
 
 // Draw in the same 32-pixel grid as the surrounding floor tiles.
