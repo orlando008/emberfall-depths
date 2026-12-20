@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 12 — Endgame and challenges](ROADMAP.md#phase-12).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. The game includes [Phase 12 — Endgame and challenges](ROADMAP.md#phase-12). [Roadmap 3.0](ROADMAP.md) covers the planned work for Phases 13–18.
 
 ## Sound and motion
 

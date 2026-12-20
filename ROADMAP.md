@@ -1,8 +1,105 @@
-# Emberfall Depths — Roadmap 2.0
+# Emberfall Depths — Roadmap 3.0
 
-The [original five phases](#completed-phases) and Phases 6 through 11 are complete. [Phase 12](#phase-12) is in development.
+Phases [1–5](#completed-phases) and [6–12](#second-development-cycle) are complete. **Phases 13–18 are planned.** [Phase 13](#phase-13) comes next.
 
-The goal is to make each descent feel different and give players a village to return to between runs. Keep the pixel-art style, turn-based combat, and fully offline play. Continue using a separate branch and merge for each phase.
+## Third development cycle
+
+The [Phase 12 review](reviews/claudeReview1.md) praised the guardian fights and found that the campaign often gives players enough healing to ignore their warning tiles. This cycle brings those decisions into the campaign, gives the first ten floors a story, and makes rebuilding Emberfall feel earned.
+
+Keep turn-based combat, pixel art, and offline play. Preserve existing profiles and saved runs. Continue with a separate branch and merge for each phase.
+
+| Phase | Focus |
+| --- | --- |
+| [13](#phase-13) | Campaign difficulty, potions, and class balance |
+| [14](#phase-14) | Early chapters, the Lich, and New Game Plus |
+| [15](#phase-15) | Village restoration and rewards |
+| [16](#phase-16) | Combat readability and interface layout |
+| [17](#phase-17) | Soundtrack and class sound effects |
+| [18](#phase-18) | Puzzles, optional encounters, and the Daily challenge |
+
+## Phase 13
+
+### Campaign difficulty, potions, and class balance
+
+Normal should give new players room to learn. On Hard, dodging a guardian attack should save resources that matter later. Nightmare should reward a well-built hero and careful play.
+
+#### Phase 12 baseline
+
+These are wins in 20 seeded campaigns per cell with a fresh profile, using the exploration and shopping route in [the balance simulator](tools/balance.cjs). The Knight uses Shield Bash in both cases. Only the Paladin spends specialization points.
+
+| Build | Normal | Hard | Nightmare |
+| --- | ---: | ---: | ---: |
+| Knight without specialization | 20/20 | 7/20 | 0/20 |
+| Knight with Paladin specialization | 20/20 | 20/20 | 4/20 |
+
+On Normal, the Paladin reached the Eclipse King with **23.9 potions** on average. The unspecialized Knight averaged **12.9**. The simulator knows the route and dodges warnings, so use these results to compare changes. Check the experience with human players too.
+
+- Measure healing from drops, shops, guardian rewards, regeneration, and skills separately. Start by testing fewer random potion drops on Normal. Check Paladin healing before changing supplies for every class.
+- Compare deaths by depth and potion reserves at the Lich and Eclipse King. Adjust enemy scaling where losses cluster. Decide whether another difficulty is useful after testing all six specializations.
+- Check early weapon droughts and early Legendary drops. Keep later gear worth comparing even after a lucky find.
+
+**Playtest checks.** Repeat the same seeds on both routes, with fresh and fully upgraded profiles. Record wins, deaths by depth, and potion reserves before and after tuning. Include all three heroes and six paths. Replay Boss Rush and New Game Plus to catch unintended changes to their pacing.
+
+## Phase 14
+
+### Give the first ten floors a story
+
+Give players a reason to care about the missing sunrise before they meet the Lich. Make the Emerald Amulet the first lead on the way to reclaiming the Dawn Ember on depth 25. Keep the identity of the eighth keeper a mystery until the Archive.
+
+| Depth | Proposed scene | What the player learns |
+| --- | --- | --- |
+| 1 | Mara lights a lantern at midday. | Daylight is fading in Emberfall. The Lich holds the Amulet on depth 10. |
+| 4 | Two bells sound beneath the Sunken Grove. Mara waits for a third. | Someone is still below. Mara knows the signal. |
+| 7 | Copper recognizes an old maker’s mark in the Prism Vaults. | His family helped build something beneath the throne. |
+| 10 | After the Lich falls, the Amulet repeats his last words. | An echo of the Lich travels with the hero. The stairs lead deeper. |
+
+- Align the title, opening log, chapter dialogue, and objectives. On depths 11, 17, and 20, identify the voice as the Lich’s echo in the Amulet.
+- Let players find more of Mara’s family history in optional pages. Keep the essential clues in the main scenes and preserve the apple on the windowsill in the epilogue.
+- Give New Game Plus an exclusive scene that revisits the eighth keeper’s choice from his perspective.
+
+**Playtest checks.** Read straight through the campaign, then skip every scene on a second run. Verify that both routes leave the next objective clear. Save and resume during the new scenes, including the Amulet pickup, without repeating rewards or spending turns.
+
+## Phase 15
+
+### Village restoration and rewards
+
+Make the three existing building ranks recognizable at a glance across all seven buildings.
+
+- Give ruins visibly collapsed roofs, exposed beams, and blocked entrances. Show repaired silhouettes, open doors, and warm windows after restoration. Add trade-specific details and activity to Masterwork buildings.
+- Track repeatable rewards separately from first-time achievement bonuses. Compare timber and Embers earned per run and per 100 turns in the campaign and each challenge.
+- Keep the first repair affordable. Spread restoration across several descents and keep brewing, hiring, and upgrading worthwhile. Address repeated Boss Rush payouts while preserving its combat rules.
+
+**Playtest checks.** Compare the same village at all three ranks with labels hidden. Follow a new profile through early defeats, a campaign win, and repeated Boss Rush clears. Verify that an existing profile keeps its balances and buildings.
+
+## Phase 16
+
+### Combat readability and interface layout
+
+- Keep the guardian visible during the Boss Rush introduction. Place the boss health bar clear of sealed stairs and warnings.
+- Keep floating damage and status text inside the play area. Combine duplicate status messages and keep diagonal warnings readable around the hero.
+- Move crowded site labels away from sprites and screen edges. Check the Shrine of Embers in a busy starting room.
+
+**Playtest checks.** Reproduce the review’s 1600×900 layout, then repeat on a narrow phone and a short landscape viewport. Check the first turn of all nine arenas, sealed stairs, and crowded fights with reduced motion on and off.
+
+## Phase 17
+
+### Soundtrack and class sound effects
+
+- Give regional themes longer contrasting sections. Try a brighter mode in the Moon Orchard and bring its melody back in the village after the ending.
+- Write an original Boss Rush theme with transitions between arenas. Keep an audible cue for incoming guardian attacks.
+- Distinguish Knight, Rogue, and Mage hits and pickups. Keep the offline Web Audio synth, track preview, mute control, and separate volume settings.
+
+**Playtest checks.** Listen through at least two loops per revised track and play consecutive arenas on headphones and phone speakers. Check that attack cues remain clear over music and that previews return to the correct scene.
+
+## Phase 18
+
+### Puzzles, optional encounters, and the Daily challenge
+
+- Expand the Hall of Seals with clues that require combining information. Keep an introductory puzzle and give later variants one deducible solution each.
+- Show the stakes before players accept a shrine curse or optional duel. Make the reward worth considering when supplies are low. Keep a clear route past each encounter.
+- Vary Daily conditions so players weigh speed against survival. Preserve the shared UTC seed, offline retries, and fewest-turns record. Show the next reset in the player’s local time.
+
+**Playtest checks.** Verify puzzle solutions across seeds and finish runs that skip optional rooms. Replay the same Daily date across time zones and after a save. Check the local reset around midnight UTC and daylight saving changes, including that a retry cannot duplicate the first-clear reward.
 
 ## Second development cycle
 
