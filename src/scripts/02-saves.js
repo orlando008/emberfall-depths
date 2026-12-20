@@ -6,7 +6,7 @@ const validCount = (n,max=999999999) => Number.isSafeInteger(n) && n>=0 && n<=ma
 const known = (table,key) => typeof key==='string' && Object.hasOwn(table,key);
 const listOf = (xs,check) => Array.isArray(xs) && xs.every(check);
 function freshProfile(index=0) {
-  return {version:2, campaign:MAXD, town:freshTown(), name:'Player '+(index+1), difficulty:'normal', embers:0, earned:0, kills:0, best:0,
+  return {version:2, campaign:MAXD, trials:freshTrials(), challenge:null, town:freshTown(), name:'Player '+(index+1), difficulty:'normal', embers:0, earned:0, kills:0, best:0,
     last:'knight', feats:[], upgrades:{heart:0,purse:0,map:0,flask:0}, wins:{knight:0,rogue:0,mage:0},
     modeWins:{normal:0,hard:0,nightmare:0}, deaths:0, retired:0, history:[], run:null};
 }
@@ -17,7 +17,7 @@ function validRun(d) {
   const alive=o=>point(o) && validCount(o.maxhp) && validCount(o.hp,o.maxhp) && o.hp>0;
   const p=d?.player;
   return d?.state==='play' && validCount(d.depth,MAXD) && d.depth>0 && validCount(d.turn) && validCount(d.summons)
-    && alive(p) && validStory(d) && (p.amulet===undefined || (p.amulet===true && d.depth>=10))
+    && alive(p) && validTrialRun(d) && validStory(d) && (p.amulet===undefined || (p.amulet===true && d.depth>=10))
     && validSkills(p) && validLoot(p) && !p.victory && known(HEROES,p.hero) && known(MODES,p.difficulty)
     && ['earned','kills','readyTurn','baseAtk','baseDef','lvl','xp','next','critBonus','drain','gold','potions',
       'scrollMap','scrollTele','poison','regen'].every(k=>validCount(p[k])) && p.lvl>0 && p.next>0
@@ -61,6 +61,15 @@ function parseProfile(raw,index=0) {
     out.modeWins.normal+=out.wins[key];
   }
   if (data.version===1) return out;
+  if (data.trials!==undefined) {
+    if (!validTrials(data.trials,out.feats)) throw Error('Invalid trophies');
+    out.trials=data.trials;
+  }
+  if (data.challenge!==undefined && data.challenge!==null) {
+    if (!validRun(data.challenge) || !data.challenge.player.journey ||
+        (data.challenge.player.journey==='plus' && !out.feats.includes('dawn'))) throw Error('Invalid challenge');
+    out.challenge=data.challenge;
+  }
   if (data.town!==undefined) {
     if (!validTown(data.town)) throw Error('Invalid village');
     out.town=data.town;
@@ -69,9 +78,11 @@ function parseProfile(raw,index=0) {
       || !['deaths','retired','earned'].every(k=>validCount(data[k]))
       || !listOf(data.history,h=>known(HEROES,h?.hero) && known(MODES,h.difficulty)
         && (h.path==null || (known(PATHS,h.path) && PATHS[h.path].hero===h.hero))
+        && (h.journey===undefined || (known(TRIALS,h.journey) && validCount(h.floor) && h.floor>0))
+        && (h.journey==='daily' ? validDay(h.day) : h.day===undefined)
         && ['win','dead','retired'].includes(h.result) && validCount(h.depth,MAXD) && h.depth>0
         && ['turn','kills','level','earned'].every(k=>validCount(h[k])) && validCount(h.date,8640000000000000))
-      || data.history.length>HISTORY_LIMIT || (data.run!==null && !validRun(data.run))) throw Error('Invalid save');
+      || data.history.length>HISTORY_LIMIT || (data.run!==null && (!validRun(data.run) || data.run.player.journey))) throw Error('Invalid save');
   if (data.run && data.run.player.trinkets===undefined) Object.assign(data.run.player,freshLoot());
   if (data.run && data.run.player.path===undefined) Object.assign(data.run.player,freshSkills());
   for (const key of Object.keys(MODES)) {
@@ -123,7 +134,7 @@ function captureRun() {
 }
 function checkpoint(force=false) {
   if (state!=='play' || (!canSave && !force)) return;
-  profile.run=captureRun();
+  profile[saveKey(player)]=captureRun();
   saveProfile();
 }
 function restoreRun(d) {
@@ -150,8 +161,9 @@ function finishRun(result,run) {
   if (result==='dead') profile.deaths++;
   if (result==='retired') profile.retired++;
   profile.history.unshift({result,hero:p.hero,path:p.path,difficulty:p.difficulty,depth:run.depth,turn:run.turn,
+    ...(p.journey?{journey:p.journey,floor:floorNumber(p,run.depth),day:p.day}:{}),
     level:p.lvl,kills:p.kills,earned:p.earned,date:Date.now()});
   profile.history=profile.history.slice(0,HISTORY_LIMIT);
-  profile.run=null;
+  profile[saveKey(p)]=null;
   saveProfile();
 }

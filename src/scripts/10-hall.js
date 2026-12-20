@@ -2,7 +2,7 @@
 
 // Between-run choices are independent of the active dungeon and its menus.
 const heroHall = document.getElementById('hall');
-const hallPages = {heroes:'Heroes', legacy:'Legacy', feats:'Achievements', profiles:'Profiles'};
+const hallPages = {heroes:'Heroes', legacy:'Legacy', feats:'Achievements', profiles:'Profiles',trials:'Challenges',trophies:'Trophies'};
 let hallPage, selectedHero, selectedMode;
 function saveAndExit() {
   if (state!=='play') return;
@@ -76,9 +76,13 @@ function showHall(page, message='') {
   if (page==='legacy') legacyRows(body);
   if (page==='feats') achievementRows(body);
   if (page==='profiles') profileRows(body);
+  if (page==='trials') challengeCards(body);
+  if (page==='trophies') trophyRoom(body);
   const foot=el('footer');
   const info=el('span','status',message || (page==='heroes' ? profile.name+' · '+MODES[selectedMode].name :
-    page==='legacy' ? 'Upgrades apply to every new run.' : page==='profiles' ? 'Each profile has its own run and Legacy.' : 'Each achievement earns 2 Embers.'));
+    page==='trials' ? 'One separate challenge save. Campaign gear and supplies stay safe.' :
+    page==='trophies' ? 'Earn trophies to unlock new regalia.' :
+    page==='legacy' ? 'Upgrades apply to campaigns, Endless and New Game Plus.' : page==='profiles' ? 'Each profile has its own saves and Legacy.' : 'Each achievement earns 2 Embers.'));
   info.setAttribute('role','status');
   const begin=page==='heroes' ? control(startLabel(),'begin',startDescent) :
     control('Heroes','begin',()=>{showHall('heroes'); focusStart();});
@@ -95,18 +99,8 @@ function showHall(page, message='') {
   if (heroHall.open) tabs.querySelector('[aria-pressed=true]').focus({preventScroll:true});
 }
 function heroCards(body) {
-  if (profile.run) {
-    const d=profile.run, p=d.player;
-    const resume=control('','resume',()=>{
-      heroHall.close();
-      restoreRun(d);
-    });
-    const info=el('div');
-    info.append(el('strong','','Resume '+heroTitle(p)+' · '+MODES[p.difficulty].name),
-      el('span','desc','Depth '+d.depth+' · Turn '+d.turn+' · '+p.hp+'/'+p.maxhp+' HP'));
-    resume.append(art(outfitArt(p)),info,el('span','','▶'));
-    body.append(resume);
-  }
+  if(profile.run)body.append(resumeButton(profile.run));
+  if(profile.challenge)body.append(resumeButton(profile.challenge));
   const modes=el('div','modes'), details=el('p','hint');
   modes.setAttribute('role','group');
   modes.setAttribute('aria-label','Difficulty for a new run');
@@ -183,7 +177,7 @@ function legacyRows(body) {
       if (file.size>1048576) throw Error();
       const data=parseProfile(await file.text(),activeSlot);
       if (!saves.isConnected || !heroHall.open) return;
-      saves.replaceChildren(el('span','', 'Replace '+profile.name+' and its saved run with '+data.embers+' Embers and '+data.feats.length+' achievements?'),
+      saves.replaceChildren(el('span','', 'Replace '+profile.name+' and both save slots with '+data.embers+' Embers and '+data.feats.length+' achievements?'),
         control('Cancel','',()=>showHall('legacy')),
         control('Replace','',()=>{
           profile=data;
@@ -205,7 +199,7 @@ function legacyRows(body) {
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),5000);
   }),control('Import profile','',()=>picker.click()));
-  body.append(saves,el('p','hint','Includes '+profile.name+'’s upgrades, history and saved run.'));
+  body.append(saves,el('p','hint','Includes '+profile.name+'’s upgrades, trophies, history and both saves.'));
 }
 
 function profileRows(body) {
@@ -213,8 +207,8 @@ function profileRows(body) {
   for (const [index,{data}] of slots.entries()) {
     const b=control('','',()=>chooseProfile(index));
     b.setAttribute('aria-pressed',String(index===activeSlot));
-    b.append(art(outfitArt(data.run?.player || {hero:data.last,wpn:1,arm:0})),el('span','',data.name),
-      el('small','',data.run ? 'Depth '+data.run.depth+' · '+MODES[data.run.player.difficulty].name : 'No saved run'));
+    b.append(art(outfitArt(data.run?.player || data.challenge?.player || {hero:data.last,wpn:1,arm:0},false,data.trials.skin)),el('span','',data.name),
+      el('small','',[data.run && 'Depth '+data.run.depth,data.challenge && trialName(data.challenge.player)].filter(Boolean).join(' · ') || 'No saved run'));
     list.append(b);
   }
   const rename=el('form','rename'), input=el('input');
@@ -238,10 +232,10 @@ function profileRows(body) {
   for (const h of profile.history) {
     const row=el('div','entry'), info=el('div');
     const label={win:'Victory',dead:'Fallen',retired:'Retired'}[h.result];
-    info.append(el('strong','',label+' · '+heroTitle(h)+' · '+MODES[h.difficulty].name),
-      el('span','desc','Depth '+h.depth+' · Level '+h.level+' · '+h.kills+' kills · '+h.turn+' turns'),
+    info.append(el('strong','',(h.journey?trialName(h)+' · ':'')+label+' · '+heroTitle(h)+' · '+MODES[h.difficulty].name),
+      el('span','desc',(h.journey==='endless'?'Floor '+h.floor:stageLabel(h,h.depth)+(h.day?' · '+h.day:''))+' · Level '+h.level+' · '+h.kills+' kills · '+h.turn+' turns'),
       el('small','',new Date(h.date).toLocaleDateString()+' · +'+h.earned+' Embers'));
-    row.append(art(h.result==='win'?(h.depth===MAXD?'dawn':'amulet'):heroArt(h)),info);
+    row.append(art(h.journey?TRIALS[h.journey].icon:h.result==='win'?(h.depth===MAXD?'dawn':'amulet'):heroArt(h)),info);
     body.append(row);
   }
 }

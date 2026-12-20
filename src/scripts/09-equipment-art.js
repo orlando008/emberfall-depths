@@ -109,13 +109,14 @@ const silhouettes={
   rogue:[10,18,11,'Ttg'], assassin:[11,22,11,'Ppv'], ranger:[10,18,11,'Llg'],
   mage:[8,15,12,'Ppv'], pyro:[10,17,11,'HRr'], frost:[10,17,11,'EBu']
 };
-function outfitArt(p,swing=false) {
+function outfitArt(p,swing=false,skin=profile.trials.skin) {
   const id=heroArt(p), tier=p.arm;
-  const key=['outfit',id,tier,p.wpn,Number(swing)].join('-');
+  const key=['outfit',id,tier,p.wpn,Number(swing),skin].join('-');
   if (SPR[key]) return key;
   const {stamp,build}=pixelGrid(32);
   const [center,width,cut,colors]=silhouettes[id];
-  const [light,mid,dark]=colors;
+  const regalia=REGALIA[skin];
+  const [light,mid,dark]=regalia.colors || colors;
   const robe=p.hero==='mage', cloak=p.hero==='rogue';
   const head=SPR[id].rows.slice(0,cut).map(row=>row.slice(0,width).padEnd(width,'.'));
   // Boots, mantle and the off-hand echo the path even in matching armor.
@@ -154,6 +155,7 @@ function outfitArt(p,swing=false) {
   if (id==='berserker') stamp(['mRrwwrRm','.mRrrRm.','..mrRm..','...mm...'],14,14);
   if (id==='paladin') stamp(['.YYYYY.','YwwwwwY','YsBYBsY','YsYYYsY','ysBYBsy','.ysYsy.','..yyy..'],7,18);
   if (robe) stamp(['..'+light+'..','.'+mid+'w'+mid+'.','..'+light+'..'],7,19);
+  if(regalia.crest)stamp(regalia.crest,14,2);
   const weapon=weaponPixels[p.hero][p.wpn];
   if (weapon && !swing) {
     const rows=weapon.rows.split(' ');

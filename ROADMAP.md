@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 2.0
 
-The [original five phases](#completed-phases) and Phases 6 through 10 are complete. [Phase 11](#phase-11) is in development, followed by Phase 12.
+The [original five phases](#completed-phases) and Phases 6 through 11 are complete. [Phase 12](#phase-12) is in development.
 
 The goal is to make each descent feel different and give players a village to return to between runs. Keep the pixel-art style, turn-based combat, and fully offline play. Continue using a separate branch and merge for each phase.
 

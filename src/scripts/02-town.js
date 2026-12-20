@@ -135,13 +135,17 @@ function townAction(action,key,index) {
   return message;
 }
 
+function applyBlessings() {
+  const list=profile.town.blessings;
+  if (list.includes('life')) {player.hp+=3;player.maxhp+=3;}
+  if (list.includes('stone')) player.baseDef++;
+}
 function prepareDescent() {
   const t=profile.town;
   player.timber=0;
   player.companion=t.companion;t.companion=null;
   player.potions+=t.potions;t.potions=0;
-  if (t.blessings.includes('life')) { player.hp+=3;player.maxhp+=3; }
-  if (t.blessings.includes('stone')) player.baseDef++;
+  applyBlessings();
   wear(t.starter);t.starter=freshStarter();
   // A packed item is transferred once, never copied into successive runs.
   for (const v of t.vault) if (v.packed) player.pack.push({...v.item,found:1});
