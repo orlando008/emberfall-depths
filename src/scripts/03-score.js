@@ -2,18 +2,36 @@
 
 // Original score. Each bar pairs a chord with a line of eighth notes.
 // 0–9 climb D natural minor from D4 to F5. x raises C to C#, b raises Bb to B.
+// s and S are F#4 and F#5 for D major.
 // A dot leaves space for the previous note to ring.
-const melodyNotes = {0:62,1:64,2:65,3:67,4:69,5:70,6:72,7:74,8:76,9:77,x:73,b:71};
+const melodyNotes = {0:62,1:64,2:65,3:67,4:69,5:70,6:72,7:74,8:76,9:77,x:73,b:71,s:66,S:78};
 const voicings = {
   d:[38,53,57,62,64], f:[41,53,57,60,67], g:[43,55,58,62,65],
   a:[33,52,57,60,64], A:[33,52,57,61,67], B:[34,53,58,62,69],
-  C:[36,52,55,60,62], E:[39,51,55,58,65], G:[43,55,59,62,69]
+  C:[36,52,55,60,62], E:[39,51,55,58,65], G:[43,55,59,62,69],
+  D:[38,54,57,62,64], m:[35,54,59,62,69], e:[40,55,59,62,66],
+  p:[42,54,57,61,64], F:[41,52,57,60,65], c:[36,51,55,60,62]
 };
 
-function themeScore(name, scene, tempo, transpose, instrument, pulse, bars) {
-  return {name,scene,tempo,transpose,instrument,pulse,
-    bars:bars.trim().split(/\s+/).map(bar=>({chord:voicings[bar[0]],line:bar.slice(1)}))};
+// Each section can change the lead, rhythm and accompaniment while the
+// eighth-note clock stays continuous across the seam.
+function themeScore(name,scene,tempo,transpose,instrument,pulse,opening,bridge) {
+  const bars=[];
+  function section(text,lead,rhythm,answer) {
+    for(const token of text.trim().split(/\s+/)){
+      bars.push({chord:voicings[token[0]],line:token.slice(1),lead,rhythm,answer});
+    }
+  }
+  section(opening,instrument,pulse,false);
+  if(bridge)section(bridge.bars,bridge.lead,bridge.rhythm,true);
+  return {name,scene,tempo,transpose,instrument,pulse,bars};
 }
+
+// The first eight bars carry from the orchard to the rebuilt village.
+const appleSong=`
+  Ds..47. G8.7b.. D4.s10. A1..4..
+  m7.4s.. G3.b7.. e8.73b. A4.x.8.
+`;
 const SCORE = {
   hall:themeScore('A Lantern Home','Hall of Heroes',82,0,'lute','....s...',`
     d0..24..7 B6.5..4.. f2..34.2. C1...3.1.
@@ -26,55 +44,120 @@ const SCORE = {
     d0..24... f..6..4.. g3..25.3. A1.......
     d4...7..6 B5..4..2. g3...5..7 A8..x4...
     B5.4..2.. C3.1...3. A4..1x... d0.......
-  `),
+  `,{lead:'lute',rhythm:'d.s...s.',bars:`
+    F4..26..8 C6.3..1.. g2.35..7. d..4.2.1.
+    B2..057.5 C3..16..8 F9.86..4. A1.x.4...
+    g5..37.5. C6..31.3. d4.207..4 B5..42...
+    E3.53..1. g2.03..5. A4.x.8..x d7...4.1.
+  `}),
   grove:themeScore('Where Roots Drink','Sunken Grove',75,5,'flute','...s..',`
     d4..207 C6..31. B5.42.. G3...b.
     d7..4.2 C1..36. G4.b.3. d0.....
     f2..4.6 C8.6.3. g5..372 B4...5.
     g3.205. d4.7.2. C1..3.1 d0.....
-  `),
+  `,{lead:'lute',rhythm:'d...s.',bars:`
+    G3.b74. C8.63.. F4..62. B5.72..
+    g3..57. C8.316. F9.86.. A4.x...
+    m7.4s.. G3.b7.. C6.13.. g5..32.
+    B2.57.. C8.63.. A4..x1. d0..24.
+  `}),
   vaults:themeScore('Light Through Stone','Prism Vaults',104,2,'glass','d.s...s.',`
     d4..7..1. B2...5..4 C3.6..8.. a..4..2..
     B7..5..2. g3..7..5. A4.1..x.. d..7.....
     f6..4..9. C8...3.6. g7.5..3.. B..2..5..
     a4..61... g3..5..7. A8..x...4 d7.......
-  `),
+  `,{lead:'flute',rhythm:'..s.d...',bars:`
+    e8...b..7 m4..7s... G3.b.7.8. Ds..41...
+    e3..b8.7. G4...b..3 A1.4.x..8 D7...s.4.
+    F9..64.2. C8.3..6.. g7..53..2 B5.42....
+    E3.53..5. c6..35... A4...x.8. d7.4..2.1
+  `}),
   throne:themeScore('The Last Stair','Ashen Throne',68,-5,'reed','D...d..s',`
     d0....... E..3.5... d4...2.1. A....x...
     B7..5.... g..3...2. E3.5..3.. A1.......
     d0...4... E5..3.... g2..35... A4...x...
     B7.5...4. E3....2.. A1..x.... d0.......
-  `),
+  `,{lead:'glass',rhythm:'....d...',bars:`
+    c6...3..5 E3..5.... B2...7..5 g3...2...
+    d0..24.7. c6.5...3. E5..3..5. A4...x...
+    m7....4.. G3..b7..8 e3.b.8... A4..x1...
+    E3...5.3. B2.05.... A1...x..4 d0.......
+  `}),
   bells:themeScore('Two Bells Below','Drowned Belfry',76,-3,'glass','d.....',`
     d7..4.. B5..2.. g3.5.7. A8.....
     d7..4.. C6.1.3. B5..4.. a2..1..
     g3.57.. B9..7.. C8..6.. f4.2...
     g3.2.0. E5..3.. A4..x.. d0.....
-  `),
+  `,{lead:'reed',rhythm:'D..s..',bars:`
+    g3.257. B9..75. F4..26. C8.63..
+    d7.42.. g5.73.. E3.53.. A4..x..
+    B2.57.9 C8..36. F4.62.. g3..57.
+    c6..53. E5.35.. A1.4.x. d7..4..
+  `}),
   brass:themeScore('Teeth of the Mill','Brass Foundry',115,-4,'reed','D.sdd.s.',`
     d0.02..40 d0.04..70 g3.35..73 A4.x4..1.
     B5..27.54 g3..05.32 E3.55..3. A4....x.8
     d7..47..0 C6..36..1 B5..25..4 a4.212...
     g3.35..73 E5.35..53 A4..1x..4 d0.00....
-  `),
-  orchard:themeScore('The Last Apple','Moon Orchard',81,3,'flute','...s..',`
-    B2..457 f4..2.. C3.16.. d7..4..
-    B5..279 f8..6.. g7.53.. A4.x...
-    d7..4.2 C6..1.3 B5.427. f4..2..
-    g3.570. E5..3.. A1.x4.. d0.....
-  `),
+  `,{lead:'lute',rhythm:'D..sD.s.',bars:`
+    c6.36.53. E5.35.35. B2..57.9. A8.x4..1.
+    d0..47..4 g3..57..5 C6.3.1.3. F4..62.4.
+    B5.25..75 C6.36..86 F9.86.42. A1..x4.1.
+    g3..57.32 E3..53.5. A4.x48.x. d7.40..0.
+  `}),
+  orchard:themeScore('The Last Apple','Moon Orchard',81,0,'flute','...s..',`
+    ${appleSong}
+    D7.s.4. p1..4x. G7.b34. Ds..1..
+    e3.1b.. A4.x8.. D7..4s. D0.....
+  `,{lead:'glass',rhythm:'d...s.',bars:`
+    mb.s47. p8..x4. G3.b7.8 D7.4s..
+    e1.3b7. G8..b3. A4.18x. A4.....
+    GS.87b. D4.s7.. mS.74.. G3..b7.
+    e8.73.. A4.x.8. D7..4s. D0..1..
+  `}),
+  village:themeScore('Windows Open Wide','Emberfall after dawn',90,0,'lute','d..s..',`
+    ${appleSong}
+    D7.4s1. G3..b7. e8.b3.. A1..4x.
+    m7.s47. G8..b3. A4.x18. D7.....
+  `,{lead:'flute',rhythm:'...s..',bars:`
+    G3.4b.. D7..4s. e1.3b.. A4..8x.
+    D7.s47. G8.7b.. m4.s7.. A1..x..
+    Ds..47. G8.7b.. D4.s10. A1..4..
+    e3..b7. A8.x4.. D7..4s. D0.....
+  `}),
+  rush:themeScore('Nine Iron Gates','Boss Rush',138,-2,'brass','D.dsD.ds',`
+    d0.04.274 B5.52.057 g3.35.732 A1.x48.4.
+    d7.40..24 C6.31.368 B9.75.42. A4.x.8.x.
+    d0..47024 E5.35.353 g7.53..25 A4.1x..48
+    B7.59.752 C6.38.631 A4..x8.4x d7...0.1.
+  `,{lead:'reed',rhythm:'D.s.Ds.d',bars:`
+    g3..57..9 F6.4..2.. C8..36..8 d7.4..2..
+    B5..27.59 g7.53.257 E5.35..3. A4..18.x.
+    d7.04.207 c6.35.536 B5.25.027 g3.05.237
+    E5.35.3.. A4.14x.8. A4.x48.4x d7.40..4.
+  `}),
   stars:themeScore('Ink of the Heavens','Star Archive',96,7,'glass','..s...s.',`
     d0.427..4 a1.468..4 B2.579..5 C3.681..3
     g3..27.53 f2..14.62 E5..35..7 A8...x...
     d7.420..2 C6.310..1 B5.207..5 a4.210..2
     g3.537..5 d4.270..2 A1.48x..4 d7.......
-  `),
+  `,{lead:'lute',rhythm:'...s...s',bars:`
+    G7..b3.4. D8.74..s. m7.4s..4. p1...4..x
+    e8..b3.7. A4.x.8..4 D7.s.4..7 G3..b7...
+    F9...6..4 C8.61..3. B7..25..4 g3.75....
+    c6.35..3. B2..57.9. A8.4.x..1 d0..24...
+  `}),
   sun:themeScore('Under a Black Sun','Hollow Sun',72,-6,'lute','D...ds..',`
     d0...4... E5...3... d0.24..7. A8...x...
     g3..57... E5..35... d4.2..0.. A1.......
     B5.79..75 C6.81..36 g7...5.3. A4..1x...
     d7.4..2.. E3.5..3.. A4..x8..x d7.......
-  `),
+  `,{lead:'reed',rhythm:'..s.D.s.',bars:`
+    F2..46..9 C8.6...3. B7..54.2. g3...5..7
+    c6.5..3.. E3...5.3. A1..4x..8 d7.......
+    Ds..47..8 G7.b.3..4 m7..4s..7 A8..x4...
+    B5...2.0. E3..535.. A4...x..1 d0...4...
+  `}),
   eclipse:themeScore('No Ninth Keeper','Eclipse King',152,-3,'brass','DdsDds',`
     d0.0247 E5.5353 d4.7420 A1.4x48
     B5.5797 C6.6863 g7.5375 A4.x.8.
@@ -96,12 +179,12 @@ const SCORE = {
 };
 
 // The sustained harmony, counterpoint, melody and percussion share one clock.
-function scoreStep(synth, output, score, step, time) {
-  const {tempo,transpose,instrument,pulse,bars} = score;
+function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
+  const {tempo,transpose,pulse,bars} = score;
   const eighth = 30/tempo, beat = step%pulse.length;
   const bar = Math.floor(step/pulse.length)%bars.length;
-  const {chord,line} = bars[bar];
-  const battle = instrument==='brass';
+  const {chord,line,lead:instrument,rhythm,answer} = bars[bar];
+  const battle = score.instrument==='brass';
   const hz = note => 440*2**((note+transpose-69)/12);
   function voice(note,wave,offset,length,amp,attack,pan=0) {
     synth.tone(output,time+offset,hz(note),length,amp,wave,attack,pan);
@@ -113,8 +196,31 @@ function scoreStep(synth, output, score, step, time) {
       voice(chord[i],'sine',.008*i,length*1.35,.052,length*.24,(i-2)*.55);
     }
   }
+  if (score===SCORE.rush) {
+    // Between gates keep the harmony and clock, leaving space for the seal.
+    if (!round) {
+      if(beat%2===0)voice(chord[beat===0?1:2],'triangle',0,eighth*2,.074,.02);
+      return;
+    }
+    if (entrance) {
+      for(let i=0;i<3;i++){
+        const offset=i*eighth/3;
+        synth.noise(output,time+offset,.105,.075+i*.018,900+350*i);
+        voice(chord[i+1], 'triangle',offset,eighth*2,.115,.009);
+      }
+    }
+    if (round>=4 && beat%2===1)
+      voice(chord[0]+12,'triangle',0,eighth*.9,.075,.007);
+    if (round>=7 && (beat===0 || beat===4))
+      voice(chord[3]+12,'sine',0,eighth*3,.066,.018,.28);
+  }
   if (battle && (beat===3 || beat===6)) voice(chord[0]+12,'triangle',0,eighth*1.4,.085,.012);
-  const harp = beat%2===1 || (bar>=8 && beat===2);
+  // The answering section moves the harp to the downbeats and lets a
+  // lower voice answer in the spaces at the end of the lead phrase.
+  const harp = answer ? beat%2===0 : beat%2===1 || (bar>=8 && beat===2);
+  if (answer && beat>=pulse.length-3 && line[beat]==='.' && beat%2===1) {
+    voice(chord[beat===pulse.length-1?2:3],'triangle',0,2*eighth,.07,.035,.25);
+  }
   if (harp && (instrument!=='reed' || bar%2===1)) {
     const pattern=[1,3,2,4,2,3,1,2];
     const note = chord[pattern[(Math.floor(beat/2)+bar*3)%8]];
@@ -137,7 +243,7 @@ function scoreStep(synth, output, score, step, time) {
       voice(note+12,'sine',.016,length*.8,.015,.05,.24);
     }
   }
-  const drum=pulse[beat];
+  const drum=rhythm[beat];
   if (drum==='D' || drum==='d') {
     synth.tone(output,time,drum==='D'?122:156,.32,drum==='D'?.15:.082,'sine',.004,0,49);
     synth.noise(output,time,.08,.05,540);

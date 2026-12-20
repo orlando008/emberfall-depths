@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 3.0
 
-Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13), [14](#phase-14) and [15](#phase-15) are complete. **[Phase 16](#phase-16) is ready for playtesting.** Phases 17–18 are planned.
+Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13), [14](#phase-14), [15](#phase-15) and [16](#phase-16) are complete. **[Phase 17](#phase-17) is ready for playtesting.** Phase 18 is planned.
 
 ## Third development cycle
 
@@ -88,6 +88,8 @@ See the [combat screenshots and verification notes](docs/phase16.md). Boss Rush 
 ## Phase 17
 
 ### Soundtrack and class sound effects
+
+See the [listening guide and verification notes](docs/phase17.md). Use **Sound & motion** to preview the music, compare the heroes and test the warning cue.
 
 - Give regional themes longer contrasting sections. Try a brighter mode in the Moon Orchard and bring its melody back in the village after the ending.
 - Write an original Boss Rush theme with transitions between arenas. Keep an audible cue for incoming guardian attacks.

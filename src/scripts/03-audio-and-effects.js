@@ -1,7 +1,7 @@
 'use strict';
 
 // Layer short pitched transients with filtered noise. Frequencies are in Hz.
-function playCue(engine,type,t) {
+function playCue(engine,type,t,hero) {
   const out=engine.effects;
   const note=(hz,span,amp,delay=0,end=hz,wave='sine',pan=0)=>
     engine.tone(out,t+delay,hz,span,amp,wave,.005,pan,end);
@@ -10,6 +10,18 @@ function playCue(engine,type,t) {
     note(hz,span,amp,i*step);
     note(hz*2.01,span*.36,amp*.22,i*step);
   });
+  // Keep the item melody recognizable. The transient identifies the hero
+  // even on mono speakers, where stereo placement alone would disappear.
+  if (['gold','pick','gear','rare'].includes(type)) {
+    if(hero==='knight'){
+      note(294,.19,.11,0,220,'triangle');dust(970,.08,.11);
+    } else if(hero==='rogue'){
+      dust(3300,.055,.135,0,-.35);dust(2250,.055,.12,.041,.35);
+      note(1568,.08,.075,.04,1175);
+    } else if(hero==='mage'){
+      note(392,.31,.098,0,784);note(988,.38,.058,.076,1319);
+    }
+  }
   switch(type) {
     case 'twoBells': chime([392,494],.56,.09,1.35); break;
     case 'homeBells': chime([392,494,587],.56,.09,1.35); break;
@@ -30,12 +42,24 @@ function playCue(engine,type,t) {
     case 'staff':
       dust(460,.19,.14); note(135,.14,.17,.024,71); note(362,.12,.078,.028,196,'triangle'); break;
     case 'hit': case 'crit':
-      dust(2100,.105,.28); note(215,.18,.21,.024,64,'triangle');
-      note(1240,.22,.07,.032,960);
+      if(hero==='rogue'){
+        dust(2950,.078,.24,.01,-.3);dust(2100,.09,.19,.066,.3);
+        note(930,.092,.13,.025,215,'triangle');note(620,.12,.11,.08,130,'triangle');
+      } else if(hero==='mage'){
+        dust(580,.17,.17);note(187,.21,.18,.02,74,'triangle');
+        note(523,.36,.11,.03,784);note(1046,.45,.061,.076,1175);
+      } else {
+        dust(1650,.115,.25);note(215,.2,.22,.024,64,'triangle');
+        note(1240,.32,.075,.032,960);note(1830,.28,.042,.045);
+      }
       if(type==='crit') chime([784,1175,1568],.04,.11);
       break;
     case 'hurt':
-      note(161,.32,.25,0,48,'triangle'); dust(630,.25,.33); break;
+      note(161,.32,.25,0,48,'triangle');dust(630,.25,.28);
+      if(hero==='knight')note(936,.23,.068,.016,620,'triangle');
+      if(hero==='rogue')dust(2800,.105,.19,.038);
+      if(hero==='mage')note(740,.31,.095,.018,247);
+      break;
     case 'miss':
       dust(860,.19,.22,0,-.33); dust(1850,.12,.12,.055,.34); break;
     case 'kill':
@@ -63,7 +87,12 @@ function playCue(engine,type,t) {
     case 'arrival':
       note(110,1.6,.22,0,43,'triangle'); note(73,1.5,.16,.16,36); dust(310,.88,.33); break;
     case 'warning':
-      note(440,.21,.15,0,523,'triangle'); note(659,.42,.15,.145,698,'triangle'); break;
+      engine.duck.gain.cancelScheduledValues(t);
+      engine.duck.gain.setTargetAtTime(.28,t,.012);
+      engine.duck.gain.setTargetAtTime(1,t+.38,.11);
+      note(440,.21,.17,0,523,'triangle');note(659,.42,.17,.145,698,'triangle');
+      note(1318,.22,.062,.145,1396);
+      break;
     case 'seal': chime([440,659,880,1109],.114,.115,.82); break;
     case 'achievement': chime([784,1175,1568],.11,.087,.65); break;
     case 'door':
@@ -102,7 +131,7 @@ function sfx(type) {
   const now=synth.context.currentTime;
   if (now-(cueTimes.get(type)??-1)<(type==='step'?.108:.055)) return;
   cueTimes.set(type,now);
-  playCue(synth,type,now+.006);
+  playCue(synth,type,now+.006,state==='play'?player?.hero:undefined);
 }
 
 // ================= Messages & FX =================

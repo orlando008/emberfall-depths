@@ -32,6 +32,9 @@
 #settings label span {min-width:55px}
 #settings output {min-width:38px;text-align:right;color:#78ede0;font: bold 14px monospace}
 #settings input[type=checkbox] {height:20px;width:20px}
+#settings .samples {margin-top:12px;color:#cbdaef;font-weight:bold}
+#settings .samples div {display:flex;gap:6px;margin-top:6px}
+#settings .samples button {flex:1;padding:5px}
 #settings footer {background:#090f1e;border-top:1px solid #655036;padding:12px 20px}
 #settings footer button {flex:1}
 #settings #quiet[aria-pressed=true] {background:#8c3b20;border-color:#ffb660}
@@ -51,6 +54,13 @@
   #settings canvas {width:58px;height:58px}
   #settings #trackTitle {font-size:17px}
   #settings select {grid-row:3;grid-column:1;min-width:0;margin:0;font-size:13px}
+  #settings .samples {grid-column:1;grid-row:4;margin:0}
   #settings label {margin:0}
   #settings header,#settings footer {padding:6px 14px}
+}
+@media (max-height:355px) and (min-width:560px) {
+  #settings .mix {gap:6px 14px;padding:6px 12px}
+  #settings header,#settings footer {padding:3px 12px}
+  #settings .playing {padding:3px 6px}
+  #settings .samples div {margin-top:3px}
 }

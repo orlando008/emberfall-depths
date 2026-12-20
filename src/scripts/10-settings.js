@@ -6,7 +6,7 @@ const muteButton=document.getElementById('quiet');
 const motionBox=document.getElementById('reduced');
 const songArt=document.getElementById('songArt');
 const songIcons={hall:'ember',keep:'imp',grove:'sporecap',vaults:'watcher',throne:'wraith',guardian:'warden',lich:'lich',
-  bells:'siren',brass:'rivet',orchard:'moth',stars:'scribe',sun:'flare',eclipse:'eclipse'};
+  village:'dawn',rush:'eclipse',bells:'siren',brass:'rivet',orchard:'moth',stars:'scribe',sun:'flare',eclipse:'eclipse'};
 
 function showSong() {
   const key=previewTrack || gameTrack();
@@ -47,7 +47,7 @@ motionBox.onchange=()=>{
   saveOptions();
 };
 for (const [id,score] of Object.entries(SCORE)) {
-  songSelect.add(new Option(score.name+' · '+score.scene,id));
+  songSelect.add(new Option(score.scene,id));
 }
 songSelect.onchange=()=>{
   previewTrack=songSelect.value || null;
@@ -69,7 +69,16 @@ for (const channel of ['music','effects']) {
   };
   if (channel==='effects') slider.onchange=()=>sfx('gold');
 }
-document.getElementById('testEffects').onclick=()=>sfx('gear');
+document.getElementById('testEffects').onclick=()=>sfx('warning');
+for(const button of settingsPanel.querySelectorAll('[data-sample]')){
+  button.onclick=()=>{
+    if(muted || !soundOptions.effects || synth?.context.state!=='running')return;
+    const hero=button.dataset.sample,now=synth.context.currentTime;
+    playCue(synth,EQUIPMENT[hero].swing,now);
+    playCue(synth,'hit',now+.035,hero);
+    playCue(synth,'pick',now+.52,hero);
+  };
+}
 
 // Start only from user gestures, including mobile browsers that first
 // permit playback on touchend. Leave muted profiles silent on reload.
