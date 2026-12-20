@@ -86,6 +86,7 @@ function chooseUpgrade(index) {
   addMsg(choice.name + ' · ' + choice.effect, choice.color);
   if (!player.choices.length) {
     closeMenu();
+    if (player.storyPage!==undefined) openMenu('story');
     if (player.deferredTurn) {
       player.deferredTurn = false;
       return endTurn();

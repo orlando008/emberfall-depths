@@ -22,7 +22,12 @@ function game(localStorage, start=true) {
     let seed = 366;
     Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     muted = true;
-    ${start ? 'newGame();' : ''}
+    // Mechanics fixtures start after the opening dialogue.
+    function startPlaying(...args) {
+      newGame(...args);
+      if (menu==='story') advanceChapter(true);
+    }
+    ${start ? 'startPlaying();' : ''}
     function hall(tile) {
       dungeon=freshDungeon();
       map.fill(WALL);
@@ -264,7 +269,7 @@ test('the vault stays sealed through mapping and opens only from the marked wall
 test('the starting chest is a colored upgrade and all generated equipment has a stable rarity', () => {
   game()(`
     for (let run = 0; run < 20; run++) {
-      newGame();
+      startPlaying();
       const r = rooms[0];
       const gift = items.find(it => it.x >= r.x && it.x < r.x + r.w && it.y >= r.y &&
         it.y < r.y + r.h && map[idx(it.x, it.y)] === CHEST);
@@ -341,7 +346,7 @@ test('weapons and armor upgrade by effective power, including lower base tiers',
     depth++;
     genLevel();
     assert.equal(pDef(), 5);
-    newGame();
+    startPlaying();
     assert.equal(pDef(), 0);
     assert.equal(pAtk(), 5);
     assert.equal(gearNotice, null);
@@ -390,7 +395,7 @@ test('pack swaps preserve stats and original value, and salvage can only happen 
     assert.equal(player.gold, 5);
     assert.equal(player.pack.length, 0);
     assert.equal(turn, 0);
-    newGame();
+    startPlaying();
     assert.equal(player.pack.length, 0);
     assert.equal(menu, null);
   `);
@@ -485,7 +490,7 @@ test('special upgrades affect healing, player crits and per-kill recovery', () =
     assert.equal(monsters.length, 0);
     assert.equal(player.hp, 11);
     Math.random = random;
-    newGame();
+    startPlaying();
     assert.equal(player.drain, 0);
     assert.equal(player.critBonus, 0);
   `);
@@ -512,6 +517,8 @@ test('each guardian seals its stairs, rewards victory and leaves the Amulet to t
       assert.ok(!items.some(it => it.kind === 'amulet'));
       descend();
       assert.equal(depth, d+1);
+      if (d===9) assert.equal(menu,null);
+      else {assert.equal(menu,'story');advanceChapter(true);}
     }
     const lich = floorBoss();
     monsters = [lich];
@@ -527,6 +534,7 @@ test('each guardian seals its stairs, rewards victory and leaves the Amulet to t
     playerMove(0,-1);
     assert.equal(state, 'play');
     assert.ok(player.amulet && !stairsSealed());
+    assert.equal(menu,'story');advanceChapter(true);
     playerMove(0,1);descend();
     assert.equal(depth,11);
     assert.equal(menu,'story');
@@ -762,7 +770,7 @@ test('a multi-kill from one power defers the monster response through all pendin
 
 test('Ambush selects the weakest neighbor, refunds two turns on a kill and resets next run', () => {
   game()(`
-    newGame('rogue'); hall(FLOOR);
+    startPlaying('rogue'); hall(FLOOR);
     assert.equal(player.maxhp,26);
     assert.equal(player.critBonus,12);
     const orc=spawn('orc',4,5),rat=spawn('rat',2,5);
@@ -777,7 +785,7 @@ test('Ambush selects the weakest neighbor, refunds two turns on a kill and reset
     usePower();
     assert.equal(slime.hp,4);
     assert.equal(cooldown(),5);
-    newGame('knight');
+    startPlaying('knight');
     assert.equal(cooldown(),0);
     assert.equal(player.critBonus,0);
     assert.equal(player.kills,0);
@@ -787,7 +795,7 @@ test('Ambush selects the weakest neighbor, refunds two turns on a kill and reset
 
 test('Arc Bolt prioritizes charging enemies and refuses targets beyond its range or behind doors', () => {
   game()(`
-    newGame('mage'); hall(DOOR);
+    startPlaying('mage'); hall(DOOR);
     assert.equal(player.maxhp,24);
     spawn('imp',6,5);
     assert.equal(usePower(),false);
@@ -836,7 +844,7 @@ test('Embers, one-time achievements and permanent upgrades survive a reload and 
       for (let n=profile.upgrades[key];n<LEGACY[key].prices.length;n++) assert.ok(buyLegacy(key));
       assert.equal(buyLegacy(key),false);
     }
-    newGame('mage');
+    startPlaying('mage');
     assert.equal(player.hp,30);
     assert.equal(player.potions,2);
     assert.equal(player.scrollMap,1);
@@ -847,7 +855,7 @@ test('Embers, one-time achievements and permanent upgrades survive a reload and 
 test('guardian and descent awards repeat, while milestones and victory records are counted once', () => {
   game()(`
     for (const hero of ['knight','rogue','mage']) {
-      newGame(hero);
+      startPlaying(hero);
       depth=3;genLevel();
       const boss=floorBoss();
       kill(boss);
@@ -890,13 +898,13 @@ test('the run recap records a fatal strike or hazard and clears it for the next 
     endTurn();
     assert.equal(state,'dead');
     assert.equal(player.felledBy,'Cinder Imp · Firebolt');
-    newGame('mage');
+    startPlaying('mage');
     assert.equal(player.felledBy,undefined);
     hall(FLOOR);
     player.hp=1; player.poison=1;
     endTurn();
     assert.equal(player.felledBy,'poison');
-    newGame();
+    startPlaying();
     hall(FLOOR);
     player.hp=1;
     traps.add(idx(4,5));
@@ -914,7 +922,7 @@ test('difficulty scales enemy stats, recovery and rewards while Legacy bonuses s
   game()(`
     const stats=[];
     for (const id of ['normal','hard','nightmare']) {
-      newGame('knight',id);
+      startPlaying('knight',id);
       depth=6; genLevel(); recordFloor();
       const boss=floorBoss();
       stats.push([boss.maxhp,boss.atk,enemyAttack(12),potionHealing()]);
@@ -933,7 +941,7 @@ test('difficulty scales enemy stats, recovery and rewards while Legacy bonuses s
     }
     assert.deepEqual(stats,[[64,11,12,15],[71,12,13,15],[75,13,14,12]]);
     profile.upgrades.heart=3;
-    newGame('knight','nightmare');
+    startPlaying('knight','nightmare');
     depth=6; genLevel();
     assert.equal(floorBoss().maxhp,75);
     assert.equal(player.maxhp,36);
@@ -955,12 +963,12 @@ test('legacy migration preserves purchases, wins and the active slot across rest
     assert.equal(profile.earned,24);
     assert.equal(profile.modeWins.normal,2);
     assert.equal(profile.history.length,0);
-    newGame('mage','hard');
+    startPlaying('mage','hard');
     assert.equal(player.hp,28);
     state='title'; selectSlot(1);
     assert.equal(profile.kills,0); assert.equal(best,0);
     profile.name='Second';
-    newGame('rogue','nightmare'); endTurn();
+    startPlaying('rogue','nightmare'); endTurn();
     selectSlot(0); assert.equal(activeSlot,1);
   `);
   game(storage,false)(`
@@ -1019,7 +1027,7 @@ test('zero-turn transactions and all 25 dungeon floors survive profile export an
       restoreRun(saved.run);
       assert.equal(depth,saved.run.depth);
     }
-    newGame('mage','hard');
+    startPlaying('mage','hard');
     player.gold=1000; openMenu('trade');
     purchase(stock[0]); purchase(stock[3]);
     openMenu('pack');
@@ -1052,10 +1060,10 @@ test('history keeps the latest 20 outcomes while lifetime totals continue', () =
   const storage=memoryStorage();
   game(storage,false)(`
     for (let i=0;i<21;i++) {
-      newGame(); turn=i; die();
+      startPlaying(); turn=i; die();
     }
-    newGame('mage','hard'); state='title'; finishRun('retired',profile.run);
-    newGame('rogue','nightmare'); win();
+    startPlaying('mage','hard'); state='title'; finishRun('retired',profile.run);
+    startPlaying('rogue','nightmare'); win();
   `);
   game(storage,false)(`
     assert.equal(profile.run,null);
@@ -1071,7 +1079,7 @@ test('all six paths spend earned points, enforce both branches and reset each ru
   game()(`
     assert.equal(Object.keys(PATHS).length,6);
     for (const [id,spec] of Object.entries(PATHS)) {
-      newGame(spec.hero);
+      startPlaying(spec.hero);
       openMenu('skills');
       assert.equal(learnSkill(id),false);
       gainXP(20);
@@ -1096,7 +1104,7 @@ test('all six paths spend earned points, enforce both branches and reset each ru
       assert.ok(validSkills(player));
       assert.equal(turn,0);
     }
-    newGame();
+    startPlaying();
     assert.equal(player.path,null);
     assert.equal(useSkill(),false);
   `);
@@ -1146,7 +1154,7 @@ test('Berserker cleaves neighbors, gains Fury and sets up an empowered Shield Ba
 
 test('Assassin selects the weakest adjacent enemy and benefits from bleeding and low health', () => {
   game()(`
-    newGame('rogue'); hall(FLOOR);
+    startPlaying('rogue'); hall(FLOOR);
     Object.assign(player,{lvl:7,path:'assassin',active:2,passive:2,mastery:1});
     const a=spawn('orc',2,5), b=spawn('orc',4,5);
     b.hp=22;
@@ -1161,7 +1169,7 @@ test('Assassin selects the weakest adjacent enemy and benefits from bleeding and
 
 test('Shadow Ranger respects blocked sight, interrupts and refunds its own cooldown on a kill', () => {
   game()(`
-    newGame('rogue'); hall(DOOR);
+    startPlaying('rogue'); hall(DOOR);
     Object.assign(player,{lvl:7,path:'ranger',active:2,passive:2,mastery:1});
     const imp=spawn('imp',6,5);
     assert.equal(useSkill(),false);assert.equal(usePower(),false);
@@ -1182,7 +1190,7 @@ test('Shadow Ranger respects blocked sight, interrupts and refunds its own coold
 test('Fireburst splashes adjacent targets and burns once per turn without repeating kill credit or turns', () => {
   const storage=memoryStorage();
   game(storage)(`
-    newGame('mage'); hall(FLOOR);
+    startPlaying('mage'); hall(FLOOR);
     Object.assign(player,{lvl:4,path:'pyro',active:1,passive:1,xp:19});
     const a=spawn('orc',5,5), b=spawn('rat',6,5);
     a.stunned=b.stunned=true;
@@ -1211,7 +1219,7 @@ test('Fireburst splashes adjacent targets and burns once per turn without repeat
 
 test('Ice Lance freezes for two actions, one on bosses, and Shatter works during the window', () => {
   game()(`
-    newGame('mage'); hall(FLOOR);
+    startPlaying('mage'); hall(FLOOR);
     Object.assign(player,{lvl:7,path:'frost',active:2,passive:2,mastery:1});
     const orc=spawn('orc',4,5);
     assert.ok(useSkill());endTurn();
@@ -1271,7 +1279,7 @@ test('class gear keeps all base stats, rarity bonuses and salvage prices across 
       mage:['Wooden Staff','Faded Robes','Staff of Eternity','Celestial Robes']
     };
     for (const hero of Object.keys(HEROES)) {
-      newGame(hero);
+      startPlaying(hero);
       const items=[equipped('weapon'),equipped('armor'),{kind:'weapon',tier:5},{kind:'armor',tier:4}];
       assert.deepEqual(items.map(it=>gearName(it)),expected[hero]);
       assert.equal(pAtk(),5);assert.equal(pDef(),0);
@@ -1300,7 +1308,7 @@ test('class gear keeps all base stats, rarity bonuses and salvage prices across 
 test('Phase 7 gear resolves from the saved hero without rerolling loot or changing prices', () => {
   const storage=memoryStorage();
   game(storage)(`
-    newGame('mage');
+    startPlaying('mage');
     player.wpnRarity=3; player.wpnFound=1;
     player.pack=[{kind:'weapon',tier:2,rarity:1,found:1}];
     stock[3]={kind:'weapon',tier:1,rarity:2,price:41,left:1};
@@ -1329,7 +1337,7 @@ test('Phase 7 gear resolves from the saved hero without rerolling loot or changi
 test('weapon attacks are single melee strikes with class-specific feedback and no extra turns', () => {
   game()(`
     for (const [hero,style] of Object.entries({knight:'sword',rogue:'dagger',mage:'staff'})) {
-      newGame(hero); hall(FLOOR); player.wpn=5;
+      startPlaying(hero); hall(FLOOR); player.wpn=5;
       const foe=spawn('orc',5,5);
       assert.equal(meleeEffect,null);
       playerMove(1,0);
@@ -1549,7 +1557,7 @@ test('campaign guardians offer a tier 2 weapon, Epic or better weapon, Legendary
 test('legendary weapons modify their class power and Attuned adds damage',()=>{
   game()(`
     for (const hero of Object.keys(HEROES)) {
-      newGame(hero);hall(FLOOR);
+      startPlaying(hero);hall(FLOOR);
       collectGear({kind:'weapon',tier:2,rarity:4,affixes:['attuned','keen']});
       assert.equal(itemName(equipped('weapon')),LEGENDS[hero].name);
       const foe=spawn('orc',4,5);
@@ -1618,7 +1626,7 @@ test('old saves gain empty slots and a forged loadout survives export, reload an
       const copy=JSON.parse(raw);corrupt(copy.run.player);
       assert.throws(()=>parseProfile(JSON.stringify(copy)));
     }
-    state='title';selectSlot(1);newGame('mage');
+    state='title';selectSlot(1);startPlaying('mage');
     assert.equal(equipped('ring'),null);
     state='title';selectSlot(0);
   `);
@@ -1880,7 +1888,7 @@ test('Emberfall rebuilds in two stages per profile and only between runs',()=>{
     assert.equal(t.wood,1);
     assert.equal(townAction('build','alchemist'),false);
     assert.ok(townAction('brew'));
-    newGame();
+    startPlaying();
     assert.equal(player.potions,2);
     assert.equal(t.potions,0);
     t.wood=10;
@@ -1896,8 +1904,8 @@ test('Emberfall rebuilds in two stages per profile and only between runs',()=>{
   `);
   game(store,false)(`
     assert.equal(profile.town.ranks.alchemist,2);
-    newGame();assert.equal(player.potions,4);
-    die();newGame();assert.equal(player.potions,1);
+    startPlaying();assert.equal(player.potions,4);
+    die();startPlaying();assert.equal(player.potions,1);
   `);
 });
 
@@ -1918,12 +1926,12 @@ test('the village smith charges only for valid work and prepares one class weapo
     assert.ok(townAction('enchant',it,0));assert.notEqual(it.affixes[0],old);
     assert.equal(t.wood,2);
     assert.ok(validTown(t));
-    newGame('mage');
+    startPlaying('mage');
     assert.equal(gearName(equipped('weapon')),'Wooden Staff');
     assert.equal(equipped('weapon').forge,2);
     assert.deepEqual(equipped('weapon').affixes,it.affixes);
     assert.deepEqual(t.starter,freshStarter());
-    die();newGame('knight');assert.equal(pAtk(),5);
+    die();startPlaying('knight');assert.equal(pAtk(),5);
   `);
 });
 
@@ -1947,13 +1955,13 @@ test('Temple blessings stack with Legacy and preparations wait for a new run',()
   game(store,false)(`
     restoreRun(profile.run);
     assert.deepEqual([player.hp,player.baseDef,player.companion,player.potions],[30,0,null,1]);
-    die();newGame();
+    die();startPlaying();
     assert.deepEqual([player.hp,player.maxhp,player.baseDef,player.companion,player.potions],[35,35,1,'fox',2]);
     hall(FLOOR);player.hp-=6;
     for(let i=0;i<2;i++)kill(spawn('rat',4,5));
     assert.equal(player.hp,29);
     kill(spawn('rat',4,5));assert.equal(player.hp,31);
-    die();newGame('rogue');
+    die();startPlaying('rogue');
     assert.deepEqual([player.hp,player.baseDef,player.companion,player.potions],[31,1,null,1]);
   `);
 });
@@ -1965,7 +1973,7 @@ test('the dusk owl empowers F and cannot be hired alongside a fox',()=>{
     assert.ok(townAction('hire','owl'));
     assert.equal(townAction('hire','fox'),false);
     assert.equal(profile.embers,1);
-    newGame('mage');hall(FLOOR);
+    startPlaying('mage');hall(FLOOR);
     const target=spawn('rat',4,5);
     target.hp=target.maxhp=50;target.def=0;
     assert.ok(usePower());
@@ -1980,14 +1988,14 @@ test('Guild contracts span deaths, stop at their target and pay exactly once',()
     assert.equal(townAction('accept','boss'),false);
     assert.ok(townAction('accept','hunt'));
     assert.equal(townAction('accept','aid'),false);
-    newGame();hall(FLOOR);
+    startPlaying();hall(FLOOR);
     for(let i=0;i<4;i++)kill(spawn('rat',4,5));
     die();assert.equal(townAction('claim','hunt'),false);
   `);
   game(store,false)(`
     const t=profile.town;
     assert.equal(t.contract.progress,4);
-    newGame();hall(FLOOR);
+    startPlaying();hall(FLOOR);
     for(let i=0;i<8;i++)kill(spawn('rat',4,5));
     assert.equal(t.bestiary.rat,12);assert.equal(t.contract.progress,10);
     die();
@@ -2003,7 +2011,7 @@ test('guardian and elite bounties distinguish targets and record timber and lore
   game(memoryStorage(),false)(`
     const t=profile.town;
     t.wood=8;townAction('build','guild');townAction('build','guild');
-    townAction('accept','boss');newGame();
+    townAction('accept','boss');startPlaying();
     for(const d of [3,6]){
       depth=d;recordFloor();genLevel();
       const guardian=floorBoss();
@@ -2014,7 +2022,7 @@ test('guardian and elite bounties distinguish targets and record timber and lore
     assert.deepEqual(t.lore,['descent','warden','briar']);
     die();assert.ok(townAction('claim','boss'));
     assert.ok(townAction('accept','elite'));
-    newGame();hall(FLOOR);
+    startPlaying();hall(FLOOR);
     kill(spawn('rat',4,5));kill(spawn('sentinel',4,5));
     assert.equal(t.contract.progress,0);
     for(let i=0;i<3;i++){
@@ -2027,7 +2035,7 @@ test('guardian and elite bounties distinguish targets and record timber and lore
 
 test('scout rescue gives timber, a chronicle and Guild credit once',()=>{
   encounterGame(memoryStorage())(`
-    die();townAction('build','guild');townAction('accept','aid');newGame();
+    die();townAction('build','guild');townAction('accept','aid');startPlaying();
     const s=approach('rescue',2);
     assert.ok(chooseSite(s,'rescue'));
     assert.equal(chooseSite(s,'rescue'),false);
@@ -2064,13 +2072,13 @@ test('Treasury moves gear without duplication and limits returns to the original
     const t=profile.town;
     restoreRun(profile.run);assert.equal(player.pack.length,1);
     assert.equal(t.vault.length,2);
-    die();newGame('rogue');
+    die();startPlaying('rogue');
     assert.equal(player.pack.length,1);assert.equal(t.vault.length,1);
     const it=player.pack[0];
     assert.deepEqual([it.found,it.set,it.gem,it.affixes[0],it.forge],[1,'prism','emerald','keen',1]);
     checkpoint();state='title';
     assert.equal(townAction('return',t.vault[0]),false);
-    finishRun('retired',profile.run);newGame();
+    finishRun('retired',profile.run);startPlaying();
     assert.equal(player.pack.length,0);assert.equal(t.vault.length,1);
   `);
 });
@@ -2111,6 +2119,9 @@ test('a saved Lich arena without stairs opens on pickup and resumes the same sto
     assert.equal(profile.wins.knight,0);
     assert.ok(profile.feats.includes('amulet'));
     assert.equal(stairsSealed(),false);
+    assert.equal(menu,'story');
+    assert.equal(turn,1);
+    advanceChapter(true);
     descend();assert.equal(depth,11);
     assert.equal(menu,'story');assert.equal(player.storyPage,0);
     advanceChapter();assert.equal(player.storyPage,1);
@@ -2160,10 +2171,10 @@ test('every later guardian changes its warning pattern without moving a pending 
 test('lost pages are safe optional pickups and their Library entries survive death',()=>{
   const store=memoryStorage();
   game(store)(`
-    for(let pass=0;pass<2;pass++)for(depth=11;depth<=25;depth++){
+    for(let pass=0;pass<2;pass++)for(depth=1;depth<=25;depth++){
       genLevel();
       const pages=items.filter(o=>o.kind==='folio');
-      assert.equal(pages.length,[12,15,18,21,24].includes(depth)?1:0);
+      assert.equal(pages.length,[2,5,8,12,15,18,21,24].includes(depth)?1:0);
       if(!pages.length)continue;
       const {x,y}=pages[0],k=idx(x,y);
       assert.equal(map[k],FLOOR);
@@ -2175,7 +2186,7 @@ test('lost pages are safe optional pickups and their Library entries survive dea
     depth=25;die();
   `);
   game(store,false)(`
-    assert.deepEqual(profile.town.lore,['page12','page15','page18','page21','page24']);
+    assert.deepEqual(profile.town.lore,['page2','page5','page8','page12','page15','page18','page21','page24']);
     for(const id of profile.town.lore)assert.ok(CHRONICLES[id][1]);
   `);
 });
@@ -2226,10 +2237,10 @@ test('the Dawn Ember survives reload and its epilogue grants exactly one victory
 
 test('invalid story positions and misplaced campaign rewards cannot be imported',()=>{
   game(memoryStorage())(`
-    for(const d of [1,11,12,25]){
+    for(const d of [1,2,10,11,12,21,25]){
       depth=d;genLevel();checkpoint();
       const data=JSON.parse(JSON.stringify(profile));
-      data.run.player.storyPage=d===11?3:0;
+      data.run.player.storyPage=d===1?4:d===11?3:0;
       assert.throws(()=>parseProfile(JSON.stringify(data)),/Invalid save/);
       delete data.run.player.storyPage;
       data.run.items.push({kind:d===25?'folio':'dawn',x:player.x,y:player.y});
@@ -2282,7 +2293,7 @@ test('older profiles gain separate checkpoints and keep campaign supplies across
     restoreRun(profile.challenge);
     assert.equal(turn,18);
     assert.equal(player.hero,'mage');
-    state='title';newGame();
+    state='title';startPlaying();
     assert.equal(player.potions,3);
     state='title';finishRun('retired',profile.challenge);
     assert.equal(profile.challenge,null);
@@ -2410,15 +2421,15 @@ test('Endless loops through the lower realms, saves increasing danger and record
 
 test('New Game Plus requires campaign victory and carries an independent class-adaptive weapon',()=>{
   game(memoryStorage(),false)(`
-    newGame('mage','normal','plus');
+    startPlaying('mage','normal','plus');
     assert.equal(profile.challenge,null);
-    newGame();
+    startPlaying();
     const base=spawn('rat',3,5);
     wear({kind:'weapon',tier:5,rarity:4,forge:1,gem:'ruby',affixes:['keen','cruel'],found:25});
     depth=25;win();
     assert.ok(profile.feats.includes('dawn'));
     profile=parseProfile(JSON.stringify(profile));
-    newGame('mage','normal','plus');
+    startPlaying('mage','normal','plus');
     assert.equal(player.lvl,7);assert.equal(skillPoints(player),6);
     assert.equal(gearName(equipped('weapon')),'Staff of Eternity');
     assert.deepEqual(equipped('weapon'),profile.trials.heirloom);
@@ -2433,7 +2444,7 @@ test('New Game Plus requires campaign victory and carries an independent class-a
     assert.equal(profile.trials.plusWins,1);
     assert.ok(profile.feats.includes('plus'));
     profile.trials.heirloom=null;
-    newGame('rogue','normal','plus');
+    startPlaying('rogue','normal','plus');
     assert.equal(player.wpnRarity,3);assert.equal(player.wpn,5);
     assert.ok(validRun(captureRun()));
   `);
@@ -2463,7 +2474,7 @@ test('profile import rejects invalid challenge data, locked regalia and swapped 
 test('campaign potion odds respond to supplies while saved bottles, loot and shop purchases remain available',()=>{
   game(memoryStorage())(`
     for(const difficulty of ['normal','hard','nightmare']){
-      newGame('knight',difficulty);
+      startPlaying('knight',difficulty);
       const reserve=difficulty==='normal'?4:3;
       player.potions=reserve-2;
       assert.equal(potionChance(.10),.10);
@@ -2513,7 +2524,7 @@ test('low supplies restore enemy drops and a guardian can give one bottle beyond
 test('Fury and Exploit weaken bleeding melee hits by another point per rank in campaigns',()=>{
   game()(`
     for (const path of ['berserker','assassin']) {
-      newGame(PATHS[path].hero);
+      startPlaying(PATHS[path].hero);
       hall(FLOOR);
       Object.assign(player,{path,lvl:7,hp:60,maxhp:60});
       const orc=spawn('orc',4,5);
@@ -2538,7 +2549,7 @@ test('challenges keep the original loot, combat scaling and bleed rules',()=>{
   game()(`
     profile.feats.push('dawn');
     for (const journey of ['daily','rush','plus','endless']) {
-      newGame('knight','nightmare',journey,'2026-01-01');
+      startPlaying('knight','nightmare',journey,'2026-01-01');
       player.potions=12;
       assert.equal(potionChance(.18),.18);
       if(journey==='daily') {
@@ -2576,7 +2587,7 @@ test('the campaign Queen guarantees Epic but a lucky roll can still yield Legend
 test('Crossfire trades damage for distance in the campaign and keeps full Ambush damage in trials',()=>{
   game()(`
     for (const [journey,x,damage] of [[undefined,4,7],[undefined,6,5],['endless',6,7]]) {
-      newGame('rogue','normal',journey);
+      startPlaying('rogue','normal',journey);
       hall(FLOOR);
       Object.assign(player,{path:'ranger',lvl:7,active:2,passive:2,mastery:1});
       const foe=spawn('orc',x,5);
@@ -2599,5 +2610,101 @@ test('below the Lich only low stocks qualify for extra supplies, with no change 
     newGame('mage','normal','endless');
     depth=11;
     assert.equal(potionChance(.10),.10);
+  `);
+});
+
+test('reading, resuming and skipping the campaign and Plus chapters preserve turns and rewards',()=>{
+  for(const plus of [false,true]) for(const skip of [false,true]){
+    game(memoryStorage(),false)(challengeHelpers+`
+      const plus=${plus}, skip=${skip}, visited=[];
+      if(plus) profile.feats.push('dawn');
+      newGame('knight','normal',plus?'plus':undefined);
+      const totals=()=>[turn,player.earned,player.gold,player.kills,profile.embers,profile.history.length];
+      function reload(){
+        profile=parseProfile(localStorage.getItem(SLOT_KEY+activeSlot));
+        restoreRun(profile[saveKey(player)]);
+      }
+      function readScene(){
+        visited.push(depth);
+        const before=totals(), count=CHAPTERS[depth].lines.length;
+        for(let i=0;i<(skip?1:count);i++){
+          if(!skip && state==='play') reload();
+          assert.equal(menu,'story');
+          assert.equal(player.storyPage,i);
+          advanceChapter(skip);
+        }
+        assert.equal(menu,null);
+        assert.equal(player.storyPage,undefined);
+        if(state==='play'){
+          assert.equal(log.at(-1).text,campaignGoal());
+          reload();
+          assert.equal(menu,null);
+          assert.equal(log.at(-1).text,campaignGoal());
+        }
+        assert.deepEqual(totals(),before);
+      }
+      for(let d=1;d<=25;d++){
+        assert.equal(depth,d);
+        if(d===10 || d===25) assert.equal(menu,null);
+        if(menu==='story') readScene();
+        const boss=floorBoss();
+        if(boss){
+          monsters=[boss];
+          clearGuardian();
+          if(d===10 || d===25){
+            assert.equal(menu,null);
+            player.x=boss.x;player.y=boss.y;
+            onEnter();
+            if(d===10) endTurn();
+            readScene();
+          }
+        }
+        if(d<25) takeGate();
+      }
+      assert.deepEqual(visited,[1,4,7,10,11,14,17,20,...(plus?[21]:[]),23,25]);
+      assert.equal(state,'win');
+      assert.equal(profile[saveKey(player)],null);
+      assert.equal(profile.history.length,1);
+      assert.equal(turn,1);
+    `);
+  }
+});
+
+test('an upgrade earned on the pickup turn returns to the Amulet scene after reload',()=>{
+  game(memoryStorage())(challengeHelpers+`
+    depth=10;genLevel();recordFloor();
+    const boss=floorBoss();monsters=[boss];
+    clearGuardian();
+    player.x=boss.x;player.y=boss.y;onEnter();
+    gainXP(player.next);
+    endTurn();
+    restoreRun(parseProfile(JSON.stringify(profile)).run);
+    assert.equal(menu,'level');
+    chooseUpgrade(0);
+    assert.equal(menu,'story');assert.equal(player.storyPage,0);
+    advanceChapter(true);
+    assert.equal(turn,1);assert.equal(stairsSealed(),false);
+    assert.ok(!items.some(o=>o.kind==='amulet'));
+  `);
+});
+
+test('only story runs get the early pages and only Plus gets the keeper memory',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    for(const journey of ['daily','endless']){
+      newGame('mage','normal',journey);
+      assert.equal(menu,null);
+      takeGate();
+      assert.equal(depth,2);
+      assert.ok(!items.some(o=>o.kind==='folio'));
+      items.push({kind:'folio',x:player.x,y:player.y});
+      assert.equal(validRun(captureRun()),false);
+    }
+    startPlaying();
+    for(const d of [10,21]){
+      depth=d;genLevel();player.storyPage=0;
+      assert.equal(validRun(captureRun()),false);
+      delete player.storyPage;
+      assert.ok(validRun(captureRun()));
+    }
   `);
 });

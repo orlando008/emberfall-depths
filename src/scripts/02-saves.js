@@ -37,7 +37,7 @@ function validRun(d) {
           (m.hoard?.kind==='gold' && validCount(m.hoard.amt)))))
       && (!m.cast || (MON[m.type].skill && listOf(m.cast,tile))))
     && listOf(d.items,o=>point(o) && (goods(o) || (o.kind==='amulet' && d.depth===10) ||
-      (o.kind==='folio' && !!FOLIOS[d.depth]) || (o.kind==='dawn' && d.depth===MAXD) || (o.kind==='gold' && validCount(o.amt))))
+      (o.kind==='folio' && hasFolio(d.depth,p)) || (o.kind==='dawn' && d.depth===MAXD) || (o.kind==='gold' && validCount(o.amt))))
     && validDungeon(d)
     && listOf(d.stock,o=>goods(o) && validCount(o.left) && validCount(o.price));
 }
@@ -155,6 +155,7 @@ function restoreRun(d) {
   else if (player.storyPage!==undefined) openMenu('story');
   openings.clear(); computeFOV(); computeDist();
   addMsg('Run restored.','#94e8d5');
+  if (storyRun(player) && !menu) addMsg(campaignGoal(),'#ffd24a');
 }
 function finishRun(result,run) {
   const p=run.player;

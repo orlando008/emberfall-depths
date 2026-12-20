@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 3.0
 
-Phases [1–5](#completed-phases) and [6–12](#second-development-cycle) are complete. **[Phase 13](#phase-13) is ready for playtesting.** See the [balance report](docs/phase13.md). Phases 14–18 are planned.
+Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13](#phase-13) are complete. See the [balance report](docs/phase13.md). **[Phase 14](#phase-14) is ready for playtesting.** Phases 15–18 are planned.
 
 ## Third development cycle
 
@@ -46,16 +46,16 @@ On Normal, the Paladin reached the Eclipse King with **23.9 potions** on average
 
 Give players a reason to care about the missing sunrise before they meet the Lich. Make the Emerald Amulet the first lead on the way to reclaiming the Dawn Ember on depth 25. Keep the identity of the eighth keeper a mystery until the Archive.
 
-| Depth | Proposed scene | What the player learns |
+| Depth | Scene | What the player learns |
 | --- | --- | --- |
-| 1 | Mara lights a lantern at midday. | Daylight is fading in Emberfall. The Lich holds the Amulet on depth 10. |
-| 4 | Two bells sound beneath the Sunken Grove. Mara waits for a third. | Someone is still below. Mara knows the signal. |
-| 7 | Copper recognizes an old maker’s mark in the Prism Vaults. | His family helped build something beneath the throne. |
-| 10 | After the Lich falls, the Amulet repeats his last words. | An echo of the Lich travels with the hero. The stairs lead deeper. |
+| 1 | **A lantern at noon** — Mara lights a lantern at midday. | Daylight is fading in Emberfall. The Lich holds the Amulet on depth 10. |
+| 4 | **Two notes below** — Two bells sound beneath the Sunken Grove. Mara waits for a third. | Someone is still below. Mara knows the signal. |
+| 7 | **The crooked sun** — Copper recognizes an old maker’s mark in the Prism Vaults. | His family helped build something beneath the throne. |
+| 10 | **A voice in the stone** — Picking up the Amulet repeats the fallen Lich’s last words. | An echo of the Lich travels with the hero. The stairs lead deeper. |
 
-- Align the title, opening log, chapter dialogue, and objectives. On depths 11, 17, and 20, identify the voice as the Lich’s echo in the Amulet.
-- Let players find more of Mara’s family history in optional pages. Keep the essential clues in the main scenes and preserve the apple on the windowsill in the epilogue.
-- Give New Game Plus an exclusive scene that revisits the eighth keeper’s choice from his perspective.
+The title and opening log give both goals. **Equipment** shows the current objective after a skip or reload. On depths 11, 17 and 20, the voice comes from the Lich’s echo in the Amulet.
+
+Three optional pages on depths 2, 5 and 8 trace Mara’s family history. In New Game Plus, **The night I took the watch** on depth 21 revisits the keeper’s choice after the Archive reveal. The third bell sounds in the epilogue, which closes on the apple on the windowsill.
 
 **Playtest checks.** Read straight through the campaign, then skip every scene on a second run. Verify that both routes leave the next objective clear. Save and resume during the new scenes, including the Amulet pickup, without repeating rewards or spending turns.
 

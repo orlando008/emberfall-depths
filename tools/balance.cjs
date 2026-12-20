@@ -60,6 +60,7 @@ function play(seed, explore, hero, difficulty, legacy, path, journey) {
   if(journey==='plus')profile.feats.push('dawn');
   const day=new Date(Date.UTC(2026,0,1+seed-1100)).toISOString().slice(0,10);
   newGame(hero,difficulty,journey,day);
+  if (menu==='story') advanceChapter(true);
   // Observe actual gains, including failed purchases and healing at full HP.
   // Each run has its own compiled game scope. These wrappers never touch the
   // browser or consume random numbers.
