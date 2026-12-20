@@ -183,13 +183,14 @@ function updateScore() {
   }
 }
 
-// When the Lich falls during his own theme, cut the loop with one hit and
-// let two bells ring before the Ashen Throne's music returns.
-function playLichFarewell() {
-  if (!synth || currentTrack?.key!=='lich' || synth.context.state!=='running') return;
+// When a boss falls during his own theme, its farewell cuts the loop and
+// the score rests until it has finished.
+function playFarewell(key) {
+  const farewell=SCORE[key]?.farewell;
+  if (!farewell || !synth || currentTrack?.key!==key || synth.context.state!=='running') return;
   const context=synth.context, output=context.createGain();
   output.connect(synth.scoreInput);
-  const rest=lichFarewell(synth,output,context.currentTime+.03);
+  const rest=farewell(synth,output,context.currentTime+.03);
   musicRest=context.currentTime+rest;
   setTimeout(()=>output.disconnect(),(rest+2)*1000);
 }

@@ -158,12 +158,7 @@ const SCORE = {
     Ds..47..8 G7.b.3..4 m7..4s..7 A8..x4...
     B5...2.0. E3..535.. A4...x..1 d0...4...
   `}),
-  eclipse:themeScore('No Ninth Keeper','Eclipse King',152,-3,'brass','DdsDds',`
-    d0.0247 E5.5353 d4.7420 A1.4x48
-    B5.5797 C6.6863 g7.5375 A4.x.8.
-    d7.7420 C6.6310 B5.5202 E3.5353
-    g3.57.3 d4.27.4 A1.4x48 d7..0..
-  `),
+  eclipse:eclipseScore(),
   guardian:themeScore('Break the Seal','Guardians',128,-2,'brass','D.sD.ds.',`
     d0.024.74 B5.4.2..0 g3..57.53 A4.1.x...
     d0..24.77 f9..64.2. C3.136..3 A4.1.x.4.
@@ -190,8 +185,9 @@ function lichScore() {
       d0..2.... B6.5..... A4...x... a........
     `,'glass','........')};
   oath.cue=(synth,output,step,time)=>{ if(step===61) lichBell(synth,output,time,50,.09); };
-  oath.roll=lichRoll;
+  oath.roll=(synth,output,time)=>drumRoll(synth,output,time,SCORE.lich);
   return {name:'Crown of Embers',scene:'The Lich',tempo:144,transpose:0,instrument:'brass',pulse:'Dds.Ds',intro:oath,
+    farewell:lichFarewell,
     bars:[...bars(`
       d0.40.7 E5.35.. d4.207. A1.x.4.
       B5.72.5 E3.53.. A1.4x.8 d7.4.2.
@@ -211,12 +207,12 @@ function lichBell(synth,output,time,note,amp) {
     synth.tone(output,time,pitch(note+step),length,amp*level,'sine',attack,pan);
   synth.noise(output,time,.05,amp*.35,2600);
 }
-// Twelve timpani strokes swell from the Oath into battle tempo.
-function lichRoll(synth,output,time) {
-  const stroke=15/SCORE.lich.tempo;
+// Twelve timpani strokes swell from a slow intro into battle tempo.
+function drumRoll(synth,output,time,score) {
+  const stroke=15/score.tempo, low=38+score.transpose;
   for (let k=0;k<12;k++) {
     const t=time+k*stroke;
-    synth.tone(output,t,pitch(38),.18,.05+k*.009,'sine',.004,0,pitch(34));
+    synth.tone(output,t,pitch(low),.18,.05+k*.009,'sine',.004,0,pitch(low-4));
     synth.noise(output,t,.07,.02+k*.006,420);
   }
   return 12*stroke;
@@ -240,13 +236,78 @@ function lichFarewell(synth,output,time) {
   return 12;
 }
 
+// The Eclipse King's theme opens with "The Black Sun": his own melody as a
+// dirge in low brass, with a heartbeat drum and a thin corona that brightens
+// bar by bar. After a drum roll his battle line plays at full tempo, then
+// "The Last Apple" breaks through in the parallel major: the sunrise winning
+// while the fight goes on. When he falls the eclipse lifts. There are no
+// bells here; the third bell belongs to the epilogue.
+function eclipseScore() {
+  const bars=(text,lead,rhythm,extra={})=>text.trim().split(/\s+/).map(token=>
+    ({chord:voicings[token[0]],line:token.slice(1),lead,rhythm,answer:false,...extra}));
+  const dawn={double:'flute',harp:1.2,level:13/12,snare:.05,calm:true};
+  const black={name:'The Black Sun',scene:'Eclipse King',tempo:84,transpose:-3,instrument:'reed',pulse:'........',
+    mix:{pad:.55,swell:.45,drone:.05,lead:.085,hold:8,harp:0},
+    bars:bars(`
+      d0....... E5....... d4....... A1...x...
+      B5...7... C6...3... g7...5... A4.x.8...
+    `,'brass','D.......',{double:'reed'})};
+  black.cue=(synth,output,step,time)=>{
+    if (step%8) return;
+    const bar=step/8, chord=black.bars[bar].chord;
+    synth.tone(output,time,pitch(chord[4]+24+black.transpose),2.9,.006+bar*.0025,'sine',1.2,bar%2?.4:-.4);
+  };
+  black.roll=(synth,output,time)=>drumRoll(synth,output,time,SCORE.eclipse);
+  return {name:'No Ninth Keeper',scene:'Eclipse King',tempo:152,transpose:-3,instrument:'brass',pulse:'DdsDds',
+    intro:black,farewell:eclipseSunrise,
+    bars:[...bars(`
+      d0.0247 E5.5353 d4.7420 A1..x..
+      B5.5797 C6.6863 g7.5375 A4.x.8.
+      d7.7420 C6.6310 B5.5202 E3..5..
+      g3.57.3 d4.27.4 A1.4x48 d7..0..
+    `,'brass','DdsDds'),
+    ...bars(appleSong,'lute','D..s..',dawn).map((bar,i)=>i<6?bar:{...bar,rhythm:'D.sD.s'})]};
+}
+
+// Lead voices outside the sequencer: bells ring, reeds and flutes breathe.
+function leadVoice(synth,output,time,note,length,level,instrument,transpose=0) {
+  const at=n=>pitch(n+transpose);
+  const soft=instrument==='flute' || instrument==='reed';
+  const bell=instrument==='glass' || instrument==='lute';
+  synth.tone(output,time,at(note),length*1.25,.12*level,bell || instrument==='flute'?'sine':'triangle',soft?.075:.012,-.10);
+  if (bell) {
+    synth.tone(output,time,at(note+12),length*.63,.035*level,'sine',.005,.22);
+    synth.tone(output,time,at(note+(instrument==='glass'?28:19)),.16,.016*level,'sine',.004,.18);
+  } else {
+    synth.tone(output,time+.012,at(note-12),length,.047*level,'triangle',.025,.18);
+    synth.tone(output,time+.016,at(note+12),length*.8,.015*level,'sine',.05,.24);
+  }
+}
+// The eclipse lifts: a major chord swells in three overlapping waves while
+// the flute sings the last phrase of "The Last Apple".
+function eclipseSunrise(synth,output,time) {
+  const chord=voicings.D, tr=SCORE.eclipse.transpose, at=n=>pitch(n+tr), beat=30/76;
+  for (const [delay,level] of [[0,1],[2.6,.85],[5.2,.7]]) {
+    const t=time+delay;
+    synth.tone(output,t,at(chord[0]),5.5,.12*level,'triangle',1.6);
+    synth.tone(output,t,at(chord[0]-12),5.5,.06*level,'triangle',2);
+    for (let k=1;k<=4;k++) synth.tone(output,t+.01*k,at(chord[k]),5.5,.05*level,'sine',2.2,(k-2.5)*.45);
+    synth.tone(output,t,at(chord[4]+24),5,.014*level,'sine',2.4,.3);
+    synth.tone(output,t+.4,at(chord[3]+24),5,.011*level,'sine',2.4,-.3);
+  }
+  for (const [note,start,length] of [[74,0,3],[69,3,1],[66,4,2],[62,6,6]])
+    leadVoice(synth,output,time+.6+start*beat,note,length*beat,.13/.12,'flute',tr);
+  leadVoice(synth,output,time+.6,62,12*beat,.08/.12,'glass',tr);
+  return 10;
+}
+
 // The sustained harmony, counterpoint, melody and percussion share one clock.
 function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
   const {tempo,transpose,pulse,bars} = score;
   const eighth = 30/tempo, beat = step%pulse.length;
   const bar = Math.floor(step/pulse.length)%bars.length;
-  const {chord,line,lead:instrument,rhythm,answer,double,snare} = bars[bar];
-  const battle = score.instrument==='brass';
+  const {chord,line,lead:instrument,rhythm,answer,double,snare,calm} = bars[bar];
+  const battle = score.instrument==='brass' && !calm;
   // Optional mix settings let one score play softer; the defaults are the
   // levels every other theme uses.
   const mix = score.mix || {};
@@ -287,32 +348,20 @@ function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
   if (answer && beat>=pulse.length-3 && line[beat]==='.' && beat%2===1) {
     voice(chord[beat===pulse.length-1?2:3],'triangle',0,2*eighth,.07,.035,.25);
   }
-  if (harp && (instrument!=='reed' || bar%2===1) && bar>=(mix.harpFrom || 0)) {
-    const pattern=[1,3,2,4,2,3,1,2], level = mix.harp ?? 1;
+  if (harp && (instrument!=='reed' || bar%2===1) && bar>=(mix.harpFrom || 0) && (bars[bar].harp ?? mix.harp ?? 1)) {
+    const pattern=[1,3,2,4,2,3,1,2], level = bars[bar].harp ?? mix.harp ?? 1;
     const note = chord[pattern[(Math.floor(beat/2)+bar*3)%8]];
     voice(note,'triangle',.012,eighth*2.6,.054*level,.008,beat<4?-.36:.36);
     voice(note+12,'sine',.012,eighth*1.1,.018*level,.005);
-  }
-  function lead(instrument,note,length,level) {
-    const soft=instrument==='flute' || instrument==='reed';
-    const bell=instrument==='glass' || instrument==='lute';
-    voice(note,bell || instrument==='flute'?'sine':'triangle',0,length*1.25,.12*level,soft?.075:.012,-.10);
-    if (bell) {
-      voice(note+12,'sine',0,length*.63,.035*level,.005,.22);
-      voice(note+(instrument==='glass'?28:19),'sine',0,.16,.016*level,.004,.18);
-    } else {
-      voice(note-12,'triangle',.012,length,.047*level,.025,.18);
-      voice(note+12,'sine',.016,length*.8,.015*level,.05,.24);
-    }
   }
   const note=melodyNotes[line[beat]];
   if (note) {
     let hold=1;
     while (line[beat+hold]==='.') hold++;
-    const length=Math.min(hold+1,mix.hold || 5)*eighth, level=(mix.lead ?? .12)/.12;
-    lead(instrument,note,length,level);
+    const length=Math.min(hold+1,mix.hold || 5)*eighth, level=(mix.lead ?? .12)/.12*(bars[bar].level ?? 1);
+    leadVoice(synth,output,time,note,length,level,instrument,transpose);
     // A second instrument can double the line an octave below.
-    if (double) lead(double,note-12,length,level*.55);
+    if (double) leadVoice(synth,output,time,note-12,length,level*.55,double,transpose);
   }
   const drum=rhythm[beat];
   if (drum==='D' || drum==='d') {
