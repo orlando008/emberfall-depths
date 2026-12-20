@@ -135,6 +135,7 @@ function heroCards(body) {
     b.style.setProperty('--hue',spec.color);
     b.setAttribute('aria-pressed',String(id===selectedHero));
     const portrait=el('span','portrait');
+    portrait.dataset.hero=id;
     portrait.append(art(outfitArt({hero:id,wpn:1,arm:0})));
     const bio=el('span','bio');
     bio.append(el('strong','',spec.name),

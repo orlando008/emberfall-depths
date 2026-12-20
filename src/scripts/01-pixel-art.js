@@ -306,7 +306,9 @@ function stone(tx,ty){
     }
     box(0,0,32,32,theme.floor+'44');
     const room = rooms.find(room => Math.abs(tx-room.cx) <= 1 && Math.abs(ty-room.cy) <= 1);
-    if (room?.vault) {
+    if (player.journey==='rush') {
+      arenaInlay(g,tx-rooms[0].cx,ty-rooms[0].cy);
+    } else if (room?.vault) {
       // One jade-and-gold mosaic spanning the whole vault.
       box(0,0,32,32,'#003e42a6');
       const dx = tx-room.cx, dy = ty-room.cy;
