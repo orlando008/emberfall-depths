@@ -57,6 +57,7 @@ function drawLoadout(body) {
     slots.append(b);
   }
   panel.append(name,slots,stats());
+  if(player.journey==='daily')panel.append(el('div','daily-rule',player.day+' · '+dailySummary()));
   const effects=gearBonuses();
   const extras=el('div','totals');
   for (const [stat,label] of Object.entries({dodge:'Dodge',impact:'Crit damage',healing:'Potion HP',fortune:'Loot gold',skill:'Power (F)',ward:'Charge resist'})) {

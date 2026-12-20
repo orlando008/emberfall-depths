@@ -14,6 +14,20 @@ const DAILY_KITS=[
   {name:'Duelist',detail:'Start with +2 attack'},
   {name:'Iron skin',detail:'Start with +2 defense'}
 ];
+// Five rules rotate independently of the three heroes and four kits.
+// Read the run's UTC date, including after midnight or a suspended game.
+const DAILY_RULES=[
+  {name:'Quick march',detail:'Descend by turns 85 and 170 to heal 10 HP each time. Overdue on either floor? Take +4 melee damage until you descend.',
+    gate:()=>turn<=85*depth?10:0, danger:()=>depth<3 && turn>85*depth?4:0},
+  {name:'Last stand',detail:'Take +3 melee damage. Gain +3 ATK below half health.',
+    attack:()=>player.hp*2<player.maxhp?3:0, danger:()=>3},
+  {name:'Hunters’ feast',detail:'Take +3 melee damage until you reach 3, 6 and 9 total kills on floors 1, 2 and 3. Every third kill heals 5 HP.',
+    kill:()=>player.kills%3===0?5:0, danger:()=>player.kills<3*depth?3:0},
+  {name:'First strike',detail:'Gain +2 ATK for 150 turns. After that, lose the bonus and take +4 melee damage.',
+    attack:()=>turn<150?2:0, danger:()=>turn>=150?4:0},
+  {name:'Empty belt',detail:'Take +1 melee damage per potion carried, up to +4. Gain +2 ATK with no potions.',
+    attack:()=>player.potions===0?2:0, danger:()=>Math.min(4,player.potions)}
+];
 const REGALIA={
   classic:{name:'Original'},
   daily:{name:'Tideglass',colors:'Eet',crest:['....E....','.T.eEe.T.','.etTEetT.','..eetee..']},
@@ -32,13 +46,38 @@ const freshTrials=()=>({skin:'classic',days:{},rushBest:0,rushTurns:null,endless
 const saveKey=p=>p.journey?'challenge':'run';
 const trialName=p=>TRIALS[p.journey]?.name || 'Campaign';
 const currentDay=()=>new Date().toISOString().slice(0,10);
+const dailyReset=day=>new Date(Date.parse(day)+86400000);
+function localResetLabel(day) {
+  return dailyReset(day).toLocaleString(undefined,{
+    weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+  });
+}
 const validDay=s=>typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
   Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
 
 function dailyPlan(day) {
   const seed=Math.floor(Date.parse(day)/86400000);
   const heroes=Object.keys(HEROES);
-  return {day,seed,hero:heroes[Math.abs(seed)%heroes.length],kit:Math.abs(seed)%DAILY_KITS.length};
+  return {day,seed,hero:heroes[Math.abs(seed)%heroes.length],kit:Math.abs(seed)%DAILY_KITS.length,
+    rule:DAILY_RULES[Math.abs(seed)%DAILY_RULES.length]};
+}
+function dailyRule() {
+  return player?.journey==='daily' ? dailyPlan(player.day).rule : null;
+}
+function extraMeleeDamage() {
+  return (dungeon.aura==='curse'?2:0) + (dailyRule()?.danger() || 0);
+}
+function dailyHealing(event) {
+  const rule=dailyRule();
+  const amount=rule?.[event]?.();
+  if (!amount || player.hp<=0 || player.hp>=player.maxhp) return;
+  const gain=Math.min(amount,player.maxhp-player.hp);
+  restoreHealth(gain);
+  addMsg(rule.name+' · +'+gain+' HP.','#72f7d4');
+}
+function dailySummary() {
+  const rule=dailyRule();
+  return rule.name+' · '+rule.detail;
 }
 function validTrials(t,feats) {
   const it=t?.heirloom;
@@ -140,7 +179,7 @@ function recordTrialWin() {
 }
 function trialIntro() {
   switch(player.journey){
-    case 'daily':return player.day+' · '+DAILY_KITS[dailyPlan(player.day).kit].detail+'. Exit floor 3 in as few turns as possible.';
+    case 'daily':return player.day+' · '+DAILY_KITS[dailyPlan(player.day).kit].detail+'. Exit floor 3 in the fewest turns.';
     case 'rush':return 'Boss Rush · Defeat all nine guardians. Step onto the stairs between arenas.';
     case 'endless':return 'Endless · Survive as many floors as you can. Each loop strengthens the enemies.';
     case 'plus':return 'New Game Plus · Spend six skill points with T. The Depths have grown stronger.';

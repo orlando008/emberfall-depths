@@ -10,11 +10,30 @@
 #menu.site .risk {color:#ff9aaf}
 #menu.site .primary {width:100%;font-size:15px}
 #menu.site .inscription {font:italic 18px/1.5 Georgia,serif;border-block:1px solid #485677;padding:10px 0;color:#ffda92}
-#menu.site .runes {display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px auto 10px}
+#menu.site .runes {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:15px auto 10px}
 #menu.site .runes button {display:grid;justify-items:center;gap:6px;padding:8px 2px}
 #menu.site .runes button:disabled {color:#91ffcd;background:#143437;border-color:#58d6be}
 #menu.site .rune-feedback {color:var(--site);margin:0;font-size:13px}
 @media(max-height:560px) {
   #menu.site .scene {display:none}
   #menu.site .body {padding-top:12px}
+}
+@media(max-width:390px),(max-height:650px) {
+  #menu.site .body {padding-inline:12px}
+  #menu.site .scene {margin-inline:-12px;padding-block:6px}
+  #menu.site .scene canvas {width:72px;height:72px}
+  #menu.site .inscription {font-size:16px}
+  #menu.site .runes button {font-size:13px}
+  #menu.site p {font-size:14px;margin-bottom:10px}
+}
+@media(max-height:420px) and (min-width:560px) {
+  #menu.site {width:min(630px,calc(100vw - 24px))}
+  #menu.site .body {padding:8px 12px}
+  #menu.site p {margin:0 0 6px;font-size:14px;line-height:1.3}
+  #menu.site .seals {display:grid;grid-template-columns:1fr 205px;gap:5px 10px;align-items:center}
+  #menu.site .seals p {margin:0;grid-column:1/-1}
+  #menu.site .inscription {font-size:16px;line-height:1.35;padding:5px 0}
+  #menu.site .runes {grid-auto-flow:row;grid-template-columns:repeat(2,1fr);margin:0;width:100%}
+  #menu.site .runes button {display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px;gap:5px}
+  #menu.site .runes canvas {width:27px;height:27px}
 }

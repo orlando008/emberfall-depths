@@ -164,6 +164,7 @@ function restoreRun(d) {
   else if (player.storyPage!==undefined) openMenu('story');
   openings.clear(); computeFOV(); computeDist();
   addMsg('Run restored.','#94e8d5');
+  if(player.journey==='daily')addMsg(dailySummary(),'#72f7d4');
   if (storyRun(player) && !menu) addMsg(campaignGoal(),'#ffd24a');
 }
 function finishRun(result,run) {

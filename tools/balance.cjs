@@ -65,7 +65,7 @@ function play(seed, explore, hero, difficulty, legacy, path, journey) {
   // Each run has its own compiled game scope. These wrappers never touch the
   // browser or consume random numbers.
   const startingPotions = player.potions;
-  const totals = {found:0, bought:0, guardians:0, used:0, potionHP:0, powerHP:0, springHP:0, regenHP:0, levelHP:0};
+  const totals = {found:0, bought:0, guardians:0, used:0, potionHP:0, powerHP:0, dailyHP:0, springHP:0, regenHP:0, levelHP:0};
   function measure(fn, field, key) {
     return (...args) => {
       const before = player[field];
@@ -79,14 +79,19 @@ function play(seed, explore, hero, difficulty, legacy, path, journey) {
   // Mimic kills can call pickup themselves. Count that bottle only as loot.
   const slay = kill, slayGuardian = measure(kill, 'potions', 'guardians');
   kill = m => m.boss ? slayGuardian(m) : slay(m);
-  // The bot has no companion. Its other restoreHealth source is a spring.
-  const event = enterEvent, heal = restoreHealth;
-  const powerHeal = measure(heal, 'hp', 'powerHP'), springHeal = measure(heal, 'hp', 'springHP');
-  restoreHealth = powerHeal;
-  enterEvent = () => {
-    restoreHealth = springHeal;
-    try { return event(); } finally { restoreHealth = powerHeal; }
-  };
+  // Route the same healing helper to its actual source.
+  const heal = restoreHealth;
+  function withHealingSource(fn, key) {
+    const measured = measure(heal, 'hp', key);
+    return (...args) => {
+      const previous = restoreHealth;
+      restoreHealth = measured;
+      try { return fn(...args); } finally { restoreHealth = previous; }
+    };
+  }
+  restoreHealth = measure(heal, 'hp', 'powerHP');
+  enterEvent = withHealingSource(enterEvent, 'springHP');
+  dailyHealing = withHealingSource(dailyHealing, 'dailyHP');
   gainXP = measure(gainXP, 'hp', 'levelHP');
   // Passive recovery happens between the start of a turn and monster actions.
   // The bot has no companion, shrine, or other healing within this interval.

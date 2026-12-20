@@ -45,6 +45,12 @@ function strikeTiles(m, skill) {
 }
 
 const castingEnemy = () => monsters.find(m => m.cast);
+function strikeDamage(skill) {
+  let dmg = Math.max(2,enemyAttack(skill.force)+trialStrength().attack - Math.floor(pDef() * .65));
+  if (player.path==='paladin') dmg=Math.max(1,dmg-player.passive);
+  dmg=Math.max(1,dmg-gearBonuses().ward);
+  return legendary('helmet') ? Math.min(dmg,6) : dmg;
+}
 function resolveStrike(m) {
   const skill = MON[m.type].skill;
   const hit = m.cast.includes(idx(player.x,player.y));
@@ -53,10 +59,7 @@ function resolveStrike(m) {
   m.readyAt = turn + skill.delay + 1;
   if (hit) {
     travel = [];
-    let dmg = Math.max(2,enemyAttack(skill.force)+trialStrength().attack - Math.floor(pDef() * .65));
-    if (player.path==='paladin') dmg=Math.max(1,dmg-player.passive);
-    dmg=Math.max(1,dmg-gearBonuses().ward);
-    if (legendary('helmet')) dmg=Math.min(dmg,6);
+    const dmg=strikeDamage(skill);
     player.hp -= dmg; player.flash = 1; shake = 8;
     if (player.hp<=0) player.felledBy=m.name+' · '+skill.name;
     sfx('hurt'); floatT(player.x,player.y,String(dmg),'#ff755d');

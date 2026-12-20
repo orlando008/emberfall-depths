@@ -98,7 +98,7 @@ function equipped(kind) {
 }
 const gearBase = it => isAccessory(it.kind) ? 1 : (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier];
 const gearPower = it => it ? gearBase(it) + quality(it).bonus + (it.forge||0) : 0;
-const pAtk = () => player.baseAtk + gearPower(equipped('weapon')) + gearBonuses().attack + (dungeon.aura==='blessing'?2:0);
+const pAtk = () => player.baseAtk + gearPower(equipped('weapon')) + gearBonuses().attack + (dungeon.aura==='blessing'?2:0) + (dailyRule()?.attack?.() || 0);
 const pDef = () => player.baseDef + gearPower(equipped('armor')) + gearBonuses().defense + (dungeon.aura==='blessing'?1:0);
 
 let gearNotice = null;

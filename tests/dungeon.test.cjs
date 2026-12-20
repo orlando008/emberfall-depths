@@ -1810,7 +1810,7 @@ test('one potion rescues one scout and a voluntary duel never changes the guardi
     kill(sentinel);
     assert.ok(gearNotice.it.rarity>=3);
     assert.equal(floorBoss(),undefined);
-    assert.equal(player.potions,0);
+    assert.equal(player.potions,1);
   `);
 });
 
@@ -2891,4 +2891,244 @@ test('Shield Bash consolidates status feedback for one turn without combining da
     assert.deepEqual(floats.filter(f=>f.status).map(f=>f.txt),['Stun ×2','Stun']);
     assert.equal(log.filter(m=>m.text.includes('Stun')).length,2);
   `);
+});
+
+test('each Hall inscription admits exactly one order and every later clue matters',()=>{
+  game()(`
+    function permutations(runes){
+      return runes.length ? runes.flatMap(a=>permutations(runes.filter(b=>b!==a)).map(rest=>[a,...rest])) : [[]];
+    }
+    // Solve the displayed words independently of the template indices.
+    function matches(order,line){
+      const [a,b]=line.match(/Sun|Moon|Leaf|Star/g).map(id=>order.indexOf(id));
+      if(line.includes('goes first'))return a===0;
+      if(line.includes('follows'))return a===b+1;
+      if(line.includes('before'))return a<b;
+      if(line.includes('between'))return Math.abs(a-b)===2;
+      if(line.includes('never touches'))return Math.abs(a-b)>1;
+      if(line.includes('touches'))return Math.abs(a-b)===1;
+      if(line.includes('neither'))return a!==0 && a!==order.length-1;
+      if(line.includes('first or last'))return a===0 || a===order.length-1;
+      assert.fail(line);
+    }
+    const orders=permutations(DEEP_RUNES);
+    for(depth of [1,4,11]){
+      const choices=depth===1?permutations(RUNES):orders;
+      for(const order of choices)for(let k=0;k<(depth===1?1:3);k++){
+        const clues=sealClues({order,k});
+        const solve=lines=>choices.filter(o=>lines.every(line=>matches(o,line)));
+        assert.deepEqual(solve(clues),[order],clues.join(' '));
+        if(depth>3) for(const clue of clues)
+          assert.ok(solve(clues.filter(c=>c!==clue)).length>1);
+      }
+    }
+    const variants=new Set();
+    for(let i=1;i<=60;i++){
+      seed=i*2371;
+      depth=i%2?4:17;
+      genLevel();
+      const site=dungeon.sites.find(s=>s.kind==='puzzle');
+      if(!site)continue;
+      variants.add((depth>=11?3:0)+site.k%3);
+      const clues=sealClues(site);
+      assert.deepEqual(orders.filter(o=>clues.every(line=>matches(o,line))),[site.order]);
+    }
+    assert.equal(variants.size,6);
+  `);
+});
+
+test('deep seals allow undo, save guesses without revealing correctness, and pay out once',()=>{
+  encounterGame(memoryStorage())(`
+    const s=approach('puzzle',4);
+    const [a,b,c,d]=s.order;
+    assert.ok(d);
+    chooseSite(s,b);
+    assert.deepEqual(s.entry,[b]);
+    assert.equal(chooseSite(s,b),false);
+    chooseSite(s,'undo');
+    assert.equal(chooseSite(s,'undo'),false);
+    for(const id of [b,a,c])chooseSite(s,id);
+    assert.deepEqual(s.entry,[b,a,c]);
+    restoreRun(parseProfile(JSON.stringify(profile)).run);
+    visitSite(s.k);
+    const resumed=activeSite;
+    assert.deepEqual(resumed.entry,[b,a,c]);
+    chooseSite(resumed,d);
+    assert.deepEqual(resumed.entry,[]);
+    assert.equal(turn,0);
+    for(const bad of [null,['Star','Star'],['Bogus'],[a,b,c,d]]){
+      const copy=JSON.parse(JSON.stringify(captureRun()));
+      copy.dungeon.sites.find(v=>v.kind==='puzzle').entry=bad;
+      assert.equal(validRun(copy),false);
+    }
+    for(const id of [a,b,c])chooseSite(resumed,id);
+    assert.equal(chooseSite(resumed,d),true);
+    assert.equal(turn,1);
+    assert.equal(chooseSite(resumed,d),false);
+    assert.ok(resumed.tunnel.every(k=>map[k]===FLOOR));
+    assert.equal(Object.values(player.gems).reduce((a,b)=>a+b),1);
+  `);
+});
+
+test('three-seal checkpoints from earlier versions still finish on deep floors',()=>{
+  encounterGame(memoryStorage())(`
+    const site=approach('puzzle',11);
+    site.order=[...RUNES];
+    site.progress=2;
+    delete site.entry;
+    checkpoint();
+    restoreRun(parseProfile(JSON.stringify(profile)).run);
+    visitSite(site.k);
+    assert.deepEqual(sealEntry(activeSite),['Sun','Moon']);
+    assert.equal(chooseSite(activeSite,'Star'),false);
+    assert.equal(chooseSite(activeSite,'Leaf'),true);
+  `);
+});
+
+test('a cursed bargain cures poison only on acceptance and the duel preview matches the fight',()=>{
+  encounterGame(memoryStorage())(`
+    const s=approach('shrine',1);
+    s.fate='curse';
+    player.hp=3;player.poison=4;player.potions=0;
+    closeMenu();
+    assert.equal(chooseSite(s,'shrine'),false);
+    assert.equal(player.hp,3);assert.equal(player.poison,4);assert.equal(turn,0);
+    visitSite(s.k);
+    assert.equal(chooseSite(s,'shrine'),true);
+    assert.equal(player.hp,player.maxhp);assert.equal(player.poison,0);
+    assert.equal(dungeon.aura,'curse');
+    player.difficulty='nightmare';
+    const duel=approach('duel',8);
+    const cursor=seed,preview=monsterStats('sentinel'),damage=strikeDamage(MON.sentinel.skill);
+    closeMenu();
+    assert.equal(seed,cursor);assert.equal(turn,1);
+    assert.equal(chooseSite(duel,'duel'),false);
+    assert.equal(monsters.length,0);
+    visitSite(duel.k);
+    assert.ok(chooseSite(duel,'duel'));
+    const m=monsters[0];
+    assert.deepEqual({maxhp:m.maxhp,atk:m.atk,def:m.def},preview);
+    const hp=player.hp;
+    m.cast=[idx(player.x,player.y)];resolveStrike(m);
+    assert.equal(player.hp,hp-damage);
+    kill(m);kill(m);
+    assert.equal(player.potions,1);
+    assert.ok(gearNotice.it.rarity>=3);
+  `);
+});
+
+test('all Daily rules rotate independently from hero and kit, survive reload and expire outside Daily',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    const days=new Map(),combinations=new Set();
+    for(let i=0;i<60;i++){
+      const date=new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);
+      const {kit,hero,rule}=dailyPlan(date);
+      combinations.add([kit,hero,rule.name].join('/'));
+      days.set(rule.name,date);
+    }
+    assert.equal(combinations.size,60);
+    function start(rule){
+      newGame('knight','normal','daily',days.get(rule));
+      assert.equal(dailyRule().name,rule);
+      checkpoint();
+      restoreRun(parseProfile(JSON.stringify(profile)).challenge);
+      assert.equal(dailyRule().name,rule);
+      assert.ok(log.at(-1).text.includes(rule));
+    }
+    for(const late of [0,1]){
+      start('Quick march');
+      for(const target of [85,170]){
+        player.hp=5;turn=target+late;assert.equal(dailyRule().danger(),4*late);takeGate();
+        assert.equal(player.hp,late?5:15);
+      }
+    }
+    assert.equal(dailyRule().danger(),0);
+    start('Last stand');
+    assert.equal(dailyRule().danger(),3);
+    const full=pAtk();player.hp=player.maxhp/2;
+    assert.equal(pAtk(),full);
+    player.hp--;assert.equal(pAtk(),full+3);
+    start('Hunters’ feast');
+    assert.equal(dailyRule().danger(),3);
+    player.hp=5;
+    for(let i=1;i<=3;i++){
+      kill(spawn('rat',4,5));
+      assert.equal(player.hp,i<3?5:10);
+    }
+    assert.equal(dailyRule().danger(),0);
+    takeGate();
+    assert.equal(dailyRule().danger(),3);
+    start('First strike');
+    assert.equal(dailyRule().danger(),0);
+    turn=149;const early=pAtk();turn++;
+    assert.equal(pAtk(),early-2);
+    assert.equal(dailyRule().danger(),4);
+    start('Empty belt');
+    player.potions=9;assert.equal(dailyRule().danger(),4);
+    player.potions=1;player.hp=4;
+    assert.equal(dailyRule().danger(),1);
+    const armed=pAtk();assert.ok(useItem(1));
+    assert.equal(pAtk(),armed+2);player.potions++;
+    assert.equal(pAtk(),armed);
+    startPlaying();
+    assert.equal(dailyRule(),null);
+    player.hp=1;player.potions=0;player.kills=3;
+    dailyHealing('kill');dailyHealing('gate');
+    assert.equal(player.hp,1);
+  `);
+});
+
+test('the next Daily reset is midnight UTC across calendar and daylight saving boundaries',()=>{
+  game()(`
+    for(const [today,next] of [['2026-03-08','2026-03-09'],['2026-11-01','2026-11-02'],
+      ['2026-12-31','2027-01-01'],['2028-02-28','2028-02-29']]){
+      assert.equal(dailyReset(today).toISOString(),next+'T00:00:00.000Z');
+      assert.equal(localResetLabel(today),new Date(next+'T00:00Z').toLocaleString(undefined,{
+        weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+      }));
+    }
+  `);
+});
+
+test('Daily melee risk stacks with curses and leaves telegraphed damage unchanged',()=>{
+  game(memoryStorage(),false)(`
+    newGame('knight','normal','daily','2026-01-03');
+    assert.equal(dailyRule().name,'Last stand');
+    hall(FLOOR);
+    gameRandom=()=>.5;
+    const rat=spawn('rat',4,5);
+    const hp=player.hp;
+    attack(rat,player);
+    const damage=hp-player.hp;
+    assert.equal(damage,Math.max(1,rat.atk-pDef()+1)+3);
+    player.hp=hp;
+    dungeon.aura='curse';
+    assert.equal(extraMeleeDamage(),5);
+    attack(rat,player);
+    assert.equal(hp-player.hp,damage+2);
+    const m=spawn('sentinel',6,5);
+    m.cast=[idx(player.x,player.y)];
+    player.hp=hp;
+    resolveStrike(m);
+    assert.equal(hp-player.hp,strikeDamage(MON.sentinel.skill));
+  `);
+});
+
+test('resumed Daily attempts keep their date and only improve the record on a faster retry',()=>{
+  const storage=memoryStorage();
+  const day='2026-11-01';
+  for(const turns of [213,189,240]){
+    game(storage,false)(challengeHelpers+`
+      newGame('knight','normal','daily','${day}');
+      takeGate();takeGate();clearGuardian();turn=${turns};checkpoint();
+    `);
+    game(storage,false)(challengeHelpers+`
+      restoreRun(profile.challenge);
+      assert.equal(player.day,'${day}');
+      takeGate();
+      assert.equal(state,'win');
+      assert.equal(profile.trials.days[player.day],${turns===213?213:189});
+      assert.equal(profile.history[0].rewards.daily,${turns===213?3:0});
+    `);
+  }
 });
