@@ -133,43 +133,69 @@ function regionalStone(box, r, tx, ty) {
   }
 }
 
-function drawDanger(now) {
-  const m = castingEnemy();
-  if (!m) return;
-  const pulse = soundOptions.reduced ? 1 : (1 + Math.sin(now/105))/2;
-  for (const k of m.cast) {
-    if (!vis[k]) continue;
-    const x = k%W*T-camX, y = (k/W|0)*T-camY;
-    rect(x+1,y+1,T-2,T-2,k===idx(player.x,player.y)?'#ec2f2530':'#ec2f2575');
+// Paint the floor before the actors. Keep the bright marks at the far
+// corners of threatened tiles so diagonal strikes do not cover the hero.
+function drawDanger(view) {
+  const m=castingEnemy();
+  if(!m)return;
+  for(const k of m.cast){
+    if(!vis[k])continue;
+    const x=k%W*T-camX,y=(k/W|0)*T-camY;
+    view.critical.push({x,y,w:T,h:T});
+    rect(x+1,y+1,T-2,T-2,'#e2252ca8');
     ctx.save();
-    ctx.strokeStyle = pulse > .5 ? '#ffe48d' : '#ff8055';
-    ctx.lineWidth = Math.max(2,T/20);
-    ctx.strokeRect(x+3,y+3,T-6,T-6);
+    ctx.strokeStyle='#ff8156';
+    ctx.lineWidth=Math.max(2,T/24);
+    ctx.strokeRect(x+2,y+2,T-4,T-4);
     ctx.restore();
-    type('!',x+T*.82,y+T*.23,'#fff2ac',Math.round(T*.37),'center');
   }
 }
 
-function encounterHUD(small, mx, m) {
+function drawDangerMarks(now) {
+  const m=castingEnemy();
+  if(!m)return;
+  const color=soundOptions.reduced || Math.sin(now/105)>0?'#ffed98':'#ffaf68';
+  for(const k of m.cast){
+    if(!vis[k])continue;
+    const tx=k%W,ty=k/W|0,x=tx*T-camX,y=ty*T-camY;
+    if(k===idx(player.x,player.y)){
+      // The hero can extend over the upper rim. Bracket their feet.
+      const len=Math.ceil(T*.29);
+      const r=clamp(Math.round(T*.21),6,12);
+      diamond(x+T/2,y+T-3,r*1.72,'#ff5033');
+      diamond(x+T/2,y+T-3,r*1.38,'#520918');
+      type('!',x+T/2,y+T-2,'#fff6ae',r*1.8,'center',sans);
+      for(const side of [-1,1]){
+        const u=x+(side===1?T-1:1);
+        rect(u,y+T-4,-side*len,3,color);
+        rect(u,y+T-1,-side*3,-len,color);
+      }
+    }else{
+      const r=clamp(Math.round(T*.17),5,10);
+      const u=x+(tx<player.x?r+2:T-r-2),v=y+(ty>player.y?T-r-2:r+2);
+      rect(u-r,v-r,2*r,2*r,'#510c21');
+      type('!',u,v+1,color,r*2,'center',sans);
+    }
+  }
+}
+
+function encounterHUD(view,m) {
   if (!m || !vis[idx(m.x,m.y)]) return;
-  const warning = m.cast;
-  const left = small ? 292 : 304;
-  const gap = mx - 8 - left;
-  const fits = gap >= 184;
-  if (!fits && VH < 550) return; // The combat log and tile warnings stay visible.
-  const intro = m.boss && introducingBoss();
-  const underHero = !fits && VH < 620;
-  const w = underHero ? Math.min(276,mx-16) : Math.min(intro ? 394 : small ? 260 : 300, fits ? gap : VW-22);
-  const center = Math.round((VW-w)/2);
-  const x = underHero ? 8 : fits ? clamp(center,left,mx-8-w) : center;
-  const y = underHero ? 126 : fits ? 18 : 155;
-  if (intro && (fits || VH >= 620) && w >= 240) return drawBossBanner(m,x,y,w,warning);
+  const warning=m.cast;
+  const intro=m.boss && introducingBoss() && !warning;
+  const box=encounterBox(view,intro);
+  if(!box)return;
+  view.blocked.push(box);
+  const {x,y,w,h}=box;
+  if(h===86)return drawBossBanner(m,x,y,w);
   if (intro || w < 220) {
     panel(x,y,w,52,!!(intro || warning));
     icon(m.type,x+26,y+26,40);
     type(m.name,x+51,y+17,milk,17,'left',serif,true,w-62);
-    const cue = warning ? 'Move off red!' : intro ? realm().name : m.hp+' / '+m.maxhp+' HP';
-    type(cue,x+51,y+35,warning?'#ffab70':realm().color,13,'left',sans,true,w-62);
+    const cue = warning ? 'Move off red!' : m.hp+' / '+m.maxhp+' HP';
+    type(cue,x+51,y+32,warning?'#ffab70':realm().color,13,'left',sans,true,w-62);
+    rect(x+51,y+41,w-64,3,'#341e37');
+    rect(x+51,y+41,(w-64)*m.hp/m.maxhp,3,warning?'#ff6653':realm().color);
     return;
   }
   const label = warning ? MON[m.type].skill.name + ' · Move off red!' : m.name;
@@ -254,11 +280,10 @@ function drawArrival(m,u,v,now) {
   ctx.restore();
 }
 
-function drawBossBanner(m,x,y,w,warning) {
+function drawBossBanner(m,x,y,w) {
   const age = performance.now()-bossIntro.start;
   const slide = soundOptions.reduced ? 0 : Math.max(0,1-age/300);
   const color = realm().color, cx=x+w/2;
-  y -= Math.round(slide*slide*14);
   ctx.save();
   ctx.globalAlpha = clamp(age/125,0,1);
   panel(x,y,w,86,true);
@@ -271,9 +296,11 @@ function drawBossBanner(m,x,y,w,warning) {
   const subtitle = m.type==='eclipse' && player.journey!=='endless'?'FINAL ENCOUNTER':'GUARDIAN  ·  '+realm().name.toUpperCase();
   type(subtitle,mid,y+18,color,11,'center',sans,true,width);
   type(m.name,mid,y+41,milk,24,'center',serif,true,width);
-  const cue = warning ? MON[m.type].skill.name+' · Move off red!' :
+  const cue =
     m.type==='eclipse' && player.journey!=='endless'?'Recover the Dawn Ember':m.type==='lich' && player.journey!=='rush'?'Claim the Emerald Amulet':'Defeat to unseal the stairs';
-  type(cue,mid,y+64,warning?'#ffab70':gold,13,'center',sans,true,width);
+  type(cue,mid,y+61,gold,13,'center',sans,true,width);
+  rect(mid-width/2,y+72,width,4,'#341e37');
+  rect(mid-width/2,y+72,width*m.hp/m.maxhp,4,color);
   for (const sign of [-1,1]) {
     const u = cx + sign*(w/2-14)*(1-slide);
     diamond(u,y+4,8,color);diamond(u,y+4,4,milk);

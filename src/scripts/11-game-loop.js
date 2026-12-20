@@ -9,7 +9,8 @@ function frame(now) {
   else {
     update(dt);
     ctx.fillStyle = '#07060b'; ctx.fillRect(0, 0, VW, VH);
-    drawWorld(now); drawHUD(now);
+    const view=playLayout();
+    drawWorld(now,view); drawHUD(now,view); drawMapLabels(view);
     if (state === 'dead' || state === 'win') drawEnd(now);
   }
   syncMenu();

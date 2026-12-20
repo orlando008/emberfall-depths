@@ -84,9 +84,6 @@ function drawSite(site,x,y,now) {
   diamond(u,top,T*.29,'#080b20');
   diamond(u,top,T*.21,color);
   diamond(u,top,T*.1,'#ffffff');
-  if (Math.max(Math.abs(k%W-player.x),Math.abs((k/W|0)-player.y))<=1) {
-    type(SITES[kind].name,u,top-T*.44,color,13,'center',sans,true,T*3.2);
-  }
 }
 
 function markSpecial(m,x,y) {

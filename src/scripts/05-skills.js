@@ -1,7 +1,6 @@
 'use strict';
 
 function inflict(m,id,left,damage=0) {
-  const spec=ailments[id];
   const effects=m.effects ??= {};
   // A weak melee ignite must never overwrite a stronger Fireburst.
   if (effects[id] && effects[id].damage>damage) return;
@@ -10,8 +9,7 @@ function inflict(m,id,left,damage=0) {
     m.cast=null;
     m.readyAt=Math.max(m.readyAt||0,turn+left+2);
   }
-  floatT(m.x,m.y-.55,spec.name,spec.color);
-  addMsg(m.name+' · '+spec.name+' ('+left+' turn'+(left===1?'':'s')+')',spec.color);
+  statusFeedback(m,id,left);
 }
 // Resolve before a monster acts, including on the casting turn. A kill here
 // can open a level-up, but the current turn has already been charged.

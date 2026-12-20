@@ -1,12 +1,12 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 15 — Restoring Emberfall](ROADMAP.md#phase-15). See the [village comparison and reward measurements](docs/phase15.md) for playtest results and [Roadmap 3.0](ROADMAP.md) for upcoming work.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 16 — Combat readability](ROADMAP.md#phase-16). See the [combat screenshots](docs/phase16.md) for desktop and phone layouts and [Roadmap 3.0](ROADMAP.md) for upcoming work.
 
 ## Sound and motion
 
 Tap the speaker on the title screen or action bar, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
 
-Music and effects have separate volume controls. Choose a track to preview it, then close the panel to return to the current scene. Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible.
+Music and effects have separate volume controls. Choose a track to preview it, then close the panel to return to the current scene. Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible. With reduced motion on, damage numbers fade in place.
 
 The score plays offline using Web Audio. No downloads or audio packs are needed after extracting the game.
 
@@ -55,7 +55,7 @@ The first point locks in one specialization for this run. **F** keeps your class
 
 Each path branches into two ranks of upgrades for **R** and two ranks of a passive talent. Learn one rank of each to unlock the final mastery for **F**. All six points fit into a complete tree. Saved runs retain the path, ranks, cooldowns and enemy effects. A Phase 6 save gets the points for levels already earned when you resume.
 
-**Burn** and **bleed** damage enemies before they act, beginning on the turn of the hit. Bleeding also reduces their melee damage by 3, to a minimum of 1. In the campaign, each rank of Fury or Exploit increases the reduction by 1. Crossfire lets a Shadow Ranger use Ambush from 2–3 tiles away at 1.5× attack in the campaign. An adjacent Ambush still deals 2× attack before armor. **Stun** cancels a charged attack and skips one action. **Freeze** cancels the attack and skips two actions, or one for a boss. The marker above an enemy shows remaining turns. Try Ice Lance followed by Arc Bolt with Shatter against an ordinary foe.
+**Burn** and **bleed** damage enemies before they act, beginning on the turn of the hit. Bleeding also reduces their melee damage by 3, to a minimum of 1. In the campaign, each rank of Fury or Exploit increases the reduction by 1. Crossfire lets a Shadow Ranger use Ambush from 2–3 tiles away at 1.5× attack in the campaign. An adjacent Ambush still deals 2× attack before armor. **Stun** cancels a charged attack and skips one action. **Freeze** cancels the attack and skips two actions, or one for a boss. The marker above an enemy shows remaining turns. A shared caption such as **Stun ×3** counts affected enemies. Each still has its own damage number. Try Ice Lance followed by Arc Bolt with Shatter against an ordinary foe.
 
 ### Difficulty
 
@@ -199,7 +199,9 @@ Eight optional lost pages appear on depths **2, 5, 8, 12, 15, 18, 21 and 24** in
 
 The five new bosses change attack patterns at half health. A gold tick marks the threshold on the health bar. A wave cuts across the direction of attack. Petals hit your square and the diagonal tiles, leaving straight steps open. A cross leaves the diagonals open. Trust the highlighted tiles in narrow passages.
 
-Red tiles with exclamation marks show where a special attack will land **after your next turn**. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
+In Boss Rush the camera frames the arena and stays still when the introduction ends. Look for the guardian’s health in the encounter panel. On short landscape screens it sits below your hero stats.
+
+Red tiles with exclamation marks show where a special attack will land **after your next turn**. A warning at your hero’s feet means you are standing on a targeted tile. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
 
 When a boss first comes into view, its entrance interrupts automatic travel. You can act immediately. A skull marks sealed stairs. Guardians on depths 3, 6, 9, 13, 16, 19 and 22 remove the seal and award a potion plus 8 gold per depth. Well-stocked campaign heroes receive 12 gold per depth instead, as shown in [Campaign supplies](#campaign-supplies). On depth 10 you must pick up the Amulet after defeating the Lich. Stand on the stairs and press **Enter** or tap **Down**.
 

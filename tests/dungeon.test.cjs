@@ -13,7 +13,7 @@ function game(localStorage, start=true) {
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
   for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-challenges', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '04-boss-rush',
-    '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update']) {
+    '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update', '09-layout']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
   }
@@ -2815,5 +2815,80 @@ test('prior balances, mixed building ranks, unsplit history and suspended reward
       profile.history[0].rewards={...original,...patch};
       assert.throws(()=>parseProfile(JSON.stringify(profile)));
     }
+  `);
+});
+
+test('all nine Boss Rush intros leave room for the guardian, exit and hero at both motion settings',()=>{
+  game(memoryStorage(),false)(`
+    for(const [width,height] of [[1600,900],[1280,720],[390,844],[320,568],[844,390],[667,320],[568,320]]){
+      innerWidth=width;innerHeight=height;resize();
+      for(const reduced of [false,true]){
+        soundOptions.reduced=reduced;
+        newGame('knight','normal','rush');
+        for(const d of RUSH_DEPTHS){
+          depth=d;genLevel();
+          const view=playLayout(),boss=floorBoss(),camera=[camX,camY,T];
+          const card=encounterBox(view,true);
+          const room=rooms[0];
+          const area={x:room.x*T-camX,y:room.y*T-camY,w:room.w*T,h:room.h*T};
+          assert.ok(card && !overlaps(area,card,0));
+          assert.ok(!view.blocked.some(r=>overlaps(area,r,0)));
+          assert.ok(area.x>=0 && area.x+area.w<=VW && area.y>=0 && area.y+area.h<=view.sy);
+          const pos={x:(boss.x-.27)*T-camX,y:(boss.y-.6)*T-camY,w:T*1.54,h:T*1.8};
+          assert.ok(!overlaps(pos,card,0));
+          const u=(player.x+.5)*T-camX,v=(player.y-.5)*T-camY;
+          assert.equal(Math.floor((u+camX)/T),player.x);
+          assert.equal(Math.floor((v+camY)/T),player.y-1);
+          player.ry--;bossIntro=null;
+          const compact=encounterBox(playLayout(),false);
+          assert.ok(!overlaps(area,compact,0));
+          assert.deepEqual([camX,camY,T],camera);
+        }
+      }
+      startPlaying();playLayout();
+      assert.equal(T,normalTile);
+      assert.ok(Math.abs((player.x+.5)*T-camX-width/2)<=.5);
+    }
+  `);
+});
+
+test('encounter cards move away from an occupied tile and captions fit between HUD and actors',()=>{
+  game()(`
+    for(const [w,h] of [[1600,900],[390,844],[844,390],[568,320]]){
+      innerWidth=w;innerHeight=h;resize();
+      const v=playLayout();
+      const first=encounterBox(v,false);
+      const seal={x:first.x+first.w/2-12,y:first.y+5,w:24,h:24};
+      v.critical.push(seal);
+      const card=encounterBox(v,false);
+      assert.ok(card && !overlaps(card,seal));
+      const avoid=[...v.blocked,card,seal,{x:w/2-50,y:h/2-42,w:100,h:84}];
+      const bottom=v.sy-8;
+      for(const [x,y,width] of [[w/2,h/2,126],[-20,-10,64],[w+10,h+10,64],[w/2,h+70,48],[w/2,h/2,48]]){
+        const b=labelBox(x,y,width,22,bottom,avoid);
+        assert.ok(b && b.x>=6 && b.y>=6 && b.x+b.w<=w-6 && b.y+b.h<=bottom);
+        assert.ok(!avoid.some(a=>overlaps(a,b)));
+        avoid.push(b);
+      }
+    }
+  `);
+});
+
+test('Shield Bash consolidates status feedback for one turn without combining damage rolls',()=>{
+  game()(`
+    hall(FLOOR);
+    const a=spawn('orc',2,5),b=spawn('orc',4,5);
+    const hp=a.hp;
+    assert.ok(usePower());
+    assert.ok(a.hp<hp && b.hp<hp);
+    assert.equal(floats.filter(f=>f.txt===String(hp-a.hp)).length,2);
+    inflict(a,'stun',1);
+    assert.deepEqual(floats.filter(f=>f.status).map(f=>f.txt),['Stun ×2']);
+    assert.equal(log.filter(m=>m.text.includes('Stun')).length,1);
+    assert.ok(a.effects.stun && b.effects.stun);
+    endTurn();
+    inflict(b,'stun',1);
+    assert.deepEqual(floats.filter(f=>f.status).map(f=>f.txt),['Stun ×2','Stun']);
+    assert.equal(log.filter(m=>m.text.includes('Stun')).length,2);
   `);
 });
