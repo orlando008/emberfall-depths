@@ -130,26 +130,27 @@ function messages(x,y,w,rows,small){
   if(l===lines.at(-1)&&(!j||show[j-1][1]!==l))diamond(x+15,u,5,gold);
   type(v,x+27,u,l.color==='#888'?mutedInk:l.color,size,'left',sans,l===lines.at(-1),w-38);
  });
- ctx.globalAlpha=1
+ ctx.globalAlpha=1;
+ return {x,y:y-h,w,h};
 }
-function drawHUD(now){
+function drawHUD(now,view){
  buttons=[];
- const small=VW<1060||VH<560,pad=small?8:18,ms=small?2:VW>1400?4:3;
- const mw=ms*W+20,mx=VW-pad-mw;
- heroPanel(pad,pad,small?Math.min(276,mx-pad-8):276,small);
+ const {small,pad,ms,mx,s,sy,heroW,side}=view;
+ heroPanel(pad,pad,heroW,small);
  mini(mx+10,pad+36,ms,small,now);
  const onStairs=map[idx(player.x,player.y)]===STAIRS;
- const s=small?Math.min(54,Math.floor((VW-120)/6)):66,gap=small?4:10;
- const n=small||onStairs?6:5,sy=VH-pad-s,sx=Math.round((VW-n*(s+gap)+gap)/2);
+ const gap=small?4:10;
+ const n=small||onStairs?6:5,sx=Math.round((VW-n*(s+gap)+gap)/2);
  powerSlot(sx,sy,s);
  skillSlot(sx+s+gap,sy,s);
  for(let i=0;i<n-2;i++)slot(sx+(i+2)*(s+gap),sy,s,i,small,onStairs);
  if(small){
   packButton(sx-48,sy+(s-42)/2,true);
   sound(sx+n*(s+gap),sy+(s-42)/2,42);
-  messages(pad,sy-8,Math.min(480,VW-pad*2),VH<460?1:2,true);
+  const rows=side?(VH>=360?3:2):VH<460?1:2;
+  view.blocked.push(messages(pad,sy-8,side?heroW:Math.min(480,VW-pad*2),rows,true));
   if(VH>=510){
-   const w=Math.min(276,mx-pad-8);
+   const w=heroW;
    rect(pad+3,pad+85,w-6,26,'#050918bf');let a=pad+3;
    for(const [ico,val] of [['weapon',pAtk()],['armor',pDef()],['coin',player.gold],['skull',player.kills]]){
     const gear=ico==='weapon'||ico==='armor'?equipped(ico):null;
@@ -159,7 +160,7 @@ function drawHUD(now){
    }
   }
  }else{
-  messages(pad,VH-pad,Math.min(452,sx-pad*2),5,false);
+  view.blocked.push(messages(pad,VH-pad,Math.min(452,sx-pad*2),5,false));
   const x=VW-pad-165,y=VH-pad-42;
   packButton(x-115,y,false);
   buttons.push({x,y,w:114,h:42,code:'help'});
@@ -178,8 +179,12 @@ function drawHUD(now){
    const target=castingEnemy() || (boss && vis[idx(boss.x,boss.y)] && boss) ||
       monsters.find(m=>m.type==='sentinel' && vis[idx(m.x,m.y)]) ||
       monsters.find(m=>m.elite && vis[idx(m.x,m.y)] && targetRange(m)<=4);
-   if(target)encounterHUD(small,mx,target);
-   else if(!featBanner(now,small,mx))drawGearNotice(now,small,mx);
+   if(target)encounterHUD(view,target);
+   else {
+     const notice=featBanner(now,view);
+     if(notice)view.blocked.push(notice);
+     else drawGearNotice(now,small,mx);
+   }
  }
  cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
 }
@@ -319,20 +324,21 @@ function skillSlot(x,y,s) {
 }
 
 let noticeId, noticeStart;
-function featBanner(now,small,mx) {
+function featBanner(now,view) {
+  const {small,mx,side,heroW,pad,heroH}=view;
   const id=featNotices[0];
   if (!id) return false;
   if (noticeId!==id) {noticeId=id;noticeStart=now;}
   if (now-noticeStart>2100) {featNotices.shift();noticeId=null;return false;}
-  const w=Math.min(270,VW-24), left=small?292:304;
+  const w=side?heroW:Math.min(270,VW-24), left=small?292:304;
   const fits=mx-left>=w+8;
-  if (!fits && VH<600) return false;
-  const x=fits?clamp((VW-w)/2,left,mx-8-w):(VW-w)/2;
-  const y=fits?18:156;
+  if (!side && !fits && VH<600) return false;
+  const x=side?pad:fits?clamp((VW-w)/2,left,mx-8-w):(VW-w)/2;
+  const y=side?pad+heroH+10:fits?18:156;
   const [name,,badge]=FEATS[id];
   panel(x,y,w,56,true);
   icon(badge,x+28,y+28,40);
   type('ACHIEVEMENT   +2 EMBERS',x+53,y+17,gold,12,'left',mono,true,w-65);
   type(name,x+53,y+37,milk,17,'left',serif,true,w-65);
-  return true;
+  return {x,y,w,h:56};
 }

@@ -110,7 +110,28 @@ function sfx(type) {
 let powerEffect=null, meleeEffect=null;
 const openings = new Map();
 function addMsg(text, color) { log.push({ text, color: color || '#ccc', time: performance.now() }); if (log.length > 60) log.shift(); }
-function floatT(x, y, txt, col) { floats.push({ x, y, txt, col, life: 1 }); }
+function floatT(x,y,txt,col) {
+  const f={x,y,txt,col,life:1};
+  floats.push(f);
+  return f;
+}
+// Combine a multi-target status from one action, preserving every damage roll.
+function statusFeedback(m,id,left) {
+  const spec=ailments[id],tile=idx(m.x,m.y);
+  let f=floats.find(a=>a.status===id && a.turn===turn && a.left===left);
+  if (!f) {
+    f=floatT(m.x,m.y-.55,spec.name,spec.color);
+    addMsg('',spec.color);
+    Object.assign(f,{status:id,turn,left,targets:new Set(),message:log.at(-1)});
+  }
+  if(f.targets.has(tile)) return;
+  f.targets.add(tile);
+  const n=f.targets.size;
+  f.x+=(m.x-f.x)/n;
+  f.y=Math.min(f.y,m.y-.55);
+  f.txt=spec.name+(n>1?' ×'+n:'');
+  f.message.text=(n===1?m.name:n+' foes')+' · '+spec.name+' ('+left+' turn'+(left===1?'':'s')+')';
+}
 function burst(x, y, col, n) {
   for (let i = 0; i < (n || 12); i++) {
     const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;

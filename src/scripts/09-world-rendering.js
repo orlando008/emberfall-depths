@@ -69,7 +69,7 @@ function drawSprite(spr,e,sc,bob,flip=false){
  if(e.flash>0&&!soundOptions.reduced){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left,top,s,s)}
  ctx.restore();
 }
-function drawWorld(now){
+function drawWorld(now,view){
  prepareArt();
  if(cavern.naturalWidth){
    const hh=Math.min(VH,VW*.9);
@@ -83,7 +83,7 @@ function drawWorld(now){
  }
  if(depth>3)rect(0,0,VW,VH,theme.wall+'44');
  cinders(now,Math.round(VW*.035));
- camX=Math.round((player.rx+.5)*T-VW/2);camY=Math.round((player.ry+.5)*T-VH/2);
+
  ctx.save();
  if(shake&&!soundOptions.reduced)ctx.translate(Math.sin(now*1.3)*shake*.45,Math.cos(now*.65)*shake*.45);
  const lights=[];
@@ -99,6 +99,10 @@ function drawWorld(now){
     else drawChest(sx,sy,k,now,progress);
   }
   if(map[k]===SITE)drawSite(siteAt(k),sx,sy,now);
+  if(vis[k]){
+    if(map[k]===STAIRS)view.critical.push({x:sx,y:sy,w:T,h:T});
+    if(interactive(map[k]))view.sprites.push({x:sx-2,y:sy-T*.5,w:T+4,h:T*1.55});
+  }
   if(k===dungeon.mimic && vis[k] && (soundOptions.reduced || now%2800<430)){
     for(const dx of [.41,.59])rect(sx+T*dx,sy+T*.49,Math.max(2,T*.06),3,'#ff3867');
   }
@@ -129,7 +133,7 @@ function drawWorld(now){
   }
  }
  ctx.globalCompositeOperation='lighter';
- glow(VW/2,VH/2,T*3.2,'#ffbc6a',.13);
+ glow((player.rx+.5)*T-camX,(player.ry+.5)*T-camY,T*3.2,'#ffbc6a',.13);
  for(const [x,y,k] of lights){
   const f=Math.sin(k+now/95)*.03+Math.sin(now/48+k)*.02;
   glow(x+.5*T,y+T*.2,T*(2.7+f),theme.light,.33+f);
@@ -152,6 +156,7 @@ function drawWorld(now){
  for(const it of items){
   if(!it.seen || map[idx(it.x,it.y)]===CHEST)continue;
   const k=idx(it.x,it.y),u=(it.x+.5)*T-camX,v=(it.y+.5)*T-camY;
+  if(vis[k])view.sprites.push({x:u-T/2,y:v-T/2,w:T,h:T});
   const gear=isGear(it);
   const col=gear?quality(it).color:GEMS[it.kind]?.color||({potion:'#ff4461',gold:'#ffbf32',scrollMap:'#47aaff',scrollTele:'#bc72fb',amulet:'#26ffc1',dawn:'#ffcf4d',folio:'#ffed9e'})[it.kind]||'#98dfff';
   if(!vis[k])ctx.globalAlpha=.39;
@@ -172,6 +177,7 @@ function drawWorld(now){
   if(gear)rankGems(it,u,v+T*.35,Math.max(4,T*.15));
   ctx.globalAlpha=1;
  }
+ drawDanger(view);
  for(const m of monsters){
   if(!vis[idx(m.x,m.y)])continue;
   const flying=['bat','wraith','lich','watcher','drake','rivet','siren','moth','scribe','oracle','flare','eclipse'].includes(m.type),s=m.boss?1.53:m.type==='sentinel'?1.37:m.type==='rat'?.94:1.11;
@@ -181,11 +187,13 @@ function drawWorld(now){
   if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
   if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
   drawSprite(m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type],m,s,bob,m.type==='rat'&&player.x>m.x);
-  if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)));
-  if(m.hp<m.maxhp||m.boss){
-    const width=T*(m.boss?1.3:.75),y=v-T*(m.boss?1.15:m.type==='treasure'?1:.73);
+  if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)),view);
+  const box={x:u-s*T/2,y:v-T*(m.boss?1.08:.88),w:s*T,h:T*(m.boss?1.8:1.5)};
+  (m.boss?view.critical:view.sprites).push(box);
+  if(!m.boss && m.hp<m.maxhp){
+    const width=T*.75,y=v-T*(m.type==='treasure'?1:.73);
     rect(u-width/2-2,y-2,width+4,8,'#0e0817');rect(u-width/2,y,width,4,'#452236');
-    rect(u-width/2,y,width*m.hp/m.maxhp,4,m.boss?'#c283ff':'#ff5653')
+    rect(u-width/2,y,width*m.hp/m.maxhp,4,'#ff5653')
   }
   markSpecial(m,u,v);
  }
@@ -199,9 +207,10 @@ function drawWorld(now){
    icon(player.companion,u,v+(player.companion==='fox' ? .22 : -.44)*T+bob,T*.48);
   }
   drawEquippedHero(now,walk);
+  view.critical.push({x:(player.rx-.27)*T-camX,y:(player.ry-.52)*T-camY,w:T*1.54,h:T*1.72});
  }
  drawPower(now);
- drawDanger(now);
+
  // Angle a short slash along the attacker's actual lunge.
  for(const e of [player,...monsters]){
   if((e===player && meleeEffect) || soundOptions.reduced||e.bt<=0||!vis[idx(e.x,e.y)])continue;
@@ -217,10 +226,7 @@ function drawWorld(now){
   const x=p.x*T-camX,y=p.y*T-camY;
   glow(x,y,T*.16,p.col.length===7?p.col:'#ffd064',.5);diamond(x,y,T*.08,p.col)
  }
- for(const f of floats){
-  ctx.globalAlpha=clamp(f.life*1.6,0,1);
-  type(f.txt,(f.x+.5)*T-camX,(f.y-.28)*T-camY,f.col,Math.round(T*.39),'center');
- }
+ drawDangerMarks(now);
  ctx.restore();
  if(player.hp/player.maxhp<.3&&state==='play'){
   const v=ctx.createRadialGradient(VW/2,VH/2,VH*.22,VW/2,VH/2,Math.max(VW,VH)*.62);

@@ -10,7 +10,7 @@ function update(dt) {
     e.flash = Math.max(0, e.flash - dt * 6); e.bt = Math.max(0, e.bt - dt * 7);
   }
   shake = Math.max(0, shake - dt * 40);
-  for (const f of floats) { f.life -= dt * 1.1; f.y -= dt * 0.9; }
+  for (const f of floats) f.life -= dt * 1.1;
   floats = floats.filter(f => f.life > 0);
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += dt * 6; p.life -= dt; }
   parts = parts.filter(p => p.life > 0);

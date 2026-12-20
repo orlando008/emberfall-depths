@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 3.0
 
-Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13) and [14](#phase-14) are complete. **[Phase 15](#phase-15) is ready for playtesting.** Phases 16–18 are planned.
+Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13), [14](#phase-14) and [15](#phase-15) are complete. **[Phase 16](#phase-16) is ready for playtesting.** Phases 17–18 are planned.
 
 ## Third development cycle
 
@@ -76,6 +76,8 @@ See the [village at all three ranks and the reward measurements](docs/phase15.md
 ## Phase 16
 
 ### Combat readability and interface layout
+
+See the [combat screenshots and verification notes](docs/phase16.md). Boss Rush now frames the arena, and the encounter panel carries the guardian’s health bar.
 
 - Keep the guardian visible during the Boss Rush introduction. Place the boss health bar clear of sealed stairs and warnings.
 - Keep floating damage and status text inside the play area. Combine duplicate status messages and keep diagonal warnings readable around the hero.
