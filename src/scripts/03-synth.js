@@ -63,10 +63,97 @@ function createSynth(context) {
   scoreInput.connect(duck);
   scoreInput.connect(room).connect(damp).connect(wet).connect(duck);
   duck.connect(music);
-  return {context,master,music,effects,scoreInput,duck,tone,noise};
+  // Electric guitar: a plucked string (Karplus-Strong) through overdrive, a
+  // speaker-cabinet filter and an echo. Two amps: 'clean' rings with a long
+  // echo (the Drowned Belfry); 'crunch' drives harder with a short slap echo
+  // for palm-muted chugs and leads (the Brass Foundry). Each music output gets
+  // its own chains so a fading track fades its guitar too.
+  const curve=k=>{
+    const c=new Float32Array(1024);
+    for (let i=0;i<1024;i++) c[i]=Math.tanh(k*(i/511.5-1))/Math.tanh(k);
+    return c;
+  };
+  const AMPS={
+    clean:{drive:curve(2.6),low:110,body:[900,3,.9],cabinet:[3000,.8],level:1,feedback:.38,wet:.42,release:.12},
+    crunch:{drive:curve(7),low:90,body:[1100,4,.8],cabinet:[2600,1],level:.3,feedback:.22,wet:.25,release:.08}
+  };
+  const chains=new WeakMap(), strings=new Map();
+  let pickSeed=4242;
+  function guitarChain(out,echoTime,tone) {
+    let amps=chains.get(out);
+    if (!amps) chains.set(out,amps={});
+    let chain=amps[tone];
+    if (!chain) {
+      const amp=AMPS[tone];
+      const input=context.createGain(), shaper=context.createWaveShaper(), level=context.createGain();
+      const low=context.createBiquadFilter(), body=context.createBiquadFilter(), cabinet=context.createBiquadFilter();
+      const echo=context.createDelay(2), feedback=context.createGain(), dark=context.createBiquadFilter(), wet=context.createGain();
+      shaper.curve=amp.drive;
+      low.type='highpass'; low.frequency.value=amp.low;
+      body.type='peaking'; [body.frequency.value,body.gain.value,body.Q.value]=amp.body;
+      cabinet.type='lowpass'; [cabinet.frequency.value,cabinet.Q.value]=amp.cabinet;
+      dark.type='lowpass'; dark.frequency.value=1800;
+      level.gain.value=amp.level; feedback.gain.value=amp.feedback; wet.gain.value=amp.wet;
+      input.connect(shaper).connect(low).connect(body).connect(cabinet).connect(level).connect(out);
+      level.connect(echo);
+      if (tone==='clean') {
+        echo.connect(dark).connect(feedback).connect(echo);
+        dark.connect(wet).connect(out);
+      } else {
+        echo.connect(feedback).connect(echo);
+        echo.connect(wet).connect(out);
+      }
+      chain=amps[tone]={input,echo};
+    }
+    chain.echo.delayTime.value=echoTime;
+    return chain.input;
+  }
+  // A string's sound depends only on its pitch, length and pick, so each is
+  // computed once. Audio never consumes the dungeon's RNG.
+  function string(hz,duration,bright) {
+    const key=hz.toFixed(2)+'/'+duration.toFixed(2)+'/'+bright;
+    if (strings.has(key)) return strings.get(key);
+    const rate=context.sampleRate, period=Math.max(2,Math.round(rate/hz));
+    const length=Math.ceil((duration+.4)*rate), buffer=context.createBuffer(1,length,rate), data=buffer.getChannelData(0);
+    const line=new Float32Array(period);
+    for (let i=0;i<period;i++) {
+      pickSeed=(Math.imul(pickSeed,1664525)+1013904223)>>>0;
+      line[i]=pickSeed/2147483648-1;
+    }
+    // A softer pick leaves fewer high partials in the string.
+    for (let pass=0;pass<(bright>.6?1:3);pass++) for (let i=1;i<period;i++) line[i]=(line[i]+line[i-1])*.5;
+    const decay=.9965+Math.min(.003,hz/400000);
+    for (let i=0,p=0;i<length;i++) {
+      const now=line[p];
+      data[i]=now;
+      line[p]=decay*.5*(now+line[(p+1)%period]);
+      p=(p+1)%period;
+    }
+    strings.set(key,buffer);
+    return buffer;
+  }
+  function pluck(out,t,hz,duration,amp,pan=0,swell=0,bright=.5,echoTime=.5,tone='clean') {
+    const source=context.createBufferSource(), level=context.createGain();
+    source.buffer=string(hz,duration,bright);
+    if (swell) {
+      level.gain.setValueAtTime(0,t);
+      level.gain.linearRampToValueAtTime(amp,t+swell);
+    } else level.gain.setValueAtTime(amp,t);
+    // A palm-muted note is choked almost at once.
+    level.gain.setTargetAtTime(0,t+duration,tone==='crunch' && duration<.2?.02:AMPS[tone].release);
+    const input=guitarChain(out,echoTime,tone);
+    if (context.createStereoPanner) {
+      const stereo=context.createStereoPanner();
+      stereo.pan.value=pan;
+      source.connect(level).connect(stereo).connect(input);
+    } else source.connect(level).connect(input);
+    source.start(t);
+    source.stop(t+duration+.5);
+  }
+  return {context,master,music,effects,scoreInput,duck,tone,noise,pluck};
 }
 
-let synth=null, currentTrack=null, previewTrack=null;
+let synth=null, currentTrack=null, previewTrack=null, musicRest=0;
 const PREFS_KEY='emberfall_settings_v1';
 function readOptions() {
   const defaults={music:24,effects:55,quiet:false,
@@ -135,7 +222,9 @@ function gameTrack() {
 function updateScore() {
   if (!synth || synth.context.state!=='running') return;
   const context=synth.context, now=context.currentTime;
-  const key=muted || !soundOptions.music ? null : previewTrack || gameTrack();
+  // After the Lich's farewell the score rests until the bells have rung.
+  const resting=!previewTrack && now<musicRest;
+  const key=muted || !soundOptions.music || resting ? null : previewTrack || gameTrack();
   if (!key && !currentTrack) return;
   if (currentTrack?.key!==key) {
     if (currentTrack) {
@@ -149,11 +238,24 @@ function updateScore() {
     output.gain.setValueAtTime(.22,now);
     output.gain.setTargetAtTime(1,now,.22);
     output.connect(synth.scoreInput);
-    currentTrack={key,output,next:now+.025,step:0};
+    currentTrack={key,output,next:now+.025,step:0,intro:SCORE[key]?.intro?0:null};
   }
   const track=currentTrack, score=SCORE[key];
   if (track.next<now) track.next=now+.015;
   while (track.next<now+.28) {
+    // A score with an intro plays it once, then joins its loop.
+    if (track.intro!==null) {
+      const intro=score.intro, steps=intro.bars.length*intro.pulse.length;
+      if (track.intro<steps) {
+        intro.cue?.(synth,track.output,track.intro,track.next);
+        scoreStep(synth,track.output,intro,track.intro++,track.next);
+        track.next+=30/intro.tempo;
+      } else {
+        track.next+=intro.roll?.(synth,track.output,track.next) || 0;
+        track.intro=null;
+      }
+      continue;
+    }
     let round=1;
     if (key==='rush') {
       // The preview demonstrates each layer without reading a saved run.
@@ -162,8 +264,21 @@ function updateScore() {
         floorBoss() ? RUSH_DEPTHS.indexOf(depth)+1 : 0;
     }
     const entrance=key==='rush' && round>0 && round!==track.round;
+    score.cue?.(synth,track.output,track.step,track.next);
     scoreStep(synth,track.output,score,track.step++,track.next,round,entrance);
     track.round=round;
     track.next+=30/score.tempo;
   }
+}
+
+// When a boss falls during his own theme, its farewell cuts the loop and
+// the score rests until it has finished.
+function playFarewell(key) {
+  const farewell=SCORE[key]?.farewell;
+  if (!farewell || !synth || currentTrack?.key!==key || synth.context.state!=='running') return;
+  const context=synth.context, output=context.createGain();
+  output.connect(synth.scoreInput);
+  const rest=farewell(synth,output,context.currentTime+.03);
+  musicRest=context.currentTime+rest;
+  setTimeout(()=>output.disconnect(),(rest+2)*1000);
 }
