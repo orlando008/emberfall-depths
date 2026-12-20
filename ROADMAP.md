@@ -1,6 +1,109 @@
-# Emberfall Depths — Roadmap 3.0
+# Emberfall Depths — Roadmap 4.0
 
-Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13), [14](#phase-14), [15](#phase-15), [16](#phase-16) and [17](#phase-17) are complete. **[Phase 18](#phase-18) is ready for playtesting.**
+**Next up is [Phase 19](#phase-19), the campaign economy.** Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+
+## Fourth development cycle
+
+[Claude’s Review 2](reviews/claudeReview2.md) rated the game **9/10**. On Normal, the reviewer’s Rogue chose Assassin, entered the Lich fight with five potions and finished the campaign with three. Giving a potion to a stranded scout finally felt like a choice. The same hero carried **3,533 gold, 18 mapping scrolls and 13 teleport scrolls** home. Start by making those resources worth using. Then give returning players new puzzles to solve and clearer cues in combat.
+
+The six proposed phases group the review’s [seven priorities](reviews/claudeReview2.md#top-fixes-before-the-next-review). Use a separate branch, playtest notes and pull request for each phase. Start listening to the current score during Phase 19 so the results can guide Phase 22.
+
+| Phase | What changes for the player | Review 2 priorities |
+| --- | --- | --- |
+| [19](#phase-19) | Copper offers a late-game gear refresh and surplus scroll drops taper | 1 |
+| [20](#phase-20) | Successive Halls of Seals require different deductions | 2 |
+| [21](#phase-21) | Combat information fits, corner interactions are predictable and the level 2 screen explains Skills | 4, 6 and floating text |
+| [22](#phase-22) | More realms have a distinct musical identity and warnings remain audible | 3 |
+| [23](#phase-23) | The scout is recognizable, Copper returns before the finale and the eighth keeper’s story unfolds on screen | 5 and story |
+| [24](#phase-24) | Heroes step, guardians prepare attacks and village restorations get a moment to shine | 7 |
+
+### What to preserve
+
+- Keep the 25-depth campaign, nine guardians, turn-based inputs, painted scenery, pixel sprites and offline play. Preserve the [Phase 13 healing balance](docs/phase13.md) and [village rewards](docs/phase15.md) while tuning gold.
+- Load existing profiles, campaign and challenge checkpoints. Resume a run saved before each phase and after it. Keep Daily outcomes independent of frame timing, sound and cosmetic randomness.
+- Run `node --test tests/*.cjs` for each phase. Pair automated checks with the playtests below. For visual changes, repeat the review’s 1600×900 setup, a narrow phone and short landscape, with reduced motion both on and off.
+
+## Phase 19
+
+### Make late-game gold and scrolls useful
+
+The review’s haul is one finish. Measure where the surplus begins before changing prices or drops.
+
+1. Extend the [balance simulator](tools/balance.cjs) to report gold earned, salvaged, spent and held, plus each scroll type found, bought, used and held. Record balances at the Lich, on entering depth 16, at the Eclipse King and at run end. Separate survivors from early deaths.
+2. Keep the current direct and shopping routes as controls. Add a spending route that actually uses the forge and scrolls. The current shopper buys better gear and potions but leaves those options untested.
+3. **First experiment** — From depth 11, let Copper offer one paid gear refresh per floor. Preview the fee and slots affected. Replace only unsold gear. Leave supplies and gems alone. Save the payment and new stock together so reloading cannot reroll it. Compare this with the unchanged shop before adjusting gold income.
+4. **Second experiment** — Taper random Mapping and Teleport drops separately as reserves grow. Keep early access to both scrolls, purchased scrolls, scout rewards and prepared supplies. Track what replaces a skipped drop so the change cannot quietly flood the run with gold or healing.
+
+**Release check.** Publish paired results for the same 20 seeds per route and build. Include Normal Knight without a path, Normal Assassin, Hard Paladin and Nightmare Frost Weaver. Record median and 90th-percentile balances, win counts, deaths by depth and potion reserves. Use the review’s 7/20 direct and 18/20 shopping Normal Knight wins as reference points. As a proposed safeguard, investigate any shift of more than two wins versus the paired control before shipping. Look for lower median late balances on the spending route and fewer unused scrolls in matched finishes. Have players explain when they chose to spend or save. Revise or drop the refresh if players feel forced to buy it. Leave challenge economies unchanged.
+
+## Phase 20
+
+### Make the next Hall a different puzzle
+
+The [current generator](src/scripts/02-living-dungeon.js) has six four-seal patterns. Within each depth band, the obelisk’s tile index picks one of three. Different symbols can still produce the same riddle twice.
+
+- Keep the [three-seal introduction](docs/phase18.md) on depths 1–3. From depth 4, introduce relative distance and ordering among three symbols. From depth 11, combine these with existing rules in four-clue puzzles.
+- Select a different reasoning pattern from the previous four-seal Hall, even if it was skipped. Select deterministically without consuming loot rolls. Save the pattern and partial guess. Keep the old rule for suspended puzzles without a pattern ID.
+- Preserve free guesses, Undo, leaving and retrying. Only a correct solution spends a turn, opens the passage and awards one gem. Every Hall stays optional.
+
+**Example for depths 4–10**
+
+1. Moon lies somewhere between Leaf and Star.
+2. Sun is closer to Star than to Leaf.
+3. Sun immediately follows Moon.
+
+<details>
+<summary>Check the solution</summary>
+
+**Leaf → Moon → Sun → Star.** Of the 24 possible orders, only this one satisfies all three clues. Removing the first, second or third clue leaves three, two or four solutions respectively.
+
+</details>
+
+**Release check.** Extend the [independent clue solver](tests/dungeon.test.cjs) to read the displayed words. Enumerate all 24 orders for every four-seal pattern and symbol assignment. Require one solution and at least two if any clue is removed. Test consecutive Halls across the depth 11 boundary, save halfway through a wrong guess, reload, undo and solve. Replay a fixed seed and compare subsequent loot.
+
+## Phase 21
+
+### Make combat, movement and the first skill choice clear
+
+- Give encounter health a separate line. Reproduce **Prism breath · Move off red!** with **104/104** HP. Keep the guardian, warning tiles and sealed stairs visible when the panel grows.
+- Keep the region name on the minimap. Give blessings, curses and Daily rules a separate place, including the current damage penalty. Show one usable sound control on victory and keep the turn counter readable.
+- Give damage, equipment gains and status counts separate space. Merge repeated status labels without losing target counts or changing damage rolls. Test a stun, a hit and a defense upgrade together.
+- **Diagonal interactions.** Clear diagonal bumps already work in [playerMove](src/scripts/06-gameplay.js). A blocked side prevents cutting a corner. Reproduce the reported misses using keys, taps and automatic travel. Fix missed legal interactions and show why a blocked bump failed. Keep attacks and interactions under the same corner rule.
+- **Normal onboarding.** At level 2, follow the stat choice with a one-time invitation to open Skills using **T** or a tap. Let the player defer and keep the point. Do not spend a turn or force a specialization.
+
+**Release check.** Capture the crowded encounters and victory screen at all three layouts. Test a chest and obelisk in each diagonal direction with both sides open, either side blocked and both blocked. A legal chest opens once. Inspecting a Hall is free. A blocked bump spends no turn. Verify the level 2 invitation across save and resume, including a player who never spends the point.
+
+## Phase 22
+
+### Give two more regions a distinct sound
+
+Review 2 covered build `62265e2` without speakers. Since then, [four reworked themes](docs/new-themes.md) have added new arrangements for the Drowned Belfry, Brass Foundry, Lich and Eclipse King. Listen to those tracks first. The [score](src/scripts/03-score.js) already transposes melodies, so focus on chord movement, voicing and cadence as well as key.
+
+- Try a Dorian melody over an open fifth in **Sunken Grove** and a major progression with a raised fourth in **Star Archive**. Keep their recognizable opening phrases. Compare the two arrangements with the rest of the descent before committing to either.
+- Preserve the Orchard melody’s return in the village, the missing third bell, both boss farewells and uninterrupted Boss Rush music. Protect the warning cue during the loudest guitar and drum passages.
+
+**Release check.** Follow the [listening guide](docs/phase17.md) on real headphones and phone speakers. Record device, volume, scene, what was heard and any fixes. Listen through two loops per revised track, both boss introductions and endings, consecutive Rush arenas and a return from preview. Check mute, separate sliders and warnings over combat. Keep the hardware check open until someone has listened on both outputs.
+
+## Phase 23
+
+### Bring Copper back before the ending
+
+- Give the stranded scout a silhouette and palette distinct from Mara. Check the dungeon, rescue prompt and story scenes side by side at phone size.
+- At depth 20, show the Amulet lighting the empty line in the council ledger as the eighth keeper’s signature appears. Let the Lich’s echo explain what the player has just seen.
+- Copper already speaks in the epilogue. Give him an action in the Hollow Sun **before** the King’s bargain. For example, he could hear the crooked eighth tick, find his family’s stamp and show Mara where the chain can break. Keep Mara’s warning and the three-bell reunion intact.
+- Build on the [existing New Game Plus memory at depth 21](src/scripts/02-beyond.js). Add an earlier clue that changes meaning on replay and a different response to the bargain for players who know what the keeper saw.
+
+**Release check.** Read campaign and Plus side by side. Confirm the first campaign never reveals the memory early. Skip and resume every changed scene, including an older mid-scene save. Verify the same turns, loot and rewards either way. Daily, Rush and Endless stay free of chapter interruptions.
+
+## Phase 24
+
+### Put motion where it helps the player
+
+- Animate a short walk cycle and a quiet idle pose for all three heroes in the dungeon and village. Keep weapons, armor, specializations and regalia aligned. Preserve the current roughly 150 ms step and immediate response to held inputs.
+- Give all nine guardians two preparation poses tied to their existing warning state. Start with the Iron Warden raising its weapon and the Prism Drake drawing breath. Show the danger tiles immediately and clear the pose when the attack fires, is interrupted or the guardian dies.
+- Give stairs a brief transition. Let dust settle, boards lift and lamps come on during a village restoration. Commit the destination or purchase first. The effect can finish early on input and must never charge the player twice.
+
+**Release check.** Record normal-speed movement, a queued turn during a transition, interrupted attacks and a restoration. Inspect frames for sliding feet, obscured tiles and duplicate labels. With reduced motion, show final states immediately and retain static warnings. Compare identical input sequences with motion on and off, including a reload during a cast. Check turn counts, saves, resource changes and frame times against the efficiency build.
 
 ## Third development cycle
 
