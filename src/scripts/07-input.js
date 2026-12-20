@@ -32,6 +32,11 @@ addEventListener('keydown', e => {
     if (!e.repeat) saveAndExit();
     return;
   }
+  if (menu==='invite' && ['KeyT','Escape','KeyG','KeyI'].includes(e.code)) {
+    e.preventDefault();
+    if (!e.repeat) answerSkillInvite(e.code==='KeyT');
+    return;
+  }
   if (e.code==='KeyT' && (!menu || menu==='skills' || menu==='pack')) {
     e.preventDefault();
     if (!e.repeat) {
@@ -96,8 +101,16 @@ cv.addEventListener('mousedown', e => {
   if (!inb(tx, ty)) return;
   if (tx === player.x && ty === player.y) { if (map[idx(tx, ty)] === STAIRS) descend(); return; }
   const dx = tx - player.x, dy = ty - player.y;
-  if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && monsterAt(tx, ty)) { travel = []; if (playerMove(dx, dy)) endTurn(); return; }
-  if (seen[idx(tx, ty)] && targetable(tx, ty)) { travel = findPath(tx, ty); travelT = 0; }
+  const k=idx(tx,ty);
+  // An adjacent tap is a bump. Pathfinding around a blocked corner would
+  // silently spend turns and can move the hero into danger.
+  if (Math.max(Math.abs(dx),Math.abs(dy))===1 &&
+      (monsterAt(tx,ty) || (seen[k] && interactive(map[k])))) {
+    travel=[];
+    if (playerMove(dx,dy)) endTurn();
+    return;
+  }
+  if (seen[k] && targetable(tx, ty)) { travel = findPath(tx, ty); travelT = 0; }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 

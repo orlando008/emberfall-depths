@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 4.0
 
-**[Phase 20](#phase-20) is ready for playtesting.** See the [new puzzles and verification](docs/phase20.md). [Phase 19](docs/phase19.md) has shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+**[Phase 21](#phase-21) is ready for playtesting.** See the [combat and victory screenshots](docs/phase21.md). [Phase 19](docs/phase19.md) and [Phase 20](docs/phase20.md) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
 
 ## Fourth development cycle
 
@@ -63,6 +63,8 @@ Review 2 found the same reasoning in two different Halls. The original generator
 ## Phase 21
 
 ### Make combat, movement and the first skill choice clear
+
+The [playtest notes](docs/phase21.md) cover the original Review 2 cases below, including the difference between an adjacent tap and travel to a distant object.
 
 - Give encounter health a separate line. Reproduce **Prism breath · Move off red!** with **104/104** HP. Keep the guardian, warning tiles and sealed stairs visible when the panel grows.
 - Keep the region name on the minimap. Give blessings, curses and Daily rules a separate place, including the current damage penalty. Show one usable sound control on victory and keep the turn counter readable.

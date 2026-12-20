@@ -285,7 +285,13 @@ function interact(x, y) {
 
 function playerMove(dx, dy) {
   const nx = player.x + dx, ny = player.y + dy;
-  if (!canStep(player.x, player.y, dx, dy, true)) return false;
+  if (!canStep(player.x, player.y, dx, dy, true)) {
+    if (dx && dy && targetable(nx,ny)) {
+      travel=[];
+      addMsg('Corner blocked. Both side tiles must be clear.', '#ffce91');
+    }
+    return false;
+  }
   const m = monsterAt(nx, ny);
   if (m) {
     attack(player, m); return true;

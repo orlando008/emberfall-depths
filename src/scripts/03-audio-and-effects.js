@@ -139,27 +139,32 @@ function sfx(type) {
 let powerEffect=null, meleeEffect=null;
 const openings = new Map();
 function addMsg(text, color) { log.push({ text, color: color || '#ccc', time: performance.now() }); if (log.length > 60) log.shift(); }
-function floatT(x,y,txt,col) {
-  const f={x,y,txt,col,life:1};
+function floatT(x,y,txt,col,kind='hit') {
+  const f={x,y,txt,col,kind,life:1};
   floats.push(f);
   return f;
 }
 // Combine a multi-target status from one action, preserving every damage roll.
 function statusFeedback(m,id,left) {
-  const spec=ailments[id],tile=idx(m.x,m.y);
-  let f=floats.find(a=>a.status===id && a.turn===turn && a.left===left);
+  const spec=ailments[id];
+  let f=floats.find(a=>a.status===id && a.turn===turn);
   if (!f) {
-    f=floatT(m.x,m.y-.55,spec.name,spec.color);
+    f=floatT(m.x,m.y,spec.name,spec.color,'status');
     addMsg('',spec.color);
-    Object.assign(f,{status:id,turn,left,targets:new Set(),message:log.at(-1)});
+    Object.assign(f,{status:id,turn,targets:new Map(),message:log.at(-1)});
   }
-  if(f.targets.has(tile)) return;
-  f.targets.add(tile);
+  // A reapplication updates duration without counting a moving foe twice.
+  f.targets.set(m,left);
   const n=f.targets.size;
-  f.x+=(m.x-f.x)/n;
-  f.y=Math.min(f.y,m.y-.55);
+  let x=0,y=Infinity,shortest=Infinity,longest=0;
+  for(const [target,duration] of f.targets){
+    x+=target.x;y=Math.min(y,target.y);
+    shortest=Math.min(shortest,duration);longest=Math.max(longest,duration);
+  }
+  f.x=x/n;f.y=y;
   f.txt=spec.name+(n>1?' ×'+n:'');
-  f.message.text=(n===1?m.name:n+' foes')+' · '+spec.name+' ('+left+' turn'+(left===1?'':'s')+')';
+  const duration=shortest===longest ? String(longest) : shortest+'–'+longest;
+  f.message.text=(n===1?m.name:n+' foes')+' · '+spec.name+' ('+duration+' turn'+(longest===1?'':'s')+')';
 }
 function burst(x, y, col, n) {
   for (let i = 0; i < (n || 12); i++) {

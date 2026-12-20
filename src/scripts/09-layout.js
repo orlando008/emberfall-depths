@@ -19,7 +19,7 @@ function playLayout() {
     // A fixed frame prevents lunges, movement and the expired intro from
     // shifting the targets. Short landscape screens have a left-hand rail.
     const left=side?pad+heroW+10:6,right=side?mx-10:VW-6;
-    const top=side?6:small?155+(VH<680?62:98):pad+148;
+    const top=side?6:small?155+(VH<680?70:98):pad+148;
     const bottom=side?sy-10:small?sy-70:VH-pad-140;
     T=Math.max(14,Math.floor(Math.min(T,(right-left)/(arena.w+.5),(bottom-top)/(arena.h+.8))));
     x=(left+right)/2;
@@ -43,19 +43,21 @@ function encounterBox(view,intro) {
   const w=Math.min(banner?394:small?260:300,wide?room:side?heroW:VW-20);
   const x=wide?clamp(Math.round((VW-w)/2),left,right-w):side?pad:Math.round((VW-w)/2);
   const y=side?pad+heroH+10:wide?18:155;
-  const preferred={x,y,w,h:banner && w>=240?86:52};
-  if (side || !critical.some(r=>overlaps(preferred,r,10))) return preferred;
+  const h=62;
+  const preferred={x,y,w,h:banner && w>=240?86:h};
+  if (!critical.some(r=>overlaps(preferred,r,8)) &&
+      !view.blocked.some(r=>overlaps(preferred,r))) return preferred;
   // Campaign guardians can approach from any direction. Prefer a smaller
   // card beside the action over masking the enemy, a warning or the seal.
   const width=Math.min(heroW,260);
   for (const pos of [
-    {x:pad,y:pad+heroH+10,w:width,h:52},
-    {x:VW-pad-width,y:pad+view.ms*H+77,w:width,h:52},
-    {x:VW-pad-width,y:sy-68,w:width,h:52}
+    {x:pad,y:pad+heroH+10,w:width,h},
+    {x:VW-pad-width,y:pad+view.ms*H+77,w:width,h},
+    {x:VW-pad-width,y:sy-h-12,w:width,h}
   ]) {
     if (pos.y+pos.h<sy && ![...view.blocked,...critical].some(r=>overlaps(pos,r))) return pos;
   }
-  return labelBox(VW/2,y+26,Math.min(width,196),52,sy-8,[...view.blocked,...critical]);
+  return labelBox(VW/2,y+h/2,Math.min(width,196),h,sy-8,[...view.blocked,...critical]);
 }
 
 // Try close positions first, then adjacent rows. Labels never occupy the
@@ -116,8 +118,12 @@ function drawMapLabels(view) {
   for(const f of floats){
     const rise=soundOptions.reduced?0:(1-f.life)*.8;
     ctx.globalAlpha=clamp(f.life*1.6,0,1);
-    label(f.txt,(f.x+.5)*T-camX,(f.y-.28-rise)*T-camY,
-      f.col,clamp(Math.round(T*.36),12,24));
+    // Give effects a preferred row before resolving collisions with nearby
+    // actors, status counters, other hits and the HUD.
+    const size=clamp(Math.round(T*.36),12,24);
+    const row=f.kind==='gear' ? 1 : f.kind==='status' ? -1 : 0;
+    label(f.txt,(f.x+.5)*T-camX,(f.y-.5-rise)*T-camY+row*(size+12),
+      f.col,size);
   }
   ctx.restore();
 }

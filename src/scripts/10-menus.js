@@ -51,7 +51,7 @@ function header(title, badge) {
   if (menu !== 'level') {
     const purse = el('span','purse');
     purse.append(art('coin'), String(player.gold));
-    const exit = control('×','exit',closeMenu);
+    const exit = control('×','exit',dismissMenu);
     exit.setAttribute('aria-label','Close');
     head.append(purse,exit);
   }
@@ -182,6 +182,21 @@ function refreshMenu(message, item) {
     body.append(statsPanel);
     drawSkillTree(body);
     dialog.append(body);
+  } else if (menu==='invite') {
+    header('Skill point earned','star');
+    const portraits=el('div','paths');
+    for (const [id,path] of Object.entries(PATHS)) {
+      if (path.hero!==player.hero) continue;
+      const card=el('div','');
+      card.style.color=path.color;
+      card.append(art(id),el('strong','',path.name),el('small','',path.power));
+      portraits.append(card);
+    }
+    body.append(portraits,el('p','','Compare paths for free. You can save your point and open Skills later with T.'));
+    const footer=el('footer');
+    footer.append(control('Maybe later','',()=>answerSkillInvite(false)),
+      control('Open Skills  ·  T','primary',()=>answerSkillInvite(true)));
+    dialog.append(body,footer);
   } else if (menu==='site') {
     drawSiteMenu(body,activeSite,message);
   } else if (menu==='skills') {
@@ -214,17 +229,22 @@ function refreshMenu(message, item) {
   body.scrollTop = menu==='story'?0:scroll;
   if(menu==='story')dialog.querySelector('.primary').focus({preventScroll:true});
 }
+function dismissMenu() {
+  if (menu==='invite') answerSkillInvite(false);
+  else closeMenu();
+}
 dialog.addEventListener('cancel', e => {
   e.preventDefault();
   if (menu==='story') advanceChapter(true);
-  else if (menu !== 'level') closeMenu();
+  else if (menu !== 'level') dismissMenu();
 });
 dialog.addEventListener('click', e => {
   if (e.target !== dialog || menu==='story' || menu === 'level') return;
   const r = dialog.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeMenu();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dismissMenu();
 });
 function syncMenu() {
+  if (state==='play' && !menu && player.skillInvite) openMenu('invite');
   if (!menu || (state !== 'play' && menu!=='story')) {
     if (dialog.open) dialog.close();
     displayedMenu = null;

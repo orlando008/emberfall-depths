@@ -84,14 +84,12 @@ function drawMiniTerrain(x,y,ms){
 function mini(x,y,ms,compact,now){
  const w=W*ms,h=H*ms;
  panel(x-10,y-36,w+20,h+67);
- const mark=dungeon.aura==='curse'?'Cursed':dungeon.aura==='blessing'?'Blessed':'';
- const rule=dailyRule(),risk=rule && extraMeleeDamage();
- const caption=risk ? (mark?mark+' · ':'')+'Take +'+risk+' melee' : mark || rule?.name || realm().name;
- const ink=risk || mark==='Cursed'?'#ff9aaf':mark || rule?'#8cf1c3':realm().color;
- type(caption,x+w/2,y+h+15,ink,compact?12:15,'center',serif,true,w-4);
+ type(realm().name,x+w/2,y+h+15,realm().color,compact?12:15,'center',serif,true,w-4);
  const label=player.journey?stageLabel(player,depth):(compact?'D':'Depth ')+depth+' · '+mode().name;
- type(label,x+2,y-17,mode().color,compact?11:14,'left',sans,true,w-(compact?38:66));
- type(compact && player.journey!=='daily'?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');
+ const counter=compact && player.journey!=='daily'?'Lv '+player.lvl:'Turn '+turn;
+ const counterW=counter.length*7.3;
+ type(label,x+2,y-17,mode().color,compact?11:14,'left',sans,true,w-counterW-10);
+ type(counter,x+w-3,y-17,mutedInk,12,'right');
  rect(x-1,y-1,w+2,h+2,'#4d5261');
  drawMiniTerrain(x,y,ms);
  for(const site of dungeon.sites)if(seen[site.k])diamond(x+(site.k%W+.5)*ms,y+((site.k/W|0)+.5)*ms,ms*1.7,SITES[site.kind].color);
@@ -105,6 +103,23 @@ function mini(x,y,ms,compact,now){
  for(const m of monsters)if(vis[idx(m.x,m.y)])rect(x+m.x*ms,y+m.y*ms,ms,ms,'#ff414b');
  const px=x+(player.x+.5)*ms,py=y+(player.y+.5)*ms;
  glow(px,py,12+2*Math.sin(now/210),'#33ffd6',.83);diamond(px,py,7,'#07474d');diamond(px,py,5,'#fff');
+}
+function drawConditions(view){
+ const rule=dailyRule(),aura=dungeon.aura;
+ if(!rule && !aura)return;
+ const risk=extraMeleeDamage(), lines=[];
+ if(rule)lines.push([rule.name,gold]);
+ if(aura==='blessing')lines.push(['Blessed · +2 ATK / DEF',cyan]);
+ if(aura==='curse')lines.push(['Cursed','#ff9aaf']);
+ if(risk)lines.push(['Take +'+risk+' melee damage','#ff9aaf']);
+ const {pad,heroW,heroH,sy}=view;
+ const w=Math.min(heroW,176),h=lines.length*17+10;
+ const box=labelBox(pad+w/2,pad+heroH+9+h/2,w,h,sy-6,[...view.blocked,...view.critical,...buttons]);
+ if(!box)return;
+ view.blocked.push(box);
+ rect(box.x,box.y,w,h,'#080f22f5');
+ rect(box.x,box.y,3,h,risk?'#ff9aaf':cyan);
+ lines.forEach(([text,color],i)=>type(text,box.x+11,box.y+14+i*17,color,13,'left',sans,true,w-18));
 }
 let help=false;
 function action(code){
@@ -142,7 +157,7 @@ function sound(x,y,s){
 // when the text or its layout changes. Discarded entries can be collected.
 const wrappedMessages=new WeakMap();
 function messages(x,y,w,rows,small){
- if(!log.length)return;
+ if(!log.length)return {x,y,w,h:0};
  const lh=small?17:21,size=small?12:14,last=log.at(-1),txt=[];
  ctx.font='bold '+size+'px '+sans;
  for(let i=Math.max(0,log.length-rows);i<log.length;i++){
@@ -223,6 +238,7 @@ function drawHUD(now,view){
      if(notice)view.blocked.push(notice);
      else drawGearNotice(now,small,mx);
    }
+   drawConditions(view);
  }
  cv.style.cursor=buttons.some(b=>pointer&&inside(b,pointer.x,pointer.y))?'pointer':'crosshair';
 }
@@ -316,7 +332,7 @@ function drawEnd(now){
  stats.forEach(([kind,n,label],i)=>{
    const u=-186+136*i;
    icon(kind,u,61,23);
-   type(n+' '+(n===1?label.replace(/s$/,''):label),u+19,62,milk,15,'left',mono,true,103);
+   type(n+' '+(n===1?label.replace(/s$/,''):label),u+19,62,milk,Math.max(15,Math.ceil(12/sc)),'left',sc<.8?sans:mono,true,103);
  });
  icon('ember',-159,109,25);
  type('+'+player.earned+' Embers this run   ·   '+profile.embers+' total',9,109,gold,16,'center',sans,true,304);
@@ -325,7 +341,7 @@ function drawEnd(now){
  mainButton(-113,171,211,48,'VISIT EMBERFALL',now);
  mainButton(113,171,211,48,'HALL OF HEROES',now);
  ctx.restore();
- if(VW/2-247*sc>56 || VH/2-218*sc>56) sound(VW-55,12,42);
+ sound(x+247*sc-55,y-218*sc+12,42);
  buttons.push({code:'village',x:x-219*sc,y:y+147*sc,w:211*sc,h:48*sc});
  buttons.push({code:'replay',x:x+7*sc,y:y+147*sc,w:211*sc,h:48*sc});
  cv.style.cursor=pointer&&buttons.some(b=>inside(b,pointer.x,pointer.y))?'pointer':'default';

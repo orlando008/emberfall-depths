@@ -90,3 +90,15 @@
 #menu .restock .actions { width:100%; }
 #menu .restock button { flex:1 0 auto; }
 #menu .restock-note { color:var(--brass); text-align:center; margin:14px 0 8px; }
+#menu.invite .paths {display:flex;gap:10px;text-align:center}
+#menu.invite .paths div {flex:1;display:grid;gap:5px;justify-items:center;padding:10px 0;background:#0b1224;border:1px solid #384660;border-radius:5px}
+#menu.invite .paths canvas {width:64px;height:64px;image-rendering:pixelated}
+#menu.invite .paths strong {font: bold 17px Georgia,serif}
+#menu.invite p {text-wrap:balance;margin:14px 2px 0;color:#dbe4fb;line-height:1.45}
+#menu.invite footer button {flex:1}
+@media(max-height:420px) {
+  #menu.invite .paths canvas {width:36px;height:36px}
+  #menu.invite .paths div {padding:4px 0;gap:2px}
+  #menu.invite .body {padding:6px}
+  #menu.invite p {margin-top:5px}
+}
