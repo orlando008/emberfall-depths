@@ -58,3 +58,9 @@
   #hall .trial-settings label {flex-direction:column;flex:1}
   #hall .milestones small {font-size:9px;letter-spacing:-.7px}
 }
+.daily-rule {
+  padding:8px 10px;border-left:3px solid #72f7d4;background:#112e38;color:#d5f9f0;
+  font:14px/1.35 Arial,sans-serif;overflow-wrap:anywhere
+}
+.daily-rule b {color:#80ffdc}
+#hall .reset {font:12px/1.4 Arial,sans-serif;color:#bacde6;margin:7px 0}

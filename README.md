@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 17 — Soundtrack and class sound effects](docs/phase17.md). See [Roadmap 3.0](ROADMAP.md) for upcoming work.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 18 — Puzzles, optional encounters and Daily challenges](docs/phase18.md). See [Roadmap 3.0](ROADMAP.md) for upcoming work.
 
 ## Sound and motion
 
@@ -10,7 +10,7 @@ Music and effects have separate volume controls. Open **Follow the game** to pre
 
 Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible. With reduced motion on, damage numbers fade in place.
 
-The score plays offline using Web Audio. No downloads or audio packs are needed after extracting the game.
+The [score](docs/phase17.md) plays offline using Web Audio. No downloads or audio packs are needed after extracting the game.
 
 | Scene | Original theme |
 | --- | --- |
@@ -115,10 +115,12 @@ Open **Hall of Heroes → Challenges**. Choose a hero and difficulty for Boss Ru
 
 | Challenge | Goal and rules | Personal record |
 | --- | --- | --- |
-| Daily challenge | Defeat the Iron Warden and exit floor 3. The UTC date on your device determines the hero, starting bonus and three floors on Normal. Play offline and retry as often as you like. The first clear for each date earns 3 extra Embers. | Fewest turns per date |
+| Daily challenge | Defeat the Iron Warden and exit floor 3. The UTC date on your device determines the hero, starting bonus, special rule and three floors on Normal. The Challenges card shows the next reset in local time. Play offline and retry as often as you like. The first clear for each date earns 3 extra Embers. | Fewest turns per date |
 | Boss Rush | Fight the nine guardians in order. The gate between arenas heals 35% of maximum HP, clears poison, resets powers and improves equipment. Bosses 3, 6 and 9 each pay 1 Ember on Normal, 2 on Hard or 3 on Nightmare. Pick up the Dawn Ember to earn 1 timber and one guardian credit for the Guild bounty. | Guardians beaten and fewest turns to victory |
 | Endless | Collect the Amulet at depth 10 as usual. After the Eclipse King, the stairs lead to a new version of depths 11–25. Each repeat adds 25% of base enemy HP, 4 attack and 2 defense. | Highest floor reached across all loops |
 | New Game Plus | Win the 25-floor campaign to unlock a harder campaign. Start at level 7 with six skill points and a copy of your last winning weapon adapted to your class. Phase 11 winners receive a top-tier Epic weapon until their next campaign victory. Completing the run earns the usual victory bonus plus 5 Embers. | Total clears |
+
+See [Daily rules](docs/phase18.md#daily-challenge) for the five rotating conditions. Open Equipment to review the rule during a run. The minimap shows extra incoming melee damage while a penalty is active, including any shrine curse.
 
 Daily challenges and Boss Rush use fixed starting equipment without Legacy or Temple bonuses. Endless and New Game Plus include those bonuses. Challenges leave prepared supplies, companions, town weapons and Treasury gear for the campaign. Kills, boss rewards, contracts and achievements still count. Campaign wins and best depth stay separate.
 
@@ -163,10 +165,10 @@ Look for a floating diamond over an encounter. Move into the object or tap it to
 
 | Encounter | What to look for | What happens |
 | --- | --- | --- |
-| Shrine of Embers | A glowing altar on odd depths | Invoke it for a two-in-three chance of +2 ATK and +1 DEF. Otherwise a curse adds 2 damage to incoming melee hits. Both effects expire on descent. |
+| Shrine of Embers | A glowing altar on odd depths | Inspect the offer for free. A blessing grants +2 ATK and +1 DEF. A curse restores full health and cures poison immediately, then adds 2 damage to incoming melee hits. Stat changes expire on descent. |
 | Stranded scout | A wounded adventurer on even depths | Spend one potion to rescue the scout and earn 2 Embers and a Scroll of Mapping. |
-| Hall of Seals | A blue obelisk and a floor mosaic | Read the clues and press Sun, Moon and Leaf in the correct order. A wrong answer resets the seals. Solving the puzzle opens a passage through the wall and awards a gemstone. |
-| Gilded Sentinel | A gold warrior on depths 2, 5, 8, 10, 12, 15, 18, 21 and 24 | Choose whether to awaken this miniboss. Step away from its marked Sunburst. Defeat it to earn an Epic or Legendary weapon or armor. The Sentinel never seals the stairs. |
+| Hall of Seals | A blue obelisk and a floor mosaic | Start with Sun, Moon and Leaf. From depth 4, Star joins the puzzle. Use Undo to revise your sequence before the fourth press. A wrong answer resets the seals. Solving the puzzle opens a passage through the wall and awards a gemstone. |
+| Gilded Sentinel | A gold warrior on depths 2, 5, 8, 10, 12, 15, 18, 21 and 24 | Check its stats and Sunburst damage before accepting. Step away from marked tiles. Win a healing potion and an Epic or Legendary weapon or armor. The Sentinel never seals the stairs. |
 
 The game saves your partial puzzle answers, shrine outcome, rescued scouts and active encounters with the floor. Phase 8 saves keep their current layout. Descend to generate the first floor with the new encounters.
 
@@ -333,7 +335,7 @@ There is no build step or package install.
 
 With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence, reading and skipping chapters, mid-scene saves, the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
 
-Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Each route also reports total bottles found, bought, awarded by guardians and used, plus HP restored by potions, powers, springs, regeneration and level-ups. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
+Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Each route also reports total bottles found, bought, awarded by guardians and used, plus HP restored by potions, powers, Daily rules, springs, regeneration and level-ups. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
 To simulate a specialization, pass the hero, difficulty, starting upgrades and path, for example `node tools/balance.cjs 24 mage nightmare fresh frost`. Use `paladin` or `berserker` for Knight, `assassin` or `ranger` for Rogue, and `pyro` or `frost` for Mage. The simulated player learns the power, one rank in each branch, the mastery and then the remaining ranks.
 

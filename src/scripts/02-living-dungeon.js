@@ -21,6 +21,36 @@ const SITES={
   duel:{name:'Gilded Sentinel',color:'#ffe28c'}
 };
 const RUNES=['Sun','Moon','Leaf'];
+const DEEP_RUNES=[...RUNES,'Star'];
+
+// Clue indices refer to the solution, never to the display order. Keep
+// three-seal inscriptions readable on suspended floors from older versions.
+const INSCRIPTIONS=[
+  [['before',0,1],['apart',0,2],['far',0,3]],
+  [['next',2,3],['before',0,2],['follows',1,2]],
+  [['inner',1],['follows',2,3],['follows',0,1]],
+  [['far',0,2],['before',1,3],['next',1,2],['before',0,1]],
+  [['inner',2],['next',0,1],['apart',1,3],['before',1,3]],
+  [['end',3],['far',0,3],['before',1,3],['far',0,2]]
+];
+const sealEntry=site=>site.order.length===4 ? site.entry : site.order.slice(0,site.progress);
+function sealClues(site) {
+  const order=site.order;
+  if(order.length===3)return [order[0]+' goes first.',order[2]+' follows '+order[1]+'.'];
+  const pattern=INSCRIPTIONS[(depth>=11?3:0)+site.k%3];
+  return pattern.map(([kind,i,j])=>{
+    const a=order[i],b=order[j];
+    switch(kind){
+      case 'before':return a+' comes before '+b+'.';
+      case 'apart':return 'One seal lies between '+a+' and '+b+'.';
+      case 'far':return a+' never touches '+b+'.';
+      case 'next':return a+' touches '+b+'.';
+      case 'follows':return b+' immediately follows '+a+'.';
+      case 'inner':return a+' is neither first nor last.';
+      case 'end':return a+' is first or last.';
+    }
+  });
+}
 const EVENTS=['cache','spring','swarm'];
 const freshDungeon=()=>({sites:[],aura:null,mimic:null,event:null});
 let dungeon=freshDungeon(), activeSite=null;
@@ -93,7 +123,11 @@ function placeSite(kind,roomsToTry) {
       const pool=[...RUNES];
       site.order=[];
       while (pool.length) site.order.push(pool.splice(R(0,pool.length-1),1)[0]);
-      site.progress=0;
+      // Insert the fourth seal without advancing the seeded loot stream.
+      if(depth>3){
+        site.order.splice((site.k+depth)%4,0,'Star');
+        site.entry=[];
+      } else site.progress=0;
     }
     map[site.k]=SITE;
     dungeon.sites.push(site);
@@ -176,13 +210,28 @@ function chooseSite(site,choice) {
       !canStep(player.x,player.y,x-player.x,y-player.y,true)) return false;
   let cue='spring',message;
   if (kind==='puzzle') {
-    if (!RUNES.includes(choice)) return false;
-    if (site.order[site.progress]!==choice) {
-      site.progress=0;
+    const deep=site.order.length===4,entry=sealEntry(site);
+    if(deep && choice==='undo' && entry.length){
+      entry.pop();
+      checkpoint();
+      return 'Last seal removed.';
+    }
+    if (!site.order.includes(choice) || entry.includes(choice)) return false;
+    entry.push(choice);
+    // The introduction checks each press. Later halls judge the whole
+    // sequence together so the first three presses reveal no answers.
+    const complete=entry.length===site.order.length;
+    if ((!deep || complete) && entry.some((id,i)=>id!==site.order[i])) {
+      if(deep)site.entry=[];
+      else site.progress=0;
       sfx('miss');checkpoint();
       return 'The seals reset. Try another order.';
     }
-    if (++site.progress<3) {sfx('socket');checkpoint();return 'The seal lights up.';}
+    if (!complete) {
+      if(!deep)site.progress=entry.length;
+      sfx('socket');checkpoint();
+      return deep ? entry.join(' → ') : 'The seal lights up.';
+    }
     map=map.slice();
     for (const n of site.tunnel) {map[n]=FLOOR;torches.delete(n);}
     const gem=pick(Object.keys(GEMS));
@@ -201,14 +250,18 @@ function chooseSite(site,choice) {
   } else if (kind==='shrine') {
     dungeon.aura=site.fate;
     const cursed=site.fate==='curse';
-    message=cursed?'Cursed! Take 2 extra melee damage this floor.':'Blessed! +2 ATK and +1 DEF this floor.';
+    if(cursed){
+      player.poison=0;
+      restoreHealth(player.maxhp);
+    }
+    message=cursed?'Health restored. Cursed! +2 melee damage taken this floor.':'Blessed! +2 ATK and +1 DEF this floor.';
     cue=cursed?'curse':'blessing';
   } else if (kind==='duel') {
     const m=spawn('sentinel',x,y);
     m.arena=rooms[site.room];
     m.stunned=true;
     cue='arrival';
-    message='The Sentinel awakens! Defeat it for Epic or better gear.';
+    message='The Sentinel awakens! Win a potion and Epic or better gear.';
   }
   map[k]=FLOOR;
   dungeon.sites.splice(dungeon.sites.indexOf(site),1);
@@ -272,6 +325,8 @@ function specialReward(m) {
     sfx('gold');
     addMsg('Caught! +'+12*depth+' gold and a '+GEMS[gem].name+'.','#ffdc73');
   } else if (m.type==='sentinel') {
+    player.potions++;
+    addMsg('Sentinel defeated! +1 healing potion.','#8cf1c3');
     collectGear(makeGear(pick(['weapon','armor']),true,false,3));
     sfx('rare');
   } else if (m.elite) {
@@ -297,8 +352,14 @@ function validDungeon(d) {
         !inRoom(d.rooms[s.room],s.k%W,s.k/W|0)) return false;
     if (s.kind==='shrine') return ['blessing','curse'].includes(s.fate);
     if (s.kind!=='puzzle') return true;
-    if (!validCount(s.progress,2) || !Array.isArray(s.order) || s.order.length!==3 ||
-        !RUNES.every(id=>s.order.includes(id)) || !Array.isArray(s.tunnel) || !s.tunnel.length || s.tunnel.length>6) return false;
+    if (!Array.isArray(s.order)) return false;
+    const runes=d.depth>3 && s.order.length===4 ? DEEP_RUNES : RUNES;
+    if (runes===DEEP_RUNES) {
+      if(!Array.isArray(s.entry) || s.entry.length>3 || new Set(s.entry).size!==s.entry.length ||
+          !s.entry.every(id=>runes.includes(id)))return false;
+    } else if(!validCount(s.progress,2))return false;
+    if (s.order.length!==runes.length ||
+        !runes.every(id=>s.order.includes(id)) || !Array.isArray(s.tunnel) || !s.tunnel.length || s.tunnel.length>6) return false;
     const step=s.tunnel[0]-s.k;
     return [1,-1,W,-W].includes(step) && s.tunnel.every((k,i)=>k===s.k+step*(i+1) &&
       k%W>0 && k%W<W-1 && k>W && k<W*(H-1) && d.map[k]===WALL);

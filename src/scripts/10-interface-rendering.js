@@ -56,7 +56,10 @@ function mini(x,y,ms,compact,now){
  const w=W*ms,h=H*ms;
  panel(x-10,y-36,w+20,h+67);
  const mark=dungeon.aura==='curse'?'Cursed':dungeon.aura==='blessing'?'Blessed':'';
- type(mark || realm().name,x+w/2,y+h+15,mark?(mark==='Cursed'?'#ff9aaf':'#8cf1c3'):realm().color,compact?12:15,'center',serif,true,w-4);
+ const rule=dailyRule(),risk=rule && extraMeleeDamage();
+ const caption=risk ? (mark?mark+' · ':'')+'Take +'+risk+' melee' : mark || rule?.name || realm().name;
+ const ink=risk || mark==='Cursed'?'#ff9aaf':mark || rule?'#8cf1c3':realm().color;
+ type(caption,x+w/2,y+h+15,ink,compact?12:15,'center',serif,true,w-4);
  const label=player.journey?stageLabel(player,depth):(compact?'D':'Depth ')+depth+' · '+mode().name;
  type(label,x+2,y-17,mode().color,compact?11:14,'left',sans,true,w-(compact?38:66));
  type(compact && player.journey!=='daily'?'Lv '+player.lvl:'Turn '+turn,x+w-3,y-17,mutedInk,12,'right');

@@ -52,8 +52,9 @@ SPR.Sun=crest(['.......Y','..Y....Y','...Y....','.....yyy','....yYYw','...yYYww'
 SPR.Moon=sprite(['......wws....','....wss......','...wsc.......','..wwc........','.wwsc........','.wssc........','.wssc.......s','.sssc......ss','..sssc....ss.','..csssssssc..','...Bcccccc...','.....BBB.....'],{},18);
 SPR.Leaf=sprite(['..........LLG','......LLLLGGL','....LLGGGGLlL','...LLGGGllLLL','..LLGGllLLLll','.LLGGllLLLll.','.LLGllLLLlll.','.LLllLLllll..','.LllLllggg...','..llgggg.....','.ll..........','ll...........'],{},18);
 
-// Cache the three inlaid seals across nine floor tiles. Each tile only
-// reveals its portion of the mosaic when seen.
+SPR.Star=SPR.star;
+
+// Each of the nine floor tiles reveals its portion of the mosaic when seen.
 function sealMosaic(g,dx,dy) {
   g.save();
   g.beginPath();g.rect(0,16,32,32);g.clip();
@@ -66,9 +67,12 @@ function sealMosaic(g,dx,dy) {
   for (let i=0;i<24;i++) {
     g.rotate(Math.PI/12);g.fillStyle='#b4dfff';g.fillRect(-1,39,2,2);
   }
-  for (const [id,x,y] of [['Sun',0,-26],['Moon',-23,13],['Leaf',23,13]]) {
+  const four=dungeon.sites.some(s=>s.kind==='puzzle' && s.order.length===4);
+  const seals=four ? [['Sun',0,-26],['Star',26,0],['Moon',0,26],['Leaf',-26,0]] :
+    [['Sun',0,-26],['Moon',-23,13],['Leaf',23,13]];
+  for (const [id,x,y] of seals) {
     g.fillStyle='#172342';g.beginPath();g.arc(x,y,11,0,Math.PI*2);g.fill();
-    g.globalAlpha=.8;g.drawImage(SPR[id].img,x-9,y-9);
+    g.globalAlpha=.8;g.drawImage(SPR[id].img,x-9,y-9,18,18);
   }
   g.restore();
 }

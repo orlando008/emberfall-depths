@@ -23,6 +23,7 @@ function newGame(hero='knight',difficulty='normal',journey,day=currentDay()) {
   genLevel();
   recordFloor();
   addMsg(trialIntro() || campaignGoal(), '#ffd24a');
+  if (journey==='daily') addMsg(dailySummary(),'#72f7d4');
   if (depth===1) beginChapter();
   checkpoint();
 }
@@ -31,7 +32,10 @@ function descend() {
   const journey=player.journey;
   if (menu || (depth>=MAXD && journey!=='endless')) return;
   if (stairsSealed()) { addMsg(sealHint(), '#ffac70'); return; }
-  if (journey==='daily' && depth===3) return win();
+  if (journey==='daily') {
+    if (depth===3) return win();
+    dailyHealing('gate');
+  }
   if (journey==='rush')depth=RUSH_DEPTHS[RUSH_DEPTHS.indexOf(depth)+1];
   else if(depth===MAXD){player.cycle++;depth=11;}
   else depth++;
@@ -64,6 +68,7 @@ function kill(m) {
   monsters.splice(index,1); player.kills++; recordKill(m);
   burst(m.x, m.y, m.boss ? '#a060ff' : '#c8c0d8', m.boss ? 40 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
+  if(player.journey==='daily')dailyHealing('kill');
   const drain=player.drain+gearBonuses().drain;
   if (legendary('ring')) {
     player.readyTurn=Math.max(0,player.readyTurn-1);
@@ -128,7 +133,7 @@ function attack(a, d, weakened=false) {
   if (isP) dmg+=meleeBonus(d);
   else if (weakened) dmg=Math.max(1,dmg-bleedReduction());
   else if (player.path==='frost' && skillCooldown()) dmg=Math.max(1,dmg-player.passive);
-  if (!isP && dungeon.aura==='curse') dmg+=2;
+  if (!isP) dmg+=extraMeleeDamage();
   if (!isP && legendary('armor') && player.hp<=player.maxhp*.3) dmg=Math.ceil(dmg/2);
   d.hp -= dmg; d.flash = 1;
   if (!isP && a.elite==='leech') {

@@ -18,33 +18,40 @@ function drawSiteMenu(body,site,message) {
     } else syncMenu();
   }
   if (kind==='puzzle') {
-    const [first,middle,last]=site.order;
-    line('Touch the seals in order to open a secret passage and claim a gemstone.');
+    body.classList.add('seals');
+    const runes=site.order.length===4?DEEP_RUNES:RUNES;
+    line('Use each seal once to open a passage and win a gem.');
     const clue=el('div','inscription');
-    const lines=depth<=3 ? [last+' follows '+middle+'.',first+' comes before '+middle+'.'] :
-      depth<=6 ? [middle+' is neither first nor last.',last+' comes after '+first+'.'] :
-      [first+' and '+last+' never touch.',first+' cannot be last.'];
-    for (const text of lines) clue.append(el('div','',text));
+    for (const text of sealClues(site)) clue.append(el('div','',text));
     body.append(clue);
+    const entry=sealEntry(site);
     const row=el('div','runes');
-    for (const rune of RUNES) {
+    for (const rune of runes) {
       const b=control('','',()=>act(rune));
-      const i=site.order.indexOf(rune);
-      b.disabled=i<site.progress;
+      const i=entry.indexOf(rune);
+      b.disabled=i>=0;
       b.dataset.rune=rune;
       b.append(art(rune),el('strong','',(b.disabled?(i+1)+' · ':'')+rune));
       row.append(b);
     }
-    const status=el('p','rune-feedback',message || 'A wrong seal resets the sequence.');
+    const hint=runes===DEEP_RUNES ? (entry.length ? entry.join(' → ') : 'All four seals are checked together.') :
+      'A wrong seal resets the sequence.';
+    const status=el('p','rune-feedback',message || hint);
     status.setAttribute('role','status');
     body.append(row,status);
   } else {
     let label,disabled=false;
     if (kind==='shrine') {
-      line('An ember floats above the altar. Its magic lasts until you descend.');
-      body.append(el('p','bright','2 in 3 · Blessing grants +2 ATK and +1 DEF.'),
-        el('p','risk','1 in 3 · Curse adds 2 damage to every melee hit you take.'));
-      label='Invoke the shrine';
+      if(site.fate==='curse'){
+        line('The flame demands a price. You have '+player.hp+' / '+player.maxhp+' HP.');
+        body.append(el('p','bright','Restore all HP and cure poison now.'),
+          el('p','risk','Take 2 extra damage from each melee hit until you descend.'));
+        label='Accept the curse';
+      } else {
+        line('The flame offers a blessing until you descend.');
+        body.append(el('p','bright','Gain +2 ATK and +1 DEF.'));
+        label='Take the blessing';
+      }
     } else if (kind==='rescue') {
       line(depth>10?'“Mara sent me to mark the way home. Spare a potion? I’ll give you my map.”':
         '“I know the way out, but I can barely stand. Can you spare a healing potion?”');
@@ -52,8 +59,11 @@ function drawSiteMenu(body,site,message) {
       label=player.potions?'Give 1 potion · '+player.potions+' carried':'Return with a potion';
       disabled=!player.potions;
     } else {
-      line('A golden warrior guards an old suit of armor and a rack of weapons.');
-      line('Awaken it to fight for Epic or Legendary gear. Dodge its Sunburst by stepping away from the red tiles.');
+      const stats=monsterStats('sentinel');
+      line(stats.maxhp+' HP · '+stats.atk+' ATK · '+stats.def+' DEF');
+      body.append(el('p','risk','Sunburst deals '+strikeDamage(MON.sentinel.skill)+' damage at your current defense. Leave the marked tiles.'),
+        el('p','bright','Win a healing potion and an Epic or Legendary weapon or armor.'));
+      line('You can skip this duel. It never seals the stairs.');
       label='Challenge the Sentinel';
     }
     const accept=control(label,'primary',()=>act(kind));
@@ -61,6 +71,11 @@ function drawSiteMenu(body,site,message) {
     body.append(accept);
   }
   const footer=el('footer');
+  if(kind==='puzzle' && site.order.length===4){
+    const undo=control('Undo','',()=>act('undo'));
+    undo.disabled=!site.entry.length;
+    footer.append(undo);
+  }
   footer.append(el('span','',kind==='puzzle'?'Solving costs one turn.':'Accepting costs one turn.'),control('Leave','',closeMenu));
   dialog.append(body,footer);
 }

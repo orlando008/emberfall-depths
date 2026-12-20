@@ -40,8 +40,16 @@ function startTrial(id,day) {
   cancel.focus();
 }
 
+let resetTimer;
 function challengeCards(body) {
   const t=profile.trials,day=currentDay(),plan=dailyPlan(day);
+  // Refresh an open list at UTC midnight. Never replace a confirmation
+  // or interrupt a run. startTrial also rechecks the date after tab sleep.
+  clearTimeout(resetTimer);
+  resetTimer=setTimeout(()=>{
+    if(heroHall.open && hallPage==='trials' && body.isConnected)
+      showHall('trials','A new daily challenge is ready.');
+  },Math.max(0,dailyReset(day)-Date.now())+50);
   if(profile.challenge)body.append(resumeButton(profile.challenge));
   const settings=el('div','trial-settings');
   function choose(label,options,current,changed){
@@ -56,7 +64,7 @@ function challengeCards(body) {
   choose('Difficulty',MODES,selectedMode,value=>selectedMode=value);
   settings.append(el('small','','Daily rules are fixed.'));
   const copy={
-    daily:[day+' UTC · '+HEROES[plan.hero].name,'Normal · '+DAILY_KITS[plan.kit].detail+'. Defeat the Warden and exit floor 3 in as few turns as possible.',
+    daily:[day+' UTC · '+HEROES[plan.hero].name+' · Normal',DAILY_KITS[plan.kit].detail+'. Defeat the Warden and exit floor 3 in the fewest turns.',
       Object.hasOwn(t.days,day)?'Best · '+t.days[day]+' turns':'First clear today · +3 Embers'],
     rush:['9 arenas · Standard gear','Gates heal 35%, reset powers and improve gear. Every third boss pays 1, 2 or 3 Embers on Normal, Hard or Nightmare. Clear all nine for 1 timber.',
       t.rushTurns!==null?'Best · '+t.rushTurns+' turns':'Best · '+t.rushBest+' of 9 bosses'],
@@ -77,7 +85,15 @@ function challengeCards(body) {
     action.setAttribute('aria-label',(locked?'Locked · ':'Start ')+spec.name);
     const foot=el('div','trial-foot');
     foot.append(el('small','',stat),action);
-    card.append(trialBanner(id),title,el('small','',tag),el('span','desc',desc),foot);
+    card.append(trialBanner(id),title,el('small','',tag),el('span','desc',desc));
+    if(id==='daily'){
+      const rule=el('div','daily-rule');
+      rule.append(el('b','',plan.rule.name),' · '+plan.rule.detail);
+      const reset=el('time','reset','Local reset · '+localResetLabel(day));
+      reset.dateTime=dailyReset(day).toISOString();
+      card.append(rule,reset);
+    }
+    card.append(foot);
     grid.append(card);
   }
   body.append(settings,grid);

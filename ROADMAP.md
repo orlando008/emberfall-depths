@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 3.0
 
-Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13), [14](#phase-14), [15](#phase-15) and [16](#phase-16) are complete. **[Phase 17](#phase-17) is ready for playtesting.** Phase 18 is planned.
+Phases [1–5](#completed-phases), [6–12](#second-development-cycle), [13](#phase-13), [14](#phase-14), [15](#phase-15), [16](#phase-16) and [17](#phase-17) are complete. **[Phase 18](#phase-18) is ready for playtesting.**
 
 ## Third development cycle
 
@@ -100,6 +100,8 @@ See the [listening guide and verification notes](docs/phase17.md). Use **Sound &
 ## Phase 18
 
 ### Puzzles, optional encounters, and the Daily challenge
+
+See the [Phase 18 screenshots, Daily rules and verification notes](docs/phase18.md).
 
 - Expand the Hall of Seals with clues that require combining information. Keep an introductory puzzle and give later variants one deducible solution each.
 - Show the stakes before players accept a shrine curse or optional duel. Make the reward worth considering when supplies are low. Keep a clear route past each encounter.
