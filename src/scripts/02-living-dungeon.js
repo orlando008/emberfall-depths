@@ -117,7 +117,7 @@ function populateDungeon(others) {
   for (let i=0;i<(depth>=5?2:1) && regular.length;i++) {
     makeElite(regular.splice(R(0,regular.length-1),1)[0],pick(Object.keys(ELITES)));
   }
-  if (depth===1 || Math.random()<.45) {
+  if (depth===1 || gameRandom()<.45) {
     for (let i=0;i<8;i++) {
       const p=freeIn(pick(others));
       if (!p || traps.has(idx(p.x,p.y)) || hazards.has(idx(p.x,p.y))) continue;
@@ -125,7 +125,7 @@ function populateDungeon(others) {
       break;
     }
   }
-  if (depth>=2 && (depth===2 || Math.random()<.38)) {
+  if (depth>=2 && (depth===2 || gameRandom()<.38)) {
     const chests=items.filter(it=>map[idx(it.x,it.y)]===CHEST && others.some(r=>inRoom(r,it.x,it.y)));
     if (chests.length) {
       const it=pick(chests);

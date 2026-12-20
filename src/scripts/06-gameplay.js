@@ -1,33 +1,48 @@
 'use strict';
 // ================= Game flow =================
-function newGame(hero='knight',difficulty='normal') {
+function newGame(hero='knight',difficulty='normal',journey,day=currentDay()) {
+  if (journey!==undefined && !known(TRIALS,journey))return;
+  if (journey==='plus' && !profile.feats.includes('dawn'))return;
+  if (journey==='daily'){
+    if(!validDay(day))return;
+    hero=dailyPlan(day).hero;difficulty='normal';
+  }
   if (!Object.hasOwn(HEROES,hero) || !Object.hasOwn(MODES,difficulty)) return;
-  const spec=HEROES[hero], perks=profile.upgrades;
+  const spec=HEROES[hero], perks=journey==='daily' || journey==='rush' ? {heart:0,purse:0,map:0,flask:0} : profile.upgrades;
   const health=spec.hp+2*perks.heart;
-  profile.last=hero; profile.difficulty=difficulty;
+  if(!journey){profile.last=hero; profile.difficulty=difficulty;}
   featNotices=[];
   closeMenu(); gearNotice = null;
   help=false;facing=1;buttons=[];depth = 1; turn = 0; log = []; floats = []; parts = [];
   player = { x: 0, y: 0, rx: 0, ry: 0, hero, difficulty, ...freshSkills(), ...freshLoot(), earned: 0, readyTurn: 0, hp: health, maxhp: health, baseAtk: 3, baseDef: 0, lvl: 1, xp: 0, next: 20,
     pack: [], choices: [], critBonus: spec.crit, drain: 0,
     wpn: 1, arm: 0, wpnRarity: 0, armRarity: 0, gold: perks.purse*6, potions: 1+perks.flask, scrollMap: perks.map, scrollTele: 0, kills: 0, poison: 0, regen: 0, flash: 0, bt: 0, bx: 0, by: 0 };
-  prepareDescent();
+  if(journey){player.journey=journey;prepareTrial(day);}
+  else prepareDescent();
+  state='play';
   genLevel();
-  state = 'play'; recordFloor(); checkpoint();
-  addMsg('You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
+  recordFloor();checkpoint();
+  addMsg(trialIntro() || 'You enter the Emberfall Depths. Find the Amulet on depth 10.', '#ffd24a');
 }
 function descend() {
   if (map[idx(player.x, player.y)] !== STAIRS) { addMsg('There are no stairs here.', '#888'); return; }
-  if (depth>=MAXD || menu) return;
+  const journey=player.journey;
+  if (menu || (depth>=MAXD && journey!=='endless')) return;
   if (stairsSealed()) { addMsg(sealHint(), '#ffac70'); return; }
-  depth++; recordFloor(); sfx('stairs'); genLevel();
-  if (depth<MAXD && CHAPTERS[depth]) beginChapter();
+  if (journey==='daily' && depth===3) return win();
+  if (journey==='rush')depth=RUSH_DEPTHS[RUSH_DEPTHS.indexOf(depth)+1];
+  else if(depth===MAXD){player.cycle++;depth=11;}
+  else depth++;
+  recordFloor();sfx('stairs');genLevel();
+  if ((!journey || journey==='plus') && depth<MAXD && CHAPTERS[depth]) beginChapter();
   checkpoint();
   const boss = floorBoss();
-  const goal = depth === MAXD ? 'Defeat the Eclipse King and reclaim the Dawn Ember.' :
+  const goal = journey==='rush' ? 'Defeat the '+boss.name+'.' :
+    journey==='daily' && depth===3 ? 'Defeat the Warden and take the stairs to finish.' :
+    depth === MAXD && journey!=='endless' ? 'Defeat the Eclipse King and reclaim the Dawn Ember.' :
     depth===10 ? 'Defeat the Lich and take the Emerald Amulet.' :
     boss ? sealHint() : 'Find the stairs.';
-  addMsg(`${realm().name} · Depth ${depth}. ${goal}`, realm().color);
+  addMsg(`${realm().name} · ${stageLabel(player,depth)}. ${goal}`, realm().color);
 }
 function gainXP(n) {
   player.xp += n;
@@ -59,7 +74,7 @@ function kill(m) {
   }
   if (player.path==='ranger') player.skillReady=Math.max(0,player.skillReady-player.passive);
   gainXP(m.xp);
-  if (m.type==='lich' || m.type==='eclipse') {
+  if ((m.type==='lich' && player.journey!=='rush') || (m.type==='eclipse' && player.journey!=='endless')) {
     const final=m.type==='eclipse';
     items.unshift({x:m.x,y:m.y,kind:final?'dawn':'amulet',seen:true});
     addMsg(final?'The crown breaks! Pick up the Dawn Ember.':'Claim the Emerald Amulet to unlock the stairs.', '#7f7');
@@ -68,6 +83,10 @@ function kill(m) {
   if (m.boss) {
     player.gold += depth * 8;
     player.potions++;
+    if(player.journey==='rush'){
+      sfx('seal');addMsg('Arena clear! Take the stairs to heal and improve your equipment.','#ffd682');
+      return;
+    }
     if (m.type==='briar' || m.type==='drake' || depth>10) {
       const kind=m.type==='briar'?'weapon':pick(Object.keys(depth>10?SLOTS:ACCESSORIES));
       const relic=makeGear(kind,true,false,4);
@@ -82,7 +101,7 @@ function kill(m) {
     return;
   }
   if (specialReward(m) || itemAt(m.x, m.y)) return;
-  const r = Math.random();
+  const r = gameRandom();
   if (r < 0.32) items.push({ x: m.x, y: m.y, kind: 'gold', amt: R(3, 8) * depth, seen: true });
   else if (r < (depth <= 3 ? .38 : .35)) items.push({ x: m.x, y: m.y, kind: 'potion', seen: true });
 }
@@ -94,13 +113,13 @@ function attack(a, d, weakened=false) {
   }
   a.bx = Math.sign(d.x - a.x); a.by = Math.sign(d.y - a.y); a.bt = 1;
   const bonus=gearBonuses();
-  if (Math.random() > (isP ? 0.9 : 0.8-bonus.dodge/100)) {
+  if (gameRandom() > (isP ? 0.9 : 0.8-bonus.dodge/100)) {
     floatT(d.x, d.y, 'miss', '#aaa'); sfx('miss');
     addMsg(isP ? `You miss the ${d.name}.` : `The ${a.name} misses you.`, '#888'); return;
   }
   const atk = isP ? pAtk() : a.atk, def = d === player ? pDef() : d.def;
   let dmg = Math.max(1, atk - def + R(-1, 2));
-  const crit = Math.random() < (isP ? critChance(bonus)/100 : 0.08);
+  const crit = gameRandom() < (isP ? critChance(bonus)/100 : 0.08);
   if (crit) dmg = dmg*2 + (isP ? bonus.impact : 0);
   if (isP) dmg+=meleeBonus(d);
   else if (weakened) dmg=Math.max(1,dmg-3);
@@ -156,7 +175,7 @@ function pickup(it = itemAt(player.x, player.y)) {
       addMsg(CHRONICLES[key][0]+' · Read in Equipment or the Library.','#ffe498');
       break;
     }
-    case 'dawn': win();beginChapter();break;
+    case 'dawn': win();if(player.journey!=='rush')beginChapter();break;
   }
 }
 function onEnter() {
@@ -174,6 +193,7 @@ function onEnter() {
     addMsg(`Spikes shoot from the floor! You take ${dmg} damage.`, '#f77');
   }
   if (map[k] === STAIRS) addMsg(stairsSealed() ? sealHint() :
+    player.journey==='daily' && depth===3?'Press Enter or tap Finish to complete the daily challenge.':
     'Stairs lead down. Press [Enter] to descend.', '#ffd24a');
 }
 function breakObstacle(x, y) {
@@ -182,7 +202,7 @@ function breakObstacle(x, y) {
   if (map[k] === BARREL) {
     map[k] = SPLINTERS;
     sfx('smash'); burst(x, y, '#c27b42', 9); burst(x, y, '#eab367', 4);
-    if (Math.random() < .35) {
+    if (gameRandom() < .35) {
       const amt = R(1, 4) * depth;
       player.gold += amt;
       openings.set(k, {start: performance.now(), loot: 'coin'});
@@ -294,7 +314,7 @@ function monstersAct() {
         if (spots.length) { const [sx, sy] = pick(spots); const s = spawn('skeleton', sx, sy); s.aware = 20; summons++; burst(sx, sy, '#40ff90', 10); sfx('magic'); addMsg('The Lich raises a skeleton!', '#c9b8ff'); }
       }
       if (adj) { attack(m, player, weakened); continue; }
-      if (m.erratic && Math.random() < 0.4) { randomStep(m); continue; }
+      if (m.erratic && gameRandom() < 0.4) { randomStep(m); continue; }
       let bd = dist[idx(m.x, m.y)]; if (bd < 0) bd = 999;
       let best = null;
       for (const [ddx, ddy] of DIRS) {
@@ -304,7 +324,7 @@ function monstersAct() {
         if (nd >= 0 && nd < bd) { bd = nd; best = [nx, ny]; }
       }
       if (best) { m.x = best[0]; m.y = best[1]; }
-    } else if (!m.boss && !m.arena && Math.random() < 0.3) randomStep(m);
+    } else if (!m.boss && !m.arena && gameRandom() < 0.3) randomStep(m);
   }
   if (charging && player.hp > 0) prepareStrike(charging);
 }

@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 11 — Beyond the Lich](ROADMAP.md#phase-11).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. See [Roadmap 2.0](ROADMAP.md) for the development plan. This branch includes [Phase 12 — Endgame and challenges](ROADMAP.md#phase-12).
 
 ## Sound and motion
 
@@ -59,7 +59,7 @@ Each path branches into two ranks of upgrades for **R** and two ranks of a passi
 
 ### Difficulty
 
-Choose a difficulty before descending. Your choice lasts for the whole run. Enemy bonuses increase gradually through depth 6. Permanent upgrades always benefit the hero without making enemies stronger.
+Choose a difficulty before descending. Your choice lasts for the whole run. Enemy bonuses increase gradually through depth 6. Permanent upgrades never increase enemy strength.
 
 | Mode | Combat | Embers per boss | Embers for victory | Achievement |
 | --- | --- | ---: | ---: | --- |
@@ -71,32 +71,47 @@ On Nightmare, you recover 1 HP every 14 turns and potions restore 35% of maximum
 
 ### Legacy and achievements
 
-In addition to boss and victory rewards, earn 1 Ember per floor descended and 2 for each new achievement. Between runs, spend Embers on starting bonuses shared by all heroes.
+In addition to boss and victory rewards, earn 1 Ember per campaign floor descended and 2 for each new achievement. Between runs, spend Embers on starting bonuses shared by all heroes.
 
 - **Hearthstone** grants 2 maximum HP per rank, up to 6.
 - **Coin pouch** adds 6 gold per rank, up to 18.
 - **Wayfinder** adds a Scroll of Mapping.
 - **Apothecary** adds a healing potion.
 
-The Achievements tab tracks 22 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Levels reset each run. The Treasury can carry spare gear into a new run.
+The Achievements tab tracks 26 goals, lifetime kills, best depth and victories by hero. Each achievement pays once. Levels reset each run. The Treasury can carry spare gear into a new run.
 
 ### Saving and profiles
 
 Press **P** or open the backpack and choose **Save & exit** to return to the Hall. Select **Resume** to continue without spending a turn. The browser also saves after every turn, floor change, purchase, gear change and level-up choice. Resuming preserves the dungeon, enemy attacks, cooldowns and any choices you still need to make. Automatic movement stops.
 
-Open **Profiles** in the Hall to choose or rename one of three slots. Each keeps one unfinished run, separate upgrades and achievements, lifetime statistics and the last 20 victories, deaths and retirements. Starting over requires confirmation if a run is saved. Retiring ends the run and keeps your earned Embers. Legacy purchases apply when you start a new run.
+Open **Profiles** in the Hall to choose or rename one of three slots. Each keeps one campaign save and one challenge save, separate upgrades and achievements, lifetime statistics and the last 20 victories, deaths and retirements. Starting over asks for confirmation before replacing a save of the same kind. Retiring ends the run and keeps your earned Embers. Legacy purchases apply to new campaigns, Endless and New Game Plus.
 
 A save from the original ten-floor campaign keeps its village, inventory, wins and achievements. A previous victory displays as depth 10 in the Hall. If you saved at the Ashen Throne, collecting the Amulet creates a staircase under your feet. If you already finished that run, start a new one to explore the expanded campaign.
 
 Phase 5 progress in the same browser storage carries into the first slot. Previous wins count as Normal. Run history starts with Phase 6.
 
-**Moving to a new ZIP or browser?** Use **Legacy → Export profile** in the old copy first. In the new copy, select the destination slot and choose **Legacy → Import profile**. Confirm to replace only that slot. Export each profile separately. Phase 6 exports include the saved run. If browser storage is unavailable, use **Save & exit** and export before closing the page.
+**Moving to a new ZIP or browser?** Use **Legacy → Export profile** in the old copy first. In the new copy, select the destination slot and choose **Legacy → Import profile**. Confirm to replace only that slot. Export each profile separately. The export includes both saves, trophies and records. Imports from Phase 11 keep the campaign and start with an empty challenge slot. If browser storage is unavailable, use **Save & exit** and export before closing the page.
+
+## Challenges and trophies
+
+Open **Hall of Heroes → Challenges**. Choose a hero and difficulty for Boss Rush, Endless or New Game Plus. The daily challenge sets both for everyone. Press **P** to suspend a challenge and return to the Hall. You can resume either save from **Heroes**, including yesterday’s unfinished daily. Starting a different challenge replaces the suspended challenge after confirmation.
+
+| Challenge | Goal and rules | Personal record |
+| --- | --- | --- |
+| Daily challenge | Defeat the Iron Warden and exit floor 3. The UTC date on your device determines the hero, starting bonus and three floors on Normal. Play offline and retry as often as you like. The first clear for each date earns 3 extra Embers. | Fewest turns per date |
+| Boss Rush | Fight the nine guardians in order. The gate between arenas heals 35% of maximum HP, clears poison, resets powers and improves equipment. Defeat the Eclipse King and pick up the Dawn Ember for 8 extra Embers. | Guardians beaten and fewest turns to victory |
+| Endless | Collect the Amulet at depth 10 as usual. After the Eclipse King, the stairs lead to a new version of depths 11–25. Each repeat adds 25% of base enemy HP, 4 attack and 2 defense. | Highest floor reached across all loops |
+| New Game Plus | Win the 25-floor campaign to unlock a harder campaign. Start at level 7 with six skill points and a copy of your last winning weapon adapted to your class. Phase 11 winners receive a top-tier Epic weapon until their next campaign victory. Completing the run earns the usual victory bonus plus 5 Embers. | Total clears |
+
+Daily challenges and Boss Rush use fixed starting equipment without Legacy or Temple bonuses. Endless and New Game Plus include those bonuses. Challenges leave prepared supplies, companions, town weapons and Treasury gear for the campaign. Kills, boss rewards, contracts and achievements still count. Campaign wins and best depth stay separate.
+
+In **Hall of Heroes → Trophies**, equip regalia for all heroes on the current profile. The outfits change the hero’s appearance without affecting stats. Earn **Sunward** by winning the campaign, **Tideglass** by clearing a daily, **Hellfire** by winning Boss Rush, **Nightfall** by reaching Endless floor 26 and **Aurora** by winning New Game Plus. The room also tracks achievements, bestiary entries and lore. Expand **Daily records** to compare your clears.
 
 ## The town of Emberfall
 
 Choose **Visit Emberfall** in the Hall of Heroes or after a run. **V** also opens the village from the title, hero selection or results screen. Click a building to walk there, tap a road to explore, or use the arrows or **WASD** to move between buildings. **Enter** focuses a service. **Esc** returns to the Hall.
 
-Each profile starts with seven ruins and **4 timber**. Spend 3 timber to restore a building and 5 more to upgrade it to Masterwork. Earn 1 timber each time you descend a floor, 1 for rescuing a scout and 2 for defeating a floor guardian. Timber, buildings, contracts, the Library and stored equipment survive death. Older saves start with a fresh village and keep their dungeon progress.
+Each profile starts with seven ruins and **4 timber**. Spend 3 timber to restore a building and 5 more to upgrade it to Masterwork. Earn 1 timber each time you descend a campaign floor, 1 for rescuing a scout and 2 for defeating a floor guardian. Timber, buildings, contracts, the Library and stored equipment survive death. Older saves start with a fresh village and keep their dungeon progress.
 
 | Building | Restored | Masterwork |
 | --- | --- | --- |
@@ -108,9 +123,9 @@ Each profile starts with seven ruins and **4 timber**. Spend 3 timber to restore
 | Temple | Spend 3 Embers on the permanent Blessing of Life for +3 HP. | Spend 6 Embers on the permanent Blessing of Stone for +1 defense. |
 | Treasury | Store two pieces of spare gear. | Store five pieces. |
 
-**Preparing a run.** Visit the village square to see what is ready. A starting weapon, extra potions and one hired companion last for one new run. Temple blessings apply to every new run. Resuming a save leaves these preparations untouched.
+**Preparing a campaign.** Visit the village square to see what is ready. A starting weapon, extra potions and one hired companion last for one new run. Temple blessings also apply to Endless and New Game Plus. Resuming a save leaves these preparations untouched.
 
-**Saving gear.** Before a run ends, use **P** to save and exit. Open the Treasury and choose **Store** on a spare item. You can return it to the same save, leave it in the vault or **Pack for next run**. Packed gear moves into the new backpack once. Its class appearance adapts to the new hero and its acquisition depth resets to 1 for salvage and smithing prices. It retains its tier, rarity, enchantments, upgrades, set and gem.
+**Saving gear.** Before a campaign ends, use **P** to save and exit. Open the Treasury and choose **Store** on a spare item. You can return it to the same save, leave it in the vault or **Pack for next run**. Packed gear moves into the new backpack once. Its class appearance adapts to the new hero and its acquisition depth resets to 1 for salvage and smithing prices. It retains its tier, rarity, enchantments, upgrades, set and gem.
 
 ## Exploring the dungeon
 
@@ -276,23 +291,25 @@ Your backpack, gold and level-up choices carry between floors. A new run starts 
 
 1. Setup and shared canvas helpers
 2. Pixel sprites and tile artwork
-3. Game data, regions, gear, merchant stock, level-up choices, heroes, skill trees, dungeon encounters, town services and persistent profiles
+3. Game data, regions, gear, merchant stock, level-up choices, heroes, skill trees, dungeon encounters, town services, challenge rules and persistent profiles
 4. Original score, Web Audio synthesis, sound cues and combat effects
-5. Procedural level generation
+5. Procedural level generation and Boss Rush arenas
 6. Field of view, pathfinding, enemy special attacks, hero powers and status effects
 7. Game flow and turn-based mechanics
 8. Keyboard and pointer input
 9. Per-frame state updates
-10. Dungeon objects, regional artwork, attack warnings, equipped hero sprites, melee animations, hero power effects, village artwork and world rendering
-11. Equipment display, HUD, native dialogs, Hall of Heroes, village exploration, cinematic dialogue, sound settings, title screen and run recap
+10. Dungeon objects, regional artwork, attack warnings, equipped hero sprites, melee animations, hero power effects, village and trophy artwork, and world rendering
+11. Equipment display, HUD, native dialogs, Hall of Heroes, challenges, trophy room, village exploration, cinematic dialogue, sound settings, title screen and run recap
 12. Animation loop and run restoration
 
 There is no build step or package install.
 
 ## Checks
 
-With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence and the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. Playing requires only a browser.
+With Node.js 20 or newer, run `node --test tests/*.cjs` to check audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence and the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 
 To simulate a specialization, pass the hero, difficulty, starting upgrades and path, for example `node tools/balance.cjs 24 mage nightmare fresh frost`. Use `paladin` or `berserker` for Knight, `assassin` or `ranger` for Rogue, and `pyro` or `frost` for Mage. The simulated player learns the power, one rank in each branch, the mastery and then the remaining ranks.
+
+To simulate a challenge, append `daily`, `rush` or `plus` after the path. Use `-` to skip specialization. For example, run `node tools/balance.cjs 30 knight normal fresh - rush` or `node tools/balance.cjs 12 mage normal max frost plus`. For daily runs, `node tools/balance.cjs 24 knight normal fresh - daily` samples consecutive UTC dates starting January 1, 2026. Each date sets its own hero.

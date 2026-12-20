@@ -53,7 +53,7 @@ function resolveStrike(m) {
   m.readyAt = turn + skill.delay + 1;
   if (hit) {
     travel = [];
-    let dmg = Math.max(2,enemyAttack(skill.force) - Math.floor(pDef() * .65));
+    let dmg = Math.max(2,enemyAttack(skill.force)+trialStrength().attack - Math.floor(pDef() * .65));
     if (player.path==='paladin') dmg=Math.max(1,dmg-player.passive);
     dmg=Math.max(1,dmg-gearBonuses().ward);
     if (legendary('helmet')) dmg=Math.min(dmg,6);

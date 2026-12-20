@@ -11,7 +11,14 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const pick = a => a[Math.floor(Math.random() * a.length)];
+// Keep daily gameplay independent of particle effects and animation timing.
+// The RNG cursor lives on the hero so reloading cannot reroll the next turn.
+function gameRandom() {
+  if (state!=='play' || player?.journey!=='daily') return Math.random();
+  player.randomState=(Math.imul(1664525,player.randomState)+1013904223)>>>0;
+  return player.randomState/4294967296;
+}
+const R = (a, b) => a + Math.floor(gameRandom() * (b - a + 1));
+const pick = a => a[Math.floor(gameRandom() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Pixel artwork. Symbols share materials across the hero, creatures and loot.

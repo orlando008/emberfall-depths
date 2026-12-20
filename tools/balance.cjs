@@ -5,17 +5,17 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {compileFunction} = require('node:vm');
-const files = ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-saves',
-  '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay'];
+const files = ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-challenges', '02-saves',
+  '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '04-boss-rush', '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay'];
 const code = files.map(f => readFileSync(join(__dirname, '../src/scripts', f + '.js'), 'utf8'));
 
 // Compile the classic scripts in one scope. Isolate the simulated random stream
 // and stub the canvas, keyboard and menu globals used by the browser.
-const simulate = compileFunction([...code, 'return (' + play.toString() + ')(seed, explore, hero, difficulty, legacy, path);'].join('\n'),
+const simulate = compileFunction([...code, 'return (' + play.toString() + ')(seed, explore, hero, difficulty, legacy, path, journey);'].join('\n'),
   ['Math', 'document', 'window', 'innerWidth', 'innerHeight', 'addEventListener',
-    'buttons', 'facing', 'help', 'seed', 'explore', 'hero', 'difficulty', 'legacy', 'path']);
+    'buttons', 'facing', 'help', 'seed', 'explore', 'hero', 'difficulty', 'legacy', 'path', 'journey']);
 
-function play(seed, explore, hero, difficulty, legacy, path) {
+function play(seed, explore, hero, difficulty, legacy, path, journey) {
   if (path && PATHS[path]?.hero!==hero) throw Error('Choose a path for this hero');
   muted = true;
   Math.random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
@@ -57,7 +57,15 @@ function play(seed, explore, hero, difficulty, legacy, path) {
     profile.town.ranks.temple=2;
     profile.town.blessings=Object.keys(BLESSINGS);
   }
-  newGame(hero,difficulty);
+  if(journey==='plus')profile.feats.push('dawn');
+  const day=new Date(Date.UTC(2026,0,1+seed-1100)).toISOString().slice(0,10);
+  newGame(hero,difficulty,journey,day);
+  if(journey==='daily')hero=player.hero;
+  if(journey==='plus' && path){
+    openMenu('skills');
+    for(const id of [path,'active','passive','mastery','active','passive'])learnSkill(id);
+    closeMenu();
+  }
   let floor = 0, shop = false, loot, potionsAtLich, potionsAtKing;
   while (state === 'play' && turn < 5200) {
     if (menu === 'story') {advanceChapter(true);continue;}
@@ -82,7 +90,7 @@ function play(seed, explore, hero, difficulty, legacy, path) {
     }
     if (floor !== depth) {
       floor = depth;
-      if (explore && depth>1) {
+      if (explore && journey!=='rush' && depth>1) {
         openMenu('pack');
         for (const it of [...player.pack]) salvage(it);
         closeMenu();
@@ -138,15 +146,17 @@ const count = Number(process.argv[2] ?? 20);
 if (!Number.isSafeInteger(count) || count < 1) throw Error('Supply a positive run count');
 const hero = process.argv[3];
 if (hero && !['knight','rogue','mage'].includes(hero)) throw Error('Choose knight, rogue or mage');
-const path=process.argv[6];
+const path=process.argv[6]==='-'?undefined:process.argv[6],journey=process.argv[7];
+if (journey && !['daily','rush','plus'].includes(journey))throw Error('Choose daily, rush or plus');
+if (journey==='daily' && path)throw Error('Daily challenges set their own class. Use - for the path.');
 const difficulty=process.argv[4] || 'normal', legacy=process.argv[5]==='max';
 if (!['normal','hard','nightmare'].includes(difficulty)) throw Error('Choose normal, hard or nightmare');
 const documentStub = {getElementById: () => ({getContext() {}})};
-for (const explore of [false,true]) {
+for (const explore of journey==='rush'?[false]:[false,true]) {
   const deaths = Array(25).fill(0);
   let wins = 0, potions = 0, encounters = 0, finalPotions = 0, kings = 0;
   for (let n=0; n<count; n++) {
-    const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero, difficulty, legacy, path);
+    const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero, difficulty, legacy, path, journey);
     if (result.state === 'win') wins++;
     else deaths[result.depth-1]++;
     if (result.potionsAtKing !== undefined) { finalPotions+=result.potionsAtKing; kings++; }
@@ -155,7 +165,7 @@ for (const explore of [false,true]) {
       encounters++;
     }
   }
-  console.log(difficulty, legacy?'max':'fresh', path || hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
+  console.log(journey || 'campaign',difficulty, legacy?'max':'fresh', path || hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
     wins, count, deaths, kings, meanPotionsAtKing: kings ? (finalPotions/kings).toFixed(1) : null,
     encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
   });

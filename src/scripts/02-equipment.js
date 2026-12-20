@@ -51,8 +51,8 @@ const RARITY_ODDS = [
 ];
 function rollRarity(floor, chest) {
   const weights = RARITY_ODDS[Math.floor((floor - 1) / 3)];
-  let roll = Math.random() * 100;
-  if (chest) roll = Math.max(roll, Math.random() * 100);
+  let roll = gameRandom() * 100;
+  if (chest) roll = Math.max(roll, gameRandom() * 100);
   for (let i = 0; i < weights.length; i++) {
     if (roll < weights[i]) return i;
     roll -= weights[i];

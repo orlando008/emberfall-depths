@@ -73,11 +73,13 @@ function recordKill(m) {
   unlock('first');
   if (profile.kills>=50) unlock('hunter');
   if (m.boss) {
+    if(player.journey==='rush')profile.trials.rushBest=Math.max(profile.trials.rushBest,floorNumber(player,depth));
     awardEmbers(mode().boss);
     unlock(m.type);
   }
 }
 function recordFloor() {
+  if(player.journey)return recordTrialFloor();
   profile.best = Math.max(profile.best,depth);
   if (depth>1) {awardEmbers(1);gainTimber(1);recordLore('descent');}
   if (depth===6 && player.difficulty==='normal') unlock('steady');
@@ -85,6 +87,8 @@ function recordFloor() {
 function recordVictory() {
   if (player.victory) return;
   player.victory=true;
+  if(player.journey)return recordTrialWin();
+  profile.trials.heirloom=player.wpn?{...equipped('weapon'),found:1}:null;
   profile.wins[player.hero]++;
   profile.best=MAXD+1;
   profile.modeWins[player.difficulty]++;

@@ -268,11 +268,11 @@ function drawBossBanner(m,x,y,w,warning) {
   diamond(x+42,y+43,45,'#20172f');
   icon(m.type,x+42,y+43,60);
   const mid=cx+35, width=w-98;
-  const subtitle = m.type==='eclipse'?'FINAL ENCOUNTER':'GUARDIAN  ·  '+realm().name.toUpperCase();
+  const subtitle = m.type==='eclipse' && player.journey!=='endless'?'FINAL ENCOUNTER':'GUARDIAN  ·  '+realm().name.toUpperCase();
   type(subtitle,mid,y+18,color,11,'center',sans,true,width);
   type(m.name,mid,y+41,milk,24,'center',serif,true,width);
   const cue = warning ? MON[m.type].skill.name+' · Move off red!' :
-    m.type==='eclipse'?'Recover the Dawn Ember':m.type==='lich'?'Claim the Emerald Amulet':'Defeat to unseal the stairs';
+    m.type==='eclipse' && player.journey!=='endless'?'Recover the Dawn Ember':m.type==='lich' && player.journey!=='rush'?'Claim the Emerald Amulet':'Defeat to unseal the stairs';
   type(cue,mid,y+64,warning?'#ffab70':gold,13,'center',sans,true,width);
   for (const sign of [-1,1]) {
     const u = cx + sign*(w/2-14)*(1-slide);

@@ -12,7 +12,7 @@ function game(localStorage, start=true) {
     document: { getElementById: () => ({getContext() {}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation',
+  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-challenges', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '04-boss-rush',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});
@@ -1350,7 +1350,7 @@ test('weapon attacks are single melee strikes with class-specific feedback and n
 test('all 49 equipment, gem and forge icons and 225 equipped hero sprites have distinct, unclipped pixel designs', () => {
   const run=game();
   run(`document.createElement=()=>({getContext:()=>({fillRect(){}})});`);
-  for (const file of ['01-pixel-art','01-hero-art','01-path-art','09-equipment-art','09-loot-art']) {
+  for (const file of ['01-pixel-art','01-hero-art','01-path-art','09-equipment-art','09-loot-art','09-trophy-art']) {
     run(readFileSync(join(__dirname,'../src/scripts',file+'.js'),'utf8'));
   }
   run(`
@@ -1382,6 +1382,15 @@ test('all 49 equipment, gem and forge icons and 225 equipped hero sprites have d
     }
     assert.equal(icons.size,30);
     assert.equal(portraits.size,225);
+    checkArt('aurora');
+    for(const hero of Object.keys(HEROES)) {
+      const paths=Object.keys(PATHS).filter(k=>PATHS[k].hero===hero);
+      for(const path of [null,...paths]) for(const swing of [false,true]){
+        const p={hero,path,wpn:5,arm:4};
+        const styles=Object.keys(REGALIA).map(id=>checkArt(outfitArt(p,swing,id)));
+        assert.equal(new Set(styles).size,6);
+      }
+    }
     const accessoryIcons=new Set();
     for (const kind of Object.keys(ACCESSORIES)) {
       for (const set of Object.keys(SETS)) {
@@ -2221,5 +2230,227 @@ test('invalid story positions and misplaced campaign rewards cannot be imported'
       data.run.items.push({kind:d===25?'folio':'dawn',x:player.x,y:player.y});
       assert.throws(()=>parseProfile(JSON.stringify(data)),/Invalid save/);
     }
+  `);
+});
+
+const challengeHelpers=`
+  function takeGate(){
+    const k=map.indexOf(STAIRS);
+    assert.ok(k>=0);
+    player.x=k%W;player.y=k/W|0;
+    descend();
+  }
+  function clearGuardian(){
+    assert.ok(floorBoss());
+    kill(floorBoss());
+    while(menu==='level')chooseUpgrade(1);
+  }
+`;
+
+test('older profiles gain separate checkpoints and keep campaign supplies across challenges',()=>{
+  const storage=memoryStorage();
+  const campaign=game(storage)(`
+    const old=JSON.parse(JSON.stringify(profile));
+    delete old.trials;delete old.challenge;
+    profile=parseProfile(JSON.stringify(old));
+    assert.equal(profile.challenge,null);
+    assert.deepEqual(profile.trials,freshTrials());
+    profile.town.ranks.alchemist=2;profile.town.potions=2;
+    const original=JSON.stringify(profile.run);
+    state='title';
+    newGame('mage','hard','endless');
+    assert.equal(player.potions,1);
+    assert.equal(profile.town.potions,2);
+    turn=18;checkpoint();
+    assert.equal(JSON.stringify(profile.run),original);
+    original;
+  `);
+  const run=game(storage,false);
+  assert.equal(run('JSON.stringify(profile.run)'),campaign);
+  run(`
+    assert.equal(profile.challenge.turn,18);
+    selectSlot(1);assert.equal(profile.challenge,null);assert.equal(profile.run,null);
+    selectSlot(0);restoreRun(profile.run);
+    assert.equal(player.hero,'knight');
+    die();
+    assert.equal(profile.run,null);
+    restoreRun(profile.challenge);
+    assert.equal(turn,18);
+    assert.equal(player.hero,'mage');
+    state='title';newGame();
+    assert.equal(player.potions,3);
+    state='title';finishRun('retired',profile.challenge);
+    assert.equal(profile.challenge,null);
+    assert.equal(profile.run.player.potions,3);
+    assert.equal(profile.history[0].journey,'endless');
+  `);
+});
+
+test('daily floors repeat across profiles, prior decisions and animation effects, including the next saved roll',()=>{
+  const run=game(memoryStorage(),false);
+  run(challengeHelpers+`
+    const day='2026-12-19';
+    const floor=()=>JSON.stringify([map,monsters,items,stock,dungeon,[...traps],player.randomState]);
+    newGame('knight','normal','daily',day);
+    const first=floor(),start=JSON.stringify(player);
+    takeGate();const second=floor();
+    state='title';selectSlot(1);
+    profile.upgrades={heart:3,purse:3,map:1,flask:1};
+    profile.town.ranks.temple=2;profile.town.blessings=['life','stone'];
+    newGame('mage','nightmare','daily',day);
+    assert.equal(JSON.stringify(player),start);
+    assert.equal(floor(),first);
+    for(let i=0;i<12;i++)gameRandom();
+    checkpoint();
+    const saved=parseProfile(JSON.stringify(profile)).challenge;
+    const rolls=()=>[gameRandom(),R(1,17),pick(['a','b','c'])];
+    const expected=rolls();
+    restoreRun(saved);
+    burst(player.x,player.y,'#fff',30);
+    assert.deepEqual(rolls(),expected);
+    takeGate();assert.equal(floor(),second);
+    newGame('mage','normal','daily','2026-12-20');
+    assert.notEqual(floor(),first);
+    assert.notEqual(player.hero,dailyPlan(day).hero);
+  `);
+});
+
+test('daily exit requires the Warden and awards the date bonus once while retaining the fastest clear',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    function clear(day,turns,bonus){
+      newGame('mage','hard','daily',day);
+      takeGate();takeGate();takeGate();
+      assert.equal(depth,3);assert.equal(state,'play');
+      clearGuardian();turn=turns;
+      const before=profile.embers;
+      takeGate();
+      assert.equal(state,'win');
+      assert.equal(profile.embers,before+bonus);
+      assert.equal(profile.challenge,null);
+      assert.equal(profile.history[0].day,day);
+    }
+    const day='2026-12-19';
+    clear(day,170,5);clear(day,135,0);clear(day,156,0);
+    clear('2026-12-20',121,3);
+    assert.equal(profile.trials.days[day],135);
+    assert.equal(profile.modeWins.normal,0);
+    assert.equal(profile.best,0);
+    assert.ok(profile.feats.includes('daily'));
+    assert.ok(!profile.feats.includes('dawn'));
+    profile.trials.skin='daily';
+    assert.equal(parseProfile(JSON.stringify(profile)).trials.skin,'daily');
+  `);
+});
+
+test('Boss Rush gates heal and rearm across nine arenas with no Amulet or campaign victory',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    newGame('rogue','normal','rush');
+    const depths=[3,6,9,10,13,16,19,22,25];
+    for(const [i,d] of depths.entries()){
+      assert.equal(depth,d);
+      assert.equal(monsters.length,1);
+      assert.equal(stock.length,0);
+      checkpoint();
+      restoreRun(parseProfile(JSON.stringify(profile)).challenge);
+      assert.equal(floorBoss().type,REALMS[i].guardian);
+      if(d<25){takeGate();assert.equal(depth,d);}
+      turn+=10;clearGuardian();
+      assert.equal(profile.trials.rushBest,i+1);
+      assert.ok(!items.some(o=>o.kind==='amulet'));
+      assert.ok(validRun(captureRun()));
+      if(d<25){
+        player.hp=1;player.readyTurn=turn+6;
+        takeGate();
+        assert.equal(player.hp,1+Math.ceil(player.maxhp*.35));
+        assert.equal(cooldown(),0);
+        assert.equal(player.wpn,Math.min(5,3+i));
+      }
+    }
+    pickup(items.find(o=>o.kind==='dawn'));
+    assert.equal(state,'win');
+    assert.equal(profile.trials.rushTurns,90);
+    assert.equal(profile.wins.rogue,0);
+    assert.ok(profile.feats.includes('rush'));
+    assert.ok(!profile.feats.includes('dawn'));
+    assert.notEqual(menu,'story');
+  `);
+});
+
+test('Endless loops through the lower realms, saves increasing danger and records the actual floor',()=>{
+  game(memoryStorage(),false)(challengeHelpers+`
+    newGame('knight','normal','endless');
+    let last=0;
+    for(let cycle=1;cycle<=2;cycle++){
+      depth=25;genLevel();
+      const hp=floorBoss().hp;
+      assert.ok(hp>last); last=hp;
+      takeGate();assert.equal(depth,25);
+      clearGuardian();
+      assert.ok(!items.some(o=>o.kind==='dawn'));
+      takeGate();
+      assert.equal(depth,11);
+      assert.notEqual(menu,'story');
+      assert.equal(player.cycle,cycle);
+      assert.equal(profile.trials.endlessBest,11+cycle*15);
+      restoreRun(parseProfile(JSON.stringify(profile)).challenge);
+      assert.equal(floorNumber(player,depth),11+cycle*15);
+    }
+    assert.ok(profile.feats.includes('endless'));
+    die();
+    assert.equal(profile.history[0].floor,41);
+    assert.equal(profile.best,0);
+    assert.equal(profile.trials.endlessBest,41);
+  `);
+});
+
+test('New Game Plus requires campaign victory and carries an independent class-adaptive weapon',()=>{
+  game(memoryStorage(),false)(`
+    newGame('mage','normal','plus');
+    assert.equal(profile.challenge,null);
+    newGame();
+    const base=spawn('rat',3,5);
+    wear({kind:'weapon',tier:5,rarity:4,forge:1,gem:'ruby',affixes:['keen','cruel'],found:25});
+    depth=25;win();
+    assert.ok(profile.feats.includes('dawn'));
+    profile=parseProfile(JSON.stringify(profile));
+    newGame('mage','normal','plus');
+    assert.equal(player.lvl,7);assert.equal(skillPoints(player),6);
+    assert.equal(gearName(equipped('weapon')),'Staff of Eternity');
+    assert.deepEqual(equipped('weapon'),profile.trials.heirloom);
+    assert.equal(player.wpnFound,1);
+    assert.equal(player.wpnMods.gem,'ruby');
+    player.wpnMods.affixes.pop();
+    assert.equal(profile.trials.heirloom.affixes.length,2);
+    const tougher=spawn('rat',3,5);
+    assert.ok(tougher.hp>base.hp && tougher.atk>base.atk && tougher.def>base.def);
+    depth=25;win();
+    assert.equal(profile.wins.mage,0);
+    assert.equal(profile.trials.plusWins,1);
+    assert.ok(profile.feats.includes('plus'));
+    profile.trials.heirloom=null;
+    newGame('rogue','normal','plus');
+    assert.equal(player.wpnRarity,3);assert.equal(player.wpn,5);
+    assert.ok(validRun(captureRun()));
+  `);
+});
+
+test('profile import rejects invalid challenge data, locked regalia and swapped save slots',()=>{
+  game(memoryStorage())(`
+    newGame('knight','normal','daily','2026-12-19');
+    const raw=JSON.stringify(profile);
+    const invalid=change=>{
+      const copy=JSON.parse(raw);
+      change(copy);
+      assert.throws(()=>parseProfile(JSON.stringify(copy)));
+    };
+    invalid(p=>p.trials.skin='rush');
+    invalid(p=>p.trials.days['2026-02-29']=99);
+    invalid(p=>p.trials.rushBest=10);
+    invalid(p=>p.challenge.player.randomState=4294967296);
+    invalid(p=>p.challenge.player.day='bad date');
+    invalid(p=>p.challenge.depth=4);
+    invalid(p=>p.run=p.challenge);
+    invalid(p=>p.challenge=p.run);
+    invalid(p=>p.run.player.cycle=3);
   `);
 });
