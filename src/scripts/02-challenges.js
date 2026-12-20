@@ -120,12 +120,16 @@ function recordTrialWin() {
   const t=profile.trials;
   switch(player.journey) {
     case 'daily':
-      if(!Object.hasOwn(t.days,player.day))awardEmbers(3);
+      if(!Object.hasOwn(t.days,player.day)){
+        player.dailyBonus=3;
+        awardEmbers(player.dailyBonus);
+      }
       t.days[player.day]=Math.min(turn,t.days[player.day]??Infinity);
       break;
     case 'rush':
       t.rushTurns=Math.min(turn,t.rushTurns??Infinity);
-      awardEmbers(8);
+      gainTimber(1);
+      advanceQuest('boss');
       break;
     case 'plus':
       t.plusWins++;

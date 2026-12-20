@@ -10,6 +10,14 @@ function freshProfile(index=0) {
     last:'knight', feats:[], upgrades:{heart:0,purse:0,map:0,flask:0}, wins:{knight:0,rogue:0,mage:0},
     modeWins:{normal:0,hard:0,nightmare:0}, deaths:0, retired:0, history:[], run:null};
 }
+// Older history entries only have a total. Keep those totals intact.
+function validRewards(h) {
+  if (h.rewards===undefined) return true;
+  const r=h.rewards;
+  return ['timber','repeat','feats','daily'].every(k=>validCount(r?.[k])) &&
+    r.repeat+r.feats+r.daily===h.earned && r.feats%FEAT_EMBERS===0 &&
+    (!r.daily || (h.journey==='daily' && h.result==='win' && r.daily===3));
+}
 function validRun(d) {
   const size=W*H, tile=n=>validCount(n,size-1);
   const point=o=>validCount(o?.x,W-1) && validCount(o.y,H-1);
@@ -25,7 +33,8 @@ function validRun(d) {
     && (p.companion==null || known(COMPANIONS,p.companion)) && (p.timber===undefined || validCount(p.timber))
     && listOf(p.pack,o=>validEquipment(o) && validCount(o.found,MAXD) && o.found>0)
     && listOf(p.choices,c=>validCount(c?.level) && ['vigor','precision','drain'].includes(c.extra))
-    && (!p.newFeats || listOf(p.newFeats,id=>known(FEATS,id)))
+    && p.dailyBonus===undefined && (!p.newFeats || (listOf(p.newFeats,id=>known(FEATS,id))
+      && p.newFeats.length*FEAT_EMBERS<=p.earned))
     && d.map?.length===size && listOf(d.map,n=>validCount(n,SITE))
     && d.seen?.length===size && listOf(d.seen,n=>validCount(n,1))
     && ['torches','traps','trapFound','hazards'].every(k=>listOf(d[k],tile))
@@ -81,7 +90,7 @@ function parseProfile(raw,index=0) {
         && (h.journey===undefined || (known(TRIALS,h.journey) && validCount(h.floor) && h.floor>0))
         && (h.journey==='daily' ? validDay(h.day) : h.day===undefined)
         && ['win','dead','retired'].includes(h.result) && validCount(h.depth,MAXD) && h.depth>0
-        && ['turn','kills','level','earned'].every(k=>validCount(h[k])) && validCount(h.date,8640000000000000))
+        && ['turn','kills','level','earned'].every(k=>validCount(h[k])) && validRewards(h) && validCount(h.date,8640000000000000))
       || data.history.length>HISTORY_LIMIT || (data.run!==null && (!validRun(data.run) || data.run.player.journey))) throw Error('Invalid save');
   if (data.run && data.run.player.trinkets===undefined) Object.assign(data.run.player,freshLoot());
   if (data.run && data.run.player.path===undefined) Object.assign(data.run.player,freshSkills());
@@ -163,7 +172,7 @@ function finishRun(result,run) {
   if (result==='retired') profile.retired++;
   profile.history.unshift({result,hero:p.hero,path:p.path,difficulty:p.difficulty,depth:run.depth,turn:run.turn,
     ...(p.journey?{journey:p.journey,floor:floorNumber(p,run.depth),day:p.day}:{}),
-    level:p.lvl,kills:p.kills,earned:p.earned,date:Date.now()});
+    level:p.lvl,kills:p.kills,earned:p.earned,rewards:runRewards(p),date:Date.now()});
   profile.history=profile.history.slice(0,HISTORY_LIMIT);
   profile[saveKey(p)]=null;
   saveProfile();

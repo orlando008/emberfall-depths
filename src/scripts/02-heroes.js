@@ -58,13 +58,20 @@ function awardEmbers(n) {
   profile.earned+=n;
   player.earned=(player.earned || 0)+n;
 }
+// Never put an achievement or the daily first-clear prize in the repeat rate.
+const FEAT_EMBERS=2;
+function runRewards(p) {
+  const feats=(p.newFeats?.length || 0)*FEAT_EMBERS;
+  const daily=p.dailyBonus || 0;
+  return {timber:p.timber || 0,repeat:p.earned-feats-daily,feats,daily};
+}
 function unlock(id) {
   if (profile.feats.includes(id)) return;
   profile.feats.push(id);
   (player.newFeats ??= []).push(id);
-  awardEmbers(2);
+  awardEmbers(FEAT_EMBERS);
   featNotices.push(id);
-  addMsg('Achievement · '+FEATS[id][0]+'  +2 Embers','#ffcb75');
+  addMsg('Achievement · '+FEATS[id][0]+'  +'+FEAT_EMBERS+' Embers','#ffcb75');
   sfx('achievement');
 }
 function recordKill(m) {
@@ -73,15 +80,26 @@ function recordKill(m) {
   unlock('first');
   if (profile.kills>=50) unlock('hunter');
   if (m.boss) {
-    if(player.journey==='rush')profile.trials.rushBest=Math.max(profile.trials.rushBest,floorNumber(player,depth));
-    awardEmbers(mode().boss);
+    if (player.journey==='rush') {
+      const round=floorNumber(player,depth);
+      profile.trials.rushBest=Math.max(profile.trials.rushBest,round);
+      if (round%3===0) {
+        const prize=mode().boss-1;
+        awardEmbers(prize);
+        addMsg('Boss Rush · +'+prize+(prize===1?' Ember':' Embers'),'#ffcc73');
+      }
+    } else awardEmbers(mode().boss);
     unlock(m.type);
   }
 }
 function recordFloor() {
   if(player.journey)return recordTrialFloor();
   profile.best = Math.max(profile.best,depth);
-  if (depth>1) {awardEmbers(1);gainTimber(1);recordLore('descent');}
+  if (depth>1) {
+    awardEmbers(1);
+    if (depth%2===0) gainTimber(1);
+    recordLore('descent');
+  }
   if (depth===6 && player.difficulty==='normal') unlock('steady');
 }
 function recordVictory() {

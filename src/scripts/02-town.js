@@ -173,6 +173,13 @@ function townKill(m) {
   book[m.type]=(book[m.type]||0)+1;
   advanceQuest('hunt');
   if (m.elite) advanceQuest('elite');
-  if (m.boss) {gainTimber(2);recordLore(m.type);advanceQuest('boss');}
+  if (m.boss) {
+    recordLore(m.type);
+    // In the short arenas a complete gauntlet counts as one guardian bounty.
+    if (player.journey!=='rush') {
+      gainTimber(player.journey ? 2 : 1);
+      advanceQuest('boss');
+    }
+  }
   if (player.companion==='fox' && player.kills%3===0) restoreHealth(2);
 }

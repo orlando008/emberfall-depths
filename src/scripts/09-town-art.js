@@ -133,10 +133,19 @@ function paintVillage(ranks) {
     const stone=id==='temple'||id==='treasury'||id==='guild';
     const width=stone?33:30;
     const wall=broken?'#786353':stone?'#9391a0':'#e1aa69';
-    function top(cx,base,w,height,damaged=false) {
+    function beam(u,v,endU,endV) {
+      const n=Math.max(Math.abs(endU-u),Math.abs(endV-v));
+      for(const [size,color] of [[5,ink],[3,'#885844'],[1,'#d99e63']]){
+        for(let i=0;i<=n;i++){
+          const a=u+(endU-u)*i/n,b=v+(endV-v)*i/n;
+          paint(a+Number(size<5),b+Number(size<5),size,size,color);
+        }
+      }
+    }
+    function top(cx,base,w,height) {
       for(let j=0;j<height;j++){
         const a=Math.floor((j+1)*w/height);
-        const left=-a, right=damaged && j>height*.28 ? Math.floor(a*.18)+local(4):a;
+        const left=-a, right=a;
         const v=base-height+j;
         paint(cx+left-2,v,right-left+5,2,ink);
         paint(cx+left,v,right-left+1,1,j%5===4?dark:roof);
@@ -144,8 +153,8 @@ function paintVillage(ranks) {
         if(j%5===0)for(let p=left+2;p<right;p+=7)paint(cx+p,v,2,1,light);
         if(j%5===3)for(let p=left+3;p<right;p+=6)paint(cx+p,v,1,1,dark);
       }
-      paint(cx-w-2,base,w*2+5,3,ink);paint(cx-w,base,w*2,1,broken?wood:brass);
-      if(!damaged){paint(cx-2,base-height-3,5,4,ink);paint(cx-1,base-height-4,3,4,brass);}
+      paint(cx-w-2,base,w*2+5,3,ink);paint(cx-w,base,w*2,1,brass);
+      paint(cx-2,base-height-3,5,4,ink);paint(cx-1,base-height-4,3,4,brass);
     }
     function window(u,v) {
       paint(u-5,v-6,10,13,ink);paint(u-4,v-5,8,10,broken?'#2a2b38':'#ff962e');
@@ -172,24 +181,53 @@ function paintVillage(ranks) {
       paint(u,-33,4,30,ink);paint(u,-32,2,27,stone?'#585775':oak);
     }
     paint(-width,-30,width*2,4,wood);
-    paint(-8,-21,16,21,ink);paint(-6,-18,12,18,broken?'#302737':wood);
-    if(!broken){
-      for(let i=-5;i<6;i+=3)paint(i,-17,1,17,oak);
-      paint(-6,-15,12,2,ink);paint(-6,-4,12,2,ink);paint(3,-10,2,2,'#ffdf7e');
-    }
-    paint(-11,0,22,2,'#b59878');paint(-13,2,26,2,'#54454a');
-    for(const u of [-20,20])window(u,-15);
-    if(id==='tavern'||id==='smith'||id==='alchemist'){
-      paint(14,-54,11,24,ink);paint(16,-53,7,22,'#8b584d');paint(12,-55,15,5,ink);
-      paint(13,-54,13,2,'#db8861');
-    }
+    paint(-8,-21,16,21,ink);
     if(broken){
-      for(let j=0;j<24;j++)paint(2+j,-55+j,4,3,wood);
-      for(const i of [7,12,18,23])paint(i,-52+i,2,21-i/2|0,'#43303a');
+      beam(-11,-19,7,-5);beam(-11,-5,7,-19);
+    } else {
+      // A lit passage and a door swung out toward the street.
+      paint(-6,-18,12,18,'#a04729');paint(-5,-16,9,15,'#ffac3f');
+      paint(-5,-12,9,11,'#ffe28a');
+      for(let j=0;j<5;j++) paint(3+j,-17+j,1,17,j%2?wood:oak);
+      paint(5,-8,2,2,'#ffdf7e');
+      shine(x-2,y-3,14,'#ff982375');
     }
+    paint(-11,0,22,2,broken?'#72626a':'#ffe69b');paint(-13,2,26,2,'#54454a');
+    for(const u of [-20,20])window(u,-15);
     const height={temple:38,treasury:15,guild:30,alchemist:29,tavern:18,library:26,smith:22}[id];
-    top(0,-33,width+4,height,broken);
-    if(id==='temple' && !broken){
+    if(broken){
+      // Only one slope survives. Leave daylight between the snapped rafters.
+      const ridge=-34-Math.floor(height*.66);
+      beam(-width-3,-34,-10,ridge);
+      beam(-12,ridge-4,-5,-33);
+      beam(5,-34,12,ridge+local(8));
+      beam(17,ridge+6,width-3,-33);
+      paint(-width-2,-35,width*2+4,4,ink);
+      for(let i=0;i<width-8;i++){
+        const edge=-34+Math.floor((ridge+34)*i/(width-8));
+        paint(-width+i,edge,1,-33-edge,i%7?'#4b3741':'#92645a');
+        paint(-width+i,edge,1,2,'#ae7455');
+      }
+      for(let i=0;i<32;i++){
+        const u=local(38)-10,v=local(9)-4;
+        paint(u,v,5,3,ink);paint(u,v,4,2,local(2)?'#85808a':'#695a52');
+      }
+      beam(17,-7,36,0);
+      for(let i=0;i<16;i++) {
+        const u=local(10)-width;
+        paint(u,-31,1,local(12)+5,'#294131');paint(u,-28+local(8),3,3,'#618141');
+      }
+      g.restore();
+      return;
+    }
+    if(id==='tavern'||id==='smith'||id==='alchemist'){
+      const h=master?66:55;
+      paint(14,-h,11,h-30,ink);paint(16,-h+1,7,h-32,'#8b584d');paint(12,-h,15,5,ink);
+      paint(13,-h+1,13,2,master?brass:'#db8861');
+      if(master) for(let j=7;j<20;j+=6)paint(15,-h+j,9,2,brass);
+    }
+    top(0,-33,width+4,height);
+    if(id==='temple'){
       // Rose window in a high gable.
       disk(x,y-53,7,ink);disk(x,y-53,6,brass);disk(x,y-53,5,'#6c5baa');
       for(let j=-4;j<=4;j++){
@@ -200,24 +238,23 @@ function paintVillage(ranks) {
     if(id==='treasury'){
       for(let u=-21;u<=21;u+=7){
         paint(u-2,-40,6,8,ink);paint(u-1,-39,4,6,wall);
-        paint(u-1,-39,4,1,broken?'#ae9480':brass);
+        paint(u-1,-39,4,1,brass);
       }
-      if(!broken){
-        disk(x,y-11,9,ink);disk(x,y-11,8,'#c9853c');disk(x,y-11,6,dark);
-        paint(-1,-14,3,7,brass);paint(-3,-12,7,3,brass);
-      }
+      // The open vault door rests beside the entrance.
+      disk(x+18,y-11,9,ink);disk(x+18,y-11,8,'#c9853c');disk(x+18,y-11,6,dark);
+      paint(17,-14,3,7,brass);paint(15,-12,7,3,brass);
     }
     if(id==='tavern'){
-      top(-18,-34,14,22,broken);
+      top(-18,-34,14,22);
       window(-18,-36);
     }
     if(id==='guild' || id==='treasury' || id==='temple'){
       for(const u of [-29,29]){
-        const h=broken && u>0?24:master?48:36;
+        const h=master?48:36;
         paint(u-7,-h,14,h,ink);paint(u-5,-h+2,10,h-3,'#6a667b');
         paint(u-5,-h+2,3,h-3,'#9c93a0');
         for(let j=4;j<h-2;j+=6)paint(u-5,-h+j,10,1,'#423c51');
-        paint(u-1,-h+7,3,8,broken?ink:'#ffce63');
+        paint(u-1,-h+7,3,8,'#ffce63');
         if(id==='temple'||(master && id!=='treasury'))top(u,-h,8,id==='temple'?18:11);
         else for(let j=-7;j<=5;j+=6)paint(u+j,-h-3,3,5,'#938692');
       }
@@ -226,46 +263,146 @@ function paintVillage(ranks) {
       paint(-23,-44,16,15,ink);paint(-21,-43,12,13,wall);
       window(-15,-37);top(-15,-44,10,13);
     }
-    if(id==='smith' && !broken){
+    if(id==='smith'){
       paint(-28,-22,16,18,ink);paint(-26,-15,12,9,'#b73724');
       for(let i=0;i<10;i++)paint(-25+i,-10-local(6),1,6,'#ffcf50');
       shine(x-20,y-10,15,'#ff7416c9');
     }
-    if(id==='tavern' && !broken){
+    if(id==='tavern'){
       for(let i=0;i<11;i++){
+        if(i>=4 && i<=6)continue;
         paint(-33+6*i,-24,6,7,i%2?'#f2cd7e':'#922e30');
         paint(-33+6*i,-17,6,2,i%2?'#b98850':'#64182b');
       }
     }
-    if(broken){
-      for(let i=0;i<32;i++){
-        const u=local(38)-10,v=local(8)-4;
-        paint(u,v,5,3,ink);paint(u,v,4,2,local(2)?'#85808a':'#695a52');
-      }
-      for(let i=0;i<16;i++) {
-        const u=local(10)-width;
-        paint(u,-31,1,local(12)+5,'#294131');paint(u,-28+local(8),3,3,'#618141');
-      }
-    } else {
-      lantern(x-32,y+3);
-      if(master){
-        lantern(x+32,y+3);
-        const pole=-Math.max(68,46+height);
-        paint(-1,pole,2,-pole-33-height,ink);
-        for(let i=0;i<14;i++)paint(i+1,pole,1,9-Math.floor(i/3),i<2?brass:light);
-        for(let i=-30;i<=30;i+=6)paint(i,-33,2,2,'#fff7a5');
-        for(const u of [-22,16]){
-          paint(u,-4,9,5,wood);paint(u,-6,9,3,'#547841');
-          for(let j=0;j<3;j++)paint(u+j*3,-7+local(2),2,2,'#ffac76');
+    lantern(x-32,y+3);
+    if(master){
+      lantern(x+32,y+3);
+      for(let i=-30;i<=30;i+=6)paint(i,-33,2,2,'#fff7a5');
+      // A distinct skyline and working frontage for each trade.
+      if(id==='smith'){
+        paint(-34,-64,12,33,ink);paint(-32,-62,8,27,'#8f4a39');
+        for(let v=-63;v<-35;v+=8)paint(-33,v,10,2,brass);
+        paint(-36,-67,16,5,ink);paint(-35,-66,14,2,'#ff9f39');
+        paint(12,-13,16,4,ink);paint(15,-13,12,1,'#c4ddff');
+        paint(17,-9,6,6,ink);paint(13,-4,14,3,ink);
+      } else if(id==='alchemist'){
+        disk(x-19,y-50,11,ink);disk(x-19,y-50,9,'#6398a5');
+        paint(-24,-69,10,14,ink);paint(-22,-68,6,14,'#85d3db');
+        paint(-25,-70,12,4,wood);paint(-24,-70,10,2,brass);
+        for(let j=0;j<9;j++){
+          const w=Math.floor(Math.sqrt(81-j*j));
+          paint(-19-w,-50+j,2*w+1,1,j<2?'#aaffca':'#15cb8e');
+        }
+        paint(-25,-55,3,4,'#ecffff');shine(x-19,y-47,19,'#52ffac76');
+      } else if(id==='tavern'){
+        for(let i=0;i<69;i++){
+          const v=-48+Math.floor(9*Math.sin(i*Math.PI/68));
+          paint(i-34,v,1,2,wood);
+          if(i%8===2)for(let j=0;j<5;j++)paint(i-36+Math.floor(j/2),v+2+j,5-2*Math.floor(j/2),1,i%16===2?'#ff6956':'#fff095');
+        }
+        for(const u of [-29,28]){
+          paint(u-5,-12,11,13,ink);paint(u-4,-11,9,11,oak);
+          for(const v of [-10,-4])paint(u-4,v,9,2,brass);
+        }
+        g.drawImage(SPR.fox.img,x+10,y-13,15,15);
+      } else if(id==='guild'){
+        for(const u of [-29,29]){
+          paint(u-1,-77,2,19,ink);paint(u-2,-78,4,4,brass);
+          paint(u-6,-32,12,24,ink);paint(u-5,-31,10,20,'#ae1738');
+          for(let j=-3;j<=3;j++)paint(u+j,-23+Math.abs(j),1,7-2*Math.abs(j),brass);
+        }
+      } else if(id==='library'){
+        for(const u of [-21,21]){
+          paint(u-8,-20,16,19,wood);
+          for(const v of [-12,-4])for(let j=0;j<5;j++){
+            const h=4+local(4);
+            paint(u-7+j*3,v-h,2,h,[brass,'#d284eb','#72c6af','#e56454'][local(4)]);
+          }
+        }
+        paint(-13,-60,26,3,brass);
+      } else if(id==='temple'){
+        for(const u of [-29,29]){
+          paint(u-5,-44,10,13,ink);paint(u-3,-41,6,8,brass);
+          paint(u-4,-35,8,2,'#fff2ae');paint(u-1,-33,2,2,brass);
+        }
+        shine(x,y-53,22,'#ffe57f8a');
+      } else if(id==='treasury'){
+        for(let i=0;i<3;i++){
+          const u=-23+5*i;
+          for(let j=0;j<[4,6,3][i];j++){
+            paint(u,-4-2*j,5,2,'#bd6427');paint(u,-4-2*j,4,1,'#ffe56c');
+          }
+        }
+        for(const u of [-29,29]){
+          disk(x+u,y-56,6,ink);disk(x+u,y-56,5,brass);disk(x+u,y-56,3,'#ffe777');
+          paint(u-1,-58,2,5,'#db8638');
         }
       }
     }
     g.restore();
-    const sy=y-32;
-    disk(x,sy,11,ink);disk(x,sy,10,broken?'#806347':brass);disk(x,sy,9,'#211f32');
+  }
+  for(const [id,b] of Object.entries(BUILDINGS)){
+    manor(id,b,ranks[id]);
+    const x=b.x,sy=b.y-65;
+    disk(x,sy,11,ink);disk(x,sy,10,ranks[id]?brass:'#806347');disk(x,sy,9,'#211f32');
     g.drawImage(SPR[b.icon].img,x-9,sy-9,18,18);
   }
-  for(const [id,b] of Object.entries(BUILDINGS))manor(id,b,ranks[id]);
   for(let x=-5;x<451;x+=9+rand(12))pine(x,333+rand(12),30+rand(27));
   return land;
+}
+
+// All effects use the village clock, frozen at zero with reduced motion.
+function tradeActivity(g,id,b,t) {
+  const pixel=(x,y,w,h,c)=>{
+    g.fillStyle=c;g.fillRect(b.x+Math.round(x),b.y-32+Math.round(y),w,h);
+  };
+  const gold='#fff19d',ice='#e5ffff';
+  const wave=Math.sin(t/420);
+  switch(id){
+    case 'smith':
+      for(let i=0;i<9;i++){
+        const a=(i/9+t/1100)%1;
+        pixel(-28+Math.sin(i*13+a*5)*5,-68-a*18,1,2,a<.45?gold:'#ff9240');
+      }
+      break;
+    case 'alchemist':
+      for(let i=0;i<6;i++){
+        const a=(i/6+t/2000)%1;
+        pixel(-19+3*Math.sin(a*9+i),-47-a*16,2,2,ice);
+      }
+      break;
+    case 'tavern':
+      for(let i=0;i<9;i++)pixel(-32+i*8,-45+9*Math.sin((i*8+2)*Math.PI/68),2,2,
+        Math.sin(t/430+i)>.1?gold:'#f48c46');
+      break;
+    case 'guild':
+      for(const u of [-29,29])for(let j=0;j<17;j++){
+        const v=-75+2*Math.sin(j/4-t/270);
+        pixel(u+1+j,v,1,10-Math.floor(j/4),'#a91f40');
+        pixel(u+1+j,v,1,2,'#ff9f61');
+      }
+      break;
+    case 'library':
+      for(let j=-12;j<=12;j++){
+        const v=-68+Math.floor((12-Math.abs(j))*.35);
+        pixel(j,v,1,6,j?'#ffe8b3':'#874453');
+        pixel(j,v+6,1,2,'#742b52');
+      }
+      for(let i=0;i<9;i++) pixel(i,-64-i*.5+wave*i*.7,1,2,ice);
+      break;
+    case 'temple':
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2+t/1600;
+        pixel(13*Math.sin(a)-1,13*Math.cos(a)-54,3,3,gold);
+      }
+      break;
+    case 'treasury':
+      for(const u of [-29,29]){
+        const size=1+Math.round(2+2*Math.sin(t/350+u));
+        pixel(u-size,-56,size*2+1,1,ice);
+        pixel(u,-56-size,1,size*2+1,ice);
+      }
+      break;
+  }
 }

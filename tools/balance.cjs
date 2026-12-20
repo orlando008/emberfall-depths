@@ -179,10 +179,13 @@ function play(seed, explore, hero, difficulty, legacy, path, journey) {
     if (playerMove(...step) && state === 'play') endTurn();
     else if (!menu && state === 'play') throw Error('Invalid move on depth ' + depth);
   }
-  if (state === 'play') throw Error('Run exceeded 5200 turns');
+  if (state === 'play' && journey!=='endless') throw Error('Run exceeded 5200 turns');
   if (startingPotions + totals.found + totals.bought + totals.guardians - totals.used !== player.potions) {
     throw Error('Potion sources do not match remaining supplies');
   }
+  // Count gross earnings, excluding the starting stock and Hall purchases.
+  // The first clear of a date has its own bonus even on a veteran profile.
+  Object.assign(totals,{turns:turn},runRewards(player));
   return {state, depth, potionsAtLich, potionsAtKing, totals};
 }
 
@@ -191,7 +194,7 @@ if (!Number.isSafeInteger(count) || count < 1) throw Error('Supply a positive ru
 const hero = process.argv[3];
 if (hero && !['knight','rogue','mage'].includes(hero)) throw Error('Choose knight, rogue or mage');
 const path=process.argv[6]==='-'?undefined:process.argv[6],journey=process.argv[7];
-if (journey && !['daily','rush','plus'].includes(journey))throw Error('Choose daily, rush or plus');
+if (journey && !['daily','rush','plus','endless'].includes(journey))throw Error('Choose daily, rush, plus or endless');
 if (journey==='daily' && path)throw Error('Daily challenges set their own class. Use - for the path.');
 const difficulty=process.argv[4] || 'normal', legacy=process.argv[5]==='max';
 if (!['normal','hard','nightmare'].includes(difficulty)) throw Error('Choose normal, hard or nightmare');
@@ -199,11 +202,12 @@ const documentStub = {getElementById: () => ({getContext() {}})};
 for (const explore of journey==='rush'?[false]:[false,true]) {
   const totals = {};
   const deaths = Array(25).fill(0);
-  let wins = 0, potions = 0, encounters = 0, finalPotions = 0, kings = 0;
+  let capped = 0, wins = 0, potions = 0, encounters = 0, finalPotions = 0, kings = 0;
   for (let n=0; n<count; n++) {
     const result = simulate(Object.create(Math), documentStub, {}, 800, 600, () => {}, [], 1, false, 1100+n, explore, hero, difficulty, legacy, path, journey);
     for (const [key,amount] of Object.entries(result.totals)) totals[key] = (totals[key] || 0) + amount;
     if (result.state === 'win') wins++;
+    else if (result.state === 'play') capped++;
     else deaths[result.depth-1]++;
     if (result.potionsAtKing !== undefined) { finalPotions+=result.potionsAtKing; kings++; }
     if (result.potionsAtLich !== undefined) {
@@ -211,8 +215,12 @@ for (const explore of journey==='rush'?[false]:[false,true]) {
       encounters++;
     }
   }
+  const rate = denominator => Object.fromEntries(['timber','repeat','feats','daily'].map(k =>
+    [k,denominator ? +(totals[k]/denominator).toFixed(2) : null]));
   console.log(journey || 'campaign',difficulty, legacy?'max':'fresh', path || hero || 'Baseline', explore ? 'Explore and shop' : 'Direct', {
-    wins, count, deaths, totals, kings, meanPotionsAtKing: kings ? (finalPotions/kings).toFixed(1) : null,
+    wins, count, capped, deaths, totals,
+    perRun:rate(count), per100Turns:rate(totals.turns/100),
+    kings, meanPotionsAtKing: kings ? (finalPotions/kings).toFixed(1) : null,
     encounters, meanPotionsAtLich: encounters ? (potions/encounters).toFixed(1) : null
   });
 }

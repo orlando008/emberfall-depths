@@ -30,9 +30,10 @@
 #village .land button {position:absolute;transform:translate(-50%,-94%);padding:0;min-height:0;height:24%;width:22.5%;
   display:flex;align-items:flex-end;justify-content:center;box-shadow:none;border:0;background:none;outline:none}
 #village .land button:hover:enabled {outline:none}
-#village .land span {display:block;padding:3px 8px;border-radius:4px;border:1px solid #97775e;
+#village .land span {display:block;position:absolute;bottom:calc(100% + 18%);padding:3px 8px;border-radius:4px;border:1px solid #97775e;
   background:#181622ee;color:#fff1d0;font:bold clamp(12px,1.13vw,16px) Georgia,serif;white-space:nowrap;
   box-shadow:0 2px #100e19}
+#village .land .south span {bottom:auto;top:calc(100% + 49%)}
 #village .land [data-rank="1"] span {border-color:#7ed9c0;color:#adffe0}
 #village .land [data-rank="2"] span {border-color:#ffdf84;color:#ffdf84}
 #village .land button:is(:hover,:focus-visible,[aria-pressed=true]) span {background:#6a3517;border-color:#ffdc75;color:#fff;box-shadow:0 0 0 1px #ffc977,0 3px 0 1px #221825}
