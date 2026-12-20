@@ -57,10 +57,13 @@ function createSynth(context) {
   room.delayTime.value=.31;
   damp.frequency.value=2400;
   wet.gain.value=.2;
-  const scoreInput=context.createGain();
-  scoreInput.connect(music);
-  scoreInput.connect(room).connect(damp).connect(wet).connect(music);
-  return {context,master,music,effects,scoreInput,tone,noise};
+  // Duck the dry signal and its reflection together, upstream of the
+  // player's volume slider. A warning cannot change saved levels.
+  const scoreInput=context.createGain(),duck=context.createGain();
+  scoreInput.connect(duck);
+  scoreInput.connect(room).connect(damp).connect(wet).connect(duck);
+  duck.connect(music);
+  return {context,master,music,effects,scoreInput,duck,tone,noise};
 }
 
 let synth=null, currentTrack=null, previewTrack=null;
@@ -116,8 +119,10 @@ function setMuted(value) {
 }
 
 function gameTrack() {
+  if (village.open && profile.feats.includes('dawn')) return 'village';
   if (heroHall.open || state==='title') return 'hall';
   if (state!=='play') return null;
+  if (player?.journey==='rush') return 'rush';
   const boss=floorBoss();
   if (boss?.introduced && (boss.aware>0 || vis[idx(boss.x,boss.y)])) {
     return ['eclipse','lich'].includes(boss.type) ? boss.type : 'guardian';
@@ -149,7 +154,16 @@ function updateScore() {
   const track=currentTrack, score=SCORE[key];
   if (track.next<now) track.next=now+.015;
   while (track.next<now+.28) {
-    scoreStep(synth,track.output,score,track.step++,track.next);
+    let round=1;
+    if (key==='rush') {
+      // The preview demonstrates each layer without reading a saved run.
+      // During play a cleared arena strips the theme back until the gate.
+      round=previewTrack ? 1+3*Math.floor((track.step/score.pulse.length%score.bars.length)/12) :
+        floorBoss() ? RUSH_DEPTHS.indexOf(depth)+1 : 0;
+    }
+    const entrance=key==='rush' && round>0 && round!==track.round;
+    scoreStep(synth,track.output,score,track.step++,track.next,round,entrance);
+    track.round=round;
     track.next+=30/score.tempo;
   }
 }

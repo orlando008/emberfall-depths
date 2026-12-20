@@ -1,12 +1,14 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 16 — Combat readability](ROADMAP.md#phase-16). See the [combat screenshots](docs/phase16.md) for desktop and phone layouts and [Roadmap 3.0](ROADMAP.md) for upcoming work.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. This branch includes [Phase 17 — Soundtrack and class sound effects](docs/phase17.md). See [Roadmap 3.0](ROADMAP.md) for upcoming work.
 
 ## Sound and motion
 
 Tap the speaker on the title screen or action bar, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
 
-Music and effects have separate volume controls. Choose a track to preview it, then close the panel to return to the current scene. Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible. With reduced motion on, damage numbers fade in place.
+Music and effects have separate volume controls. Open **Follow the game** to preview music by scene. Close the panel to return to the current scene. Tap **Knight**, **Rogue** or **Mage** to hear a hit and pickup. Use **Test warning** to check the attack signal over any track.
+
+Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible. With reduced motion on, damage numbers fade in place.
 
 The score plays offline using Web Audio. No downloads or audio packs are needed after extracting the game.
 
@@ -25,6 +27,8 @@ The score plays offline using Web Audio. No downloads or audio packs are needed 
 | Star Archive | Ink of the Heavens |
 | Hollow Sun | Under a Black Sun |
 | Eclipse King | No Ninth Keeper |
+| Emberfall after dawn | Windows Open Wide |
+| Boss Rush | Nine Iron Gates |
 
 ## Hall of Heroes
 

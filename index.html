@@ -42,16 +42,24 @@
       <div id="songArt"></div>
       <div aria-live="polite"><span id="playLabel"></span><strong id="trackTitle"></strong><span id="trackScene"></span></div>
     </div>
-    <select id="song" aria-label="Preview soundtrack">
-      <option value="">Follow the game · Preview a track…</option>
+    <select id="song" aria-label="Preview soundtrack by scene">
+      <option value="">Follow the game</option>
     </select>
     <label><span>Music</span><input id="music" type="range" min="0" max="100"><output id="musicValue" for="music"></output></label>
     <label><span>Effects</span><input id="effects" type="range" min="0" max="100"><output id="effectsValue" for="effects"></output></label>
+    <div class="samples" role="group" aria-label="Preview hero sounds">
+      <span>Hit and pickup</span>
+      <div>
+        <button data-sample="knight">Knight</button>
+        <button data-sample="rogue">Rogue</button>
+        <button data-sample="mage">Mage</button>
+      </div>
+    </div>
     <label><input id="reduced" type="checkbox">Reduce motion and screen shake</label>
   </div>
   <footer>
     <button id="quiet" aria-pressed="false">Mute all</button>
-    <button id="testEffects">Test effects</button>
+    <button id="testEffects">Test warning</button>
   </footer>
 </dialog>
 <script src="src/scripts/00-setup.js"></script>
