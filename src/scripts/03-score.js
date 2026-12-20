@@ -83,17 +83,7 @@ const SCORE = {
     m7....4.. G3..b7..8 e3.b.8... A4..x1...
     E3...5.3. B2.05.... A1...x..4 d0.......
   `}),
-  bells:themeScore('Two Bells Below','Drowned Belfry',76,-3,'glass','d.....',`
-    d7..4.. B5..2.. g3.5.7. A8.....
-    d7..4.. C6.1.3. B5..4.. a2..1..
-    g3.57.. B9..7.. C8..6.. f4.2...
-    g3.2.0. E5..3.. A4..x.. d0.....
-  `,{lead:'reed',rhythm:'D..s..',bars:`
-    g3.257. B9..75. F4..26. C8.63..
-    d7.42.. g5.73.. E3.53.. A4..x..
-    B2.57.9 C8..36. F4.62.. g3..57.
-    c6..53. E5.35.. A1.4.x. d7..4..
-  `}),
+  bells:bellsScore(),
   brass:themeScore('Teeth of the Mill','Brass Foundry',115,-4,'reed','D.sdd.s.',`
     d0.02..40 d0.04..70 g3.35..73 A4.x4..1.
     B5..27.54 g3..05.32 E3.55..3. A4....x.8
@@ -269,6 +259,65 @@ function eclipseScore() {
     ...bars(appleSong,'lute','D..s..',dawn).map((bar,i)=>i<6?bar:{...bar,rhythm:'D.sD.s'})]};
 }
 
+// "Two Bells Below" is the Drowned Belfry. The keeper cut the third rope,
+// so every phrase ends on a low bell struck twice and an empty beat where
+// the third would ring. The melody breathes on flute over a drone, with
+// drips of high glass in a fixed pattern. A clean electric guitar with a
+// long echo picks chord tones from the second phrase and swells under the
+// reed in the bell keeper's song; its harmonics chime with the bells.
+function bellsScore() {
+  const bars=(text,lead,rhythm,extra={})=>text.trim().split(/\s+/).map(token=>
+    ({chord:voicings[token[0]],line:token.slice(1),lead,rhythm,answer:false,...extra}));
+  const score={name:'Two Bells Below',scene:'Drowned Belfry',tempo:70,transpose:-3,instrument:'glass',pulse:'d.....',
+    mix:{drone:.05,hold:6},
+    bars:[...bars(`
+      d7..4.. B5..2.. g3.5.7. A8.....
+      d7..4.. C6.1.3. B5..4.. a2..1..
+      g3.57.. B9..7.. C8..6.. f4.2...
+      g3.2.0. E5..3.. A4..x.. d0.....
+    `,'flute','d.....',{pad:.7,swell:.4,level:.105/.12,harp:.7}),
+    ...bars(`
+      g3.257. B9..75. F4..26. C8.63..
+      d7.42.. g5.73.. E3.53.. A4..x..
+      B2.57.9 C8..36. F4.62.. g3..57.
+      c6..53. E5.35.. A1.4.x. d7..4..
+    `,'reed','D..s..',{double:'lute',pad:.8,swell:.3,level:.11/.12,harp:1,snare:.025})]};
+  score.cue=(synth,output,step,time)=>{
+    if (step%6) return;
+    const i=(step/6)%32, chord=score.bars[i].chord, beat=30/score.tempo, tr=score.transpose;
+    const at=note=>pitch(note+tr), echo=1.5*beat;
+    const drip=(t,k)=>{
+      const note=chord[1+k%4]+24+(k%3===0?12:0);
+      synth.tone(output,t,at(note),.5,.012,'sine',.003,[-.6,.4,-.2,.7][k%4]);
+      synth.tone(output,t,at(note+19),.12,.004,'sine',.002,0);
+    };
+    const toll=t=>{ lichBell(synth,output,t,50+tr,.075); lichBell(synth,output,t+3*beat,50+tr,.06); };
+    const pick=(t,note,length,amp,pan,swell,bright)=>synth.pluck?.(output,t,at(note),length,amp,pan,swell,bright,echo);
+    const harmonic=(t,note,amp,pan)=>{
+      pick(t,note+12,1.6,amp,pan,0,.9);
+      synth.tone(output,t,at(note+24),1.2,amp*.2,'sine',.003,pan);
+    };
+    if (i<16) {
+      if (i%2===0) drip(time+4*beat,i);
+      if (i%4===1) drip(time+beat,i+1);
+      if (i%4===3) toll(time+beat);
+      if (i>=4) {
+        for (const [b,k] of i%4===3 ? [[0,1]] : [[0,2],[2,3],[4,4]]) pick(time+b*beat,chord[k]+12,beat*2.6,.19,.45,0,.4);
+        if (i%4===3) { harmonic(time+beat,chord[0]+24,.15,.5); harmonic(time+4*beat,chord[0]+24,.125,.5); }
+      }
+    } else {
+      const j=i-16, root=chord[0]+12;
+      if (j%2===1) drip(time+5*beat,j+7);
+      if (j===7) toll(time+2*beat);
+      if (j===15) toll(time+beat);
+      for (const [note,pan] of [[root,-.35],[root+7,-.2],[root+12,-.45]]) pick(time,note,6*beat*1.05,.14,pan,6*beat*.45,.6);
+      if (j===7 || j===15) { harmonic(time+2*beat,chord[0]+24,.15,-.4); harmonic(time+5*beat,chord[0]+24,.125,-.4); }
+      if (j>=12 && j<15) for (const [b,k] of [[3,4],[4,3],[5,1]]) pick(time+b*beat,chord[k]+12,beat*1.8,.17,.3,0,.7);
+    }
+  };
+  return score;
+}
+
 // Lead voices outside the sequencer: bells ring, reeds and flutes breathe.
 function leadVoice(synth,output,time,note,length,level,instrument,transpose=0) {
   const at=n=>pitch(n+transpose);
@@ -316,10 +365,10 @@ function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
     synth.tone(output,time+offset,hz(note),length,amp,wave,attack,pan);
   }
   if (!beat) {
-    const length = pulse.length*eighth, pad = mix.pad ?? 1;
+    const length = pulse.length*eighth, pad = bars[bar].pad ?? mix.pad ?? 1;
     voice(chord[0], 'triangle',0,length*1.07,.15*pad,.06);
     for (let i=1;i<=3;i++) {
-      voice(chord[i],'sine',.008*i,length*1.35,.052*pad,length*(mix.swell ?? .24),(i-2)*.55);
+      voice(chord[i],'sine',.008*i,length*1.35,.052*pad,length*(bars[bar].swell ?? mix.swell ?? .24),(i-2)*.55);
     }
     if (mix.drone) voice(chord[0]-12,'triangle',0,length*1.05,mix.drone,length*.3);
   }
@@ -348,7 +397,7 @@ function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
   if (answer && beat>=pulse.length-3 && line[beat]==='.' && beat%2===1) {
     voice(chord[beat===pulse.length-1?2:3],'triangle',0,2*eighth,.07,.035,.25);
   }
-  if (harp && (instrument!=='reed' || bar%2===1) && bar>=(mix.harpFrom || 0) && (bars[bar].harp ?? mix.harp ?? 1)) {
+  if (harp && (instrument!=='reed' || bar%2===1 || bars[bar].harp) && bar>=(mix.harpFrom || 0) && (bars[bar].harp ?? mix.harp ?? 1)) {
     const pattern=[1,3,2,4,2,3,1,2], level = bars[bar].harp ?? mix.harp ?? 1;
     const note = chord[pattern[(Math.floor(beat/2)+bar*3)%8]];
     voice(note,'triangle',.012,eighth*2.6,.054*level,.008,beat<4?-.36:.36);

@@ -63,7 +63,76 @@ function createSynth(context) {
   scoreInput.connect(duck);
   scoreInput.connect(room).connect(damp).connect(wet).connect(duck);
   duck.connect(music);
-  return {context,master,music,effects,scoreInput,duck,tone,noise};
+  // Electric guitar: a plucked string (Karplus-Strong) through light
+  // overdrive, a speaker-cabinet filter and an echo. Each music output gets
+  // its own guitar chain so a fading track fades its guitar too.
+  const drive=new Float32Array(1024);
+  for (let i=0;i<1024;i++) drive[i]=Math.tanh(2.6*(i/511.5-1))/Math.tanh(2.6);
+  const chains=new WeakMap(), strings=new Map();
+  let pickSeed=4242;
+  function guitarChain(out,echoTime) {
+    let chain=chains.get(out);
+    if (!chain) {
+      const input=context.createGain(), shaper=context.createWaveShaper();
+      const low=context.createBiquadFilter(), body=context.createBiquadFilter(), cabinet=context.createBiquadFilter();
+      const echo=context.createDelay(2), feedback=context.createGain(), dark=context.createBiquadFilter(), wet=context.createGain();
+      shaper.curve=drive;
+      low.type='highpass'; low.frequency.value=110;
+      body.type='peaking'; body.frequency.value=900; body.gain.value=3; body.Q.value=.9;
+      cabinet.type='lowpass'; cabinet.frequency.value=3000; cabinet.Q.value=.8;
+      dark.type='lowpass'; dark.frequency.value=1800;
+      feedback.gain.value=.38; wet.gain.value=.42;
+      input.connect(shaper).connect(low).connect(body).connect(cabinet).connect(out);
+      cabinet.connect(echo).connect(dark).connect(feedback).connect(echo);
+      dark.connect(wet).connect(out);
+      chain={input,echo};
+      chains.set(out,chain);
+    }
+    chain.echo.delayTime.value=echoTime;
+    return chain.input;
+  }
+  // A string's sound depends only on its pitch, length and pick, so each is
+  // computed once. Audio never consumes the dungeon's RNG.
+  function string(hz,duration,bright) {
+    const key=hz.toFixed(2)+'/'+duration.toFixed(2)+'/'+bright;
+    if (strings.has(key)) return strings.get(key);
+    const rate=context.sampleRate, period=Math.max(2,Math.round(rate/hz));
+    const length=Math.ceil((duration+.4)*rate), buffer=context.createBuffer(1,length,rate), data=buffer.getChannelData(0);
+    const line=new Float32Array(period);
+    for (let i=0;i<period;i++) {
+      pickSeed=(Math.imul(pickSeed,1664525)+1013904223)>>>0;
+      line[i]=pickSeed/2147483648-1;
+    }
+    // A softer pick leaves fewer high partials in the string.
+    for (let pass=0;pass<(bright>.6?1:3);pass++) for (let i=1;i<period;i++) line[i]=(line[i]+line[i-1])*.5;
+    const decay=.9965+Math.min(.003,hz/400000);
+    for (let i=0,p=0;i<length;i++) {
+      const now=line[p];
+      data[i]=now;
+      line[p]=decay*.5*(now+line[(p+1)%period]);
+      p=(p+1)%period;
+    }
+    strings.set(key,buffer);
+    return buffer;
+  }
+  function pluck(out,t,hz,duration,amp,pan=0,swell=0,bright=.5,echoTime=.5) {
+    const source=context.createBufferSource(), level=context.createGain();
+    source.buffer=string(hz,duration,bright);
+    if (swell) {
+      level.gain.setValueAtTime(0,t);
+      level.gain.linearRampToValueAtTime(amp,t+swell);
+    } else level.gain.setValueAtTime(amp,t);
+    level.gain.setTargetAtTime(0,t+duration,.12);
+    const input=guitarChain(out,echoTime);
+    if (context.createStereoPanner) {
+      const stereo=context.createStereoPanner();
+      stereo.pan.value=pan;
+      source.connect(level).connect(stereo).connect(input);
+    } else source.connect(level).connect(input);
+    source.start(t);
+    source.stop(t+duration+.5);
+  }
+  return {context,master,music,effects,scoreInput,duck,tone,noise,pluck};
 }
 
 let synth=null, currentTrack=null, previewTrack=null, musicRest=0;
@@ -177,6 +246,7 @@ function updateScore() {
         floorBoss() ? RUSH_DEPTHS.indexOf(depth)+1 : 0;
     }
     const entrance=key==='rush' && round>0 && round!==track.round;
+    score.cue?.(synth,track.output,track.step,track.next);
     scoreStep(synth,track.output,score,track.step++,track.next,round,entrance);
     track.round=round;
     track.next+=30/score.tempo;
