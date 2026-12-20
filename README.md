@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 18](docs/phase18.md) is complete. [Roadmap 4.0](ROADMAP.md) proposes phases 19–23 based on [Review 2](reviews/claudeReview2.md), starting with late-game gold and scrolls.
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 19](docs/phase19.md) is ready for playtesting. Try Copper’s gear refresh after the Lich. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
@@ -85,6 +85,13 @@ Random potion drops depend on what you carry when a floor generates or an enemy 
 | Hard and Nightmare | 0–1 | 2 | 3 or more | 4 or more |
 
 From depth 11 on, carrying fewer than two bottles increases standard odds by 50%. Shops, village preparations, secret vaults, existing loot and saved supplies remain available at any count. There is no carry limit.
+
+Mapping and Teleport scrolls use their original drop rates through depth 3. From depth 4, each floor checks your reserves separately. A skipped floor or chest scroll becomes a gemstone. You can always buy more scrolls. Scout rewards, lost packs, secret vaults and starting supplies keep their usual contents.
+
+| Scroll | Standard chance | Half chance | No random floor or chest drops |
+| --- | --- | --- | --- |
+| Mapping | 0–1 | 2–3 | 4 or more |
+| Teleport | 0 | 1–2 | 3 or more |
 
 Daily, Boss Rush, Endless and New Game Plus keep their earlier loot and skill rules. Challenge enemies still scale up to +13% HP and +12.5% damage on Hard or +25% HP and +23% damage on Nightmare.
 
@@ -254,6 +261,7 @@ A stronger weapon or armor equips automatically unless the current piece is Lege
 - **Equip** swaps a spare with the item in the same slot.
 - **Salvage** shows the gold value and asks you to confirm before destroying a spare. The value depends on its base tier, rarity and the depth where you acquired it. Any socketed gem returns to your pouch.
 - **Trade** by moving into Copper, the fox with the floating coin. Look in the starting room first. Each floor has a fresh selection of potions, scrolls, a weapon, armor, an accessory and three gemstones. Switch between the shop, equipment and blacksmith tabs during a visit.
+- **Refresh gear** once per campaign floor from depth 11 for 24 gold times the depth. Buy anything you want to keep first. Copper lists the unsold slots before you pay. Each gets a new roll, which can be weaker. The price covers the refresh alone. Sold gear, supplies and gems stay as they are. The game saves your new stock and payment together without spending a turn.
 
 ### Accessories and sets
 
@@ -336,6 +344,8 @@ There is no build step or package install.
 ## Checks
 
 With Node.js 20 or newer, run `node --test tests/*.cjs` to check image dimensions, guardian transparency, audio sequencing, preferences, visibility, travel, rewards, fountains, hidden vaults, equipment bonuses, set thresholds, legendary powers, gem recovery, smithing, salvage, trading, level-up choices, guardians, elites, mimics, treasure goblins, shrines, rescues, puzzle passages, room events, special attacks, hazards, classes, specializations, status effects, achievements, village construction, contracts, companions, Treasury transfers, profile persistence, reading and skipping chapters, mid-scene saves, the Lich transition, collectible pages, the epilogue and connectivity across all 25 depths. The suite also checks daily seeds and reloads, Boss Rush gates, Endless loops, New Game Plus inheritance, regalia and independent saves. Playing requires only a browser.
+
+Run `node tools/economy.cjs` to compare the original shop, paid refresh and scroll changes. See [Phase 19 results](docs/phase19.md) for the seed list, spending strategy and CSV fields.
 
 Run `node tools/balance.cjs 100` to simulate 100 seeded games per strategy without using powers. Add a class name to activate powers, for example `node tools/balance.cjs 20 mage`. The other options are `knight` and `rogue`. Add a difficulty after the hero and optionally append `max` for all permanent upgrades, as in `node tools/balance.cjs 20 knight nightmare max`. The defaults are Normal and a fresh profile. Both bots know the route to the objective, dodge marked attacks, use ordinary loot and alternate Guard and Might upgrades. The direct route collects nearby loot. The explorer takes longer detours and shops for gear. Both skip optional sites and duels. The output compares wins, deaths by depth and potion supplies on first sight of the Lich and Eclipse King. Each route also reports total bottles found, bought, awarded by guardians and used, plus HP restored by potions, powers, Daily rules, springs, regeneration and level-ups. Use it to compare balance changes across builds. Actual players have to find the route and learn the attacks.
 

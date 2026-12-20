@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 4.0
 
-**Next up is [Phase 19](#phase-19), the campaign economy.** Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+**[Phase 19](#phase-19) is ready for player feedback.** See the [paired results and playtest](docs/phase19.md). Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
 
 ## Fourth development cycle
 
@@ -26,7 +26,7 @@ These five phases address the [Review 2 priorities](reviews/claudeReview2.md#top
 
 ### Make late-game gold and scrolls useful
 
-The review’s haul is one finish. Measure where the surplus begins before changing prices or drops.
+The [campaign economy report](docs/phase19.md) compares the original shop, Copper’s refresh and the scroll changes. Human playtesting is still open. The original experiment and release checks follow.
 
 1. Extend the [balance simulator](tools/balance.cjs) to report gold earned, salvaged, spent and held, plus each scroll type found, bought, used and held. Record balances at the Lich, on entering depth 16, at the Eclipse King and at run end. Separate survivors from early deaths.
 2. Keep the current direct and shopping routes as controls. Add a spending route that actually uses the forge and scrolls. The current shopper buys better gear and potions but leaves those options untested.
