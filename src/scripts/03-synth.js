@@ -66,7 +66,7 @@ function createSynth(context) {
   return {context,master,music,effects,scoreInput,duck,tone,noise};
 }
 
-let synth=null, currentTrack=null, previewTrack=null;
+let synth=null, currentTrack=null, previewTrack=null, musicRest=0;
 const PREFS_KEY='emberfall_settings_v1';
 function readOptions() {
   const defaults={music:24,effects:55,quiet:false,
@@ -135,7 +135,9 @@ function gameTrack() {
 function updateScore() {
   if (!synth || synth.context.state!=='running') return;
   const context=synth.context, now=context.currentTime;
-  const key=muted || !soundOptions.music ? null : previewTrack || gameTrack();
+  // After the Lich's farewell the score rests until the bells have rung.
+  const resting=!previewTrack && now<musicRest;
+  const key=muted || !soundOptions.music || resting ? null : previewTrack || gameTrack();
   if (!key && !currentTrack) return;
   if (currentTrack?.key!==key) {
     if (currentTrack) {
@@ -149,11 +151,24 @@ function updateScore() {
     output.gain.setValueAtTime(.22,now);
     output.gain.setTargetAtTime(1,now,.22);
     output.connect(synth.scoreInput);
-    currentTrack={key,output,next:now+.025,step:0};
+    currentTrack={key,output,next:now+.025,step:0,intro:SCORE[key]?.intro?0:null};
   }
   const track=currentTrack, score=SCORE[key];
   if (track.next<now) track.next=now+.015;
   while (track.next<now+.28) {
+    // A score with an intro plays it once, then joins its loop.
+    if (track.intro!==null) {
+      const intro=score.intro, steps=intro.bars.length*intro.pulse.length;
+      if (track.intro<steps) {
+        intro.cue?.(synth,track.output,track.intro,track.next);
+        scoreStep(synth,track.output,intro,track.intro++,track.next);
+        track.next+=30/intro.tempo;
+      } else {
+        track.next+=intro.roll?.(synth,track.output,track.next) || 0;
+        track.intro=null;
+      }
+      continue;
+    }
     let round=1;
     if (key==='rush') {
       // The preview demonstrates each layer without reading a saved run.
@@ -166,4 +181,15 @@ function updateScore() {
     track.round=round;
     track.next+=30/score.tempo;
   }
+}
+
+// When the Lich falls during his own theme, cut the loop with one hit and
+// let two bells ring before the Ashen Throne's music returns.
+function playLichFarewell() {
+  if (!synth || currentTrack?.key!=='lich' || synth.context.state!=='running') return;
+  const context=synth.context, output=context.createGain();
+  output.connect(synth.scoreInput);
+  const rest=lichFarewell(synth,output,context.currentTime+.03);
+  musicRest=context.currentTime+rest;
+  setTimeout(()=>output.disconnect(),(rest+2)*1000);
 }

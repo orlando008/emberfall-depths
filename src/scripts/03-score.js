@@ -170,31 +170,97 @@ const SCORE = {
     B5.57..95 C6..38.63 d7.47..97 a6.4.2.1.
     g3..57.53 d4.24..70 A1..4x.81 d0...0..1
   `),
-  lich:themeScore('Crown of Embers','The Lich',144,0,'brass','Dds.Ds',`
-    d0.40.7 E5.35.. d4.207. A1.x.4.
-    B5.72.5 E3.53.. A1.4x.8 d7.4.2.
-    g3.57.9 d7.47.. E5.63.5 A4.x.8.
-    B7.59.7 g5.32.3 A4.1x.4 d0..0.1
-  `)
+  lich:lichScore()
 };
+
+// The Lich was the eighth keeper. His fight opens with "The Oath": the
+// Hall theme, slow and hollow on glass, its fourth chord darkened and its
+// second half breaking off. A drum roll turns it into "The Crown", his
+// brass battle theme, which then remembers the Hall melody at full tempo.
+// Only the Crown and the memory loop. When he falls, two bells answer and
+// the third is left unrung until the epilogue.
+function lichScore() {
+  const bars=(text,lead,rhythm,extra={})=>text.trim().split(/\s+/).map(token=>
+    ({chord:voicings[token[0]],line:token.slice(1),lead,rhythm,answer:false,...extra}));
+  const memory={double:'reed',snare:.08};
+  const oath={name:'The Oath',scene:'The Lich',tempo:64,transpose:0,instrument:'glass',pulse:'........',
+    mix:{pad:.42,swell:.5,drone:.05,lead:.095,hold:6,harpFrom:4,harp:.5},
+    bars:bars(`
+      d0..24..7 B6.5..4.. f2..34.2. E1...3.1.
+      d0..2.... B6.5..... A4...x... a........
+    `,'glass','........')};
+  oath.cue=(synth,output,step,time)=>{ if(step===61) lichBell(synth,output,time,50,.09); };
+  oath.roll=lichRoll;
+  return {name:'Crown of Embers',scene:'The Lich',tempo:144,transpose:0,instrument:'brass',pulse:'Dds.Ds',intro:oath,
+    bars:[...bars(`
+      d0.40.7 E5.35.. d4.207. A1.x.4.
+      B5.72.5 E3.53.. A1.4x.8 d7.4.2.
+      g3.57.9 d7.47.. E5.63.5 A4.x.8.
+      B7.59.7 g5.32.3 A4.1x.4 d0..0.1
+    `,'brass','Dds.Ds'),
+    ...bars(`d0.24.7 B6.5.4. f2.34.2 E1.3.1. d0.24.7 g9.7.5.`,'brass','Dds.Ds',memory),
+    ...bars(`A4.x.8. A4.x.8.`,'brass','DdsDds',memory)]};
+}
+
+const pitch=note=>440*2**((note-69)/12);
+// A struck bell: fundamental, a hum an octave below and a few inharmonic partials.
+function lichBell(synth,output,time,note,amp) {
+  const partials=[[0,4.5,1,.004,0],[-12,5.5,.55,.01,0],[12,2.4,.35,.003,-.2],
+    [15,1.6,.22,.003,.2],[19,1.1,.16,.003,-.1],[24.3,.7,.12,.002,.15]];
+  for (const [step,length,level,attack,pan] of partials)
+    synth.tone(output,time,pitch(note+step),length,amp*level,'sine',attack,pan);
+  synth.noise(output,time,.05,amp*.35,2600);
+}
+// Twelve timpani strokes swell from the Oath into battle tempo.
+function lichRoll(synth,output,time) {
+  const stroke=15/SCORE.lich.tempo;
+  for (let k=0;k<12;k++) {
+    const t=time+k*stroke;
+    synth.tone(output,t,pitch(38),.18,.05+k*.009,'sine',.004,0,pitch(34));
+    synth.noise(output,t,.07,.02+k*.006,420);
+  }
+  return 12*stroke;
+}
+// One hard hit, a held D minor chord, a last echo of the Oath on glass and
+// two bells. Returns how long the music should rest afterwards.
+function lichFarewell(synth,output,time) {
+  synth.tone(output,time,122,.32,.15,'sine',.004,0,49);
+  synth.tone(output,time,pitch(26),1.6,.16,'triangle',.004);
+  synth.noise(output,time,.4,.09,900);
+  const t=time+1.2, chord=voicings.d;
+  synth.tone(output,t,pitch(chord[0]),9,.12,'triangle',.8);
+  for (let i=1;i<=3;i++) synth.tone(output,t+.01*i,pitch(chord[i]),9,.045,'sine',2,(i-2)*.5);
+  for (const [at,note,length,amp] of [[.5,74,3.75,.08],[3.5,69,3.1,.07]]) {
+    synth.tone(output,t+at,pitch(note),length,amp,'sine',.012,-.1);
+    synth.tone(output,t+at,pitch(note+12),length*.5,amp*.29,'sine',.005,.22);
+    synth.tone(output,t+at,pitch(note+28),.16,amp*.13,'sine',.004,.18);
+  }
+  lichBell(synth,output,t+2,62,.15);
+  lichBell(synth,output,t+4.6,62,.15);
+  return 12;
+}
 
 // The sustained harmony, counterpoint, melody and percussion share one clock.
 function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
   const {tempo,transpose,pulse,bars} = score;
   const eighth = 30/tempo, beat = step%pulse.length;
   const bar = Math.floor(step/pulse.length)%bars.length;
-  const {chord,line,lead:instrument,rhythm,answer} = bars[bar];
+  const {chord,line,lead:instrument,rhythm,answer,double,snare} = bars[bar];
   const battle = score.instrument==='brass';
+  // Optional mix settings let one score play softer; the defaults are the
+  // levels every other theme uses.
+  const mix = score.mix || {};
   const hz = note => 440*2**((note+transpose-69)/12);
   function voice(note,wave,offset,length,amp,attack,pan=0) {
     synth.tone(output,time+offset,hz(note),length,amp,wave,attack,pan);
   }
   if (!beat) {
-    const length = pulse.length*eighth;
-    voice(chord[0], 'triangle',0,length*1.07,.15,.06);
+    const length = pulse.length*eighth, pad = mix.pad ?? 1;
+    voice(chord[0], 'triangle',0,length*1.07,.15*pad,.06);
     for (let i=1;i<=3;i++) {
-      voice(chord[i],'sine',.008*i,length*1.35,.052,length*.24,(i-2)*.55);
+      voice(chord[i],'sine',.008*i,length*1.35,.052*pad,length*(mix.swell ?? .24),(i-2)*.55);
     }
+    if (mix.drone) voice(chord[0]-12,'triangle',0,length*1.05,mix.drone,length*.3);
   }
   if (score===SCORE.rush) {
     // Between gates keep the harmony and clock, leaving space for the seal.
@@ -221,32 +287,37 @@ function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
   if (answer && beat>=pulse.length-3 && line[beat]==='.' && beat%2===1) {
     voice(chord[beat===pulse.length-1?2:3],'triangle',0,2*eighth,.07,.035,.25);
   }
-  if (harp && (instrument!=='reed' || bar%2===1)) {
-    const pattern=[1,3,2,4,2,3,1,2];
+  if (harp && (instrument!=='reed' || bar%2===1) && bar>=(mix.harpFrom || 0)) {
+    const pattern=[1,3,2,4,2,3,1,2], level = mix.harp ?? 1;
     const note = chord[pattern[(Math.floor(beat/2)+bar*3)%8]];
-    voice(note,'triangle',.012,eighth*2.6,.054,.008,beat<4?-.36:.36);
-    voice(note+12,'sine',.012,eighth*1.1,.018,.005);
+    voice(note,'triangle',.012,eighth*2.6,.054*level,.008,beat<4?-.36:.36);
+    voice(note+12,'sine',.012,eighth*1.1,.018*level,.005);
+  }
+  function lead(instrument,note,length,level) {
+    const soft=instrument==='flute' || instrument==='reed';
+    const bell=instrument==='glass' || instrument==='lute';
+    voice(note,bell || instrument==='flute'?'sine':'triangle',0,length*1.25,.12*level,soft?.075:.012,-.10);
+    if (bell) {
+      voice(note+12,'sine',0,length*.63,.035*level,.005,.22);
+      voice(note+(instrument==='glass'?28:19),'sine',0,.16,.016*level,.004,.18);
+    } else {
+      voice(note-12,'triangle',.012,length,.047*level,.025,.18);
+      voice(note+12,'sine',.016,length*.8,.015*level,.05,.24);
+    }
   }
   const note=melodyNotes[line[beat]];
   if (note) {
     let hold=1;
     while (line[beat+hold]==='.') hold++;
-    const length=Math.min(hold+1,5)*eighth;
-    const soft=instrument==='flute' || instrument==='reed';
-    const bell=instrument==='glass' || instrument==='lute';
-    voice(note,bell || instrument==='flute'?'sine':'triangle',0,length*1.25,.12,soft?.075:.012,-.10);
-    if (bell) {
-      voice(note+12,'sine',0,length*.63,.035,.005,.22);
-      voice(note+(instrument==='glass'?28:19),'sine',0,.16,.016,.004,.18);
-    } else {
-      voice(note-12,'triangle',.012,length,.047,.025,.18);
-      voice(note+12,'sine',.016,length*.8,.015,.05,.24);
-    }
+    const length=Math.min(hold+1,mix.hold || 5)*eighth, level=(mix.lead ?? .12)/.12;
+    lead(instrument,note,length,level);
+    // A second instrument can double the line an octave below.
+    if (double) lead(double,note-12,length,level*.55);
   }
   const drum=rhythm[beat];
   if (drum==='D' || drum==='d') {
     synth.tone(output,time,drum==='D'?122:156,.32,drum==='D'?.15:.082,'sine',.004,0,49);
     synth.noise(output,time,.08,.05,540);
   }
-  if (drum==='s') synth.noise(output,time,.135,battle?.065:.033,battle?1700:3200);
+  if (drum==='s') synth.noise(output,time,.135,snare ?? (battle?.065:.033),battle?1700:3200);
 }

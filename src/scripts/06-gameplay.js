@@ -83,6 +83,7 @@ function kill(m) {
   gainXP(m.xp);
   if ((m.type==='lich' && player.journey!=='rush') || (m.type==='eclipse' && player.journey!=='endless')) {
     const final=m.type==='eclipse';
+    if (!final) playLichFarewell();
     items.unshift({x:m.x,y:m.y,kind:final?'dawn':'amulet',seen:true});
     if (!final && storyRun(player)) addMsg('The Lich whispers, “'+LAST_WORDS+'”','#a2f9d8');
     addMsg(final?'The crown breaks! Pick up the Dawn Ember.':'Claim the Emerald Amulet to unlock the stairs.', '#7f7');
