@@ -84,17 +84,7 @@ const SCORE = {
     E3...5.3. B2.05.... A1...x..4 d0.......
   `}),
   bells:bellsScore(),
-  brass:themeScore('Teeth of the Mill','Brass Foundry',115,-4,'reed','D.sdd.s.',`
-    d0.02..40 d0.04..70 g3.35..73 A4.x4..1.
-    B5..27.54 g3..05.32 E3.55..3. A4....x.8
-    d7..47..0 C6..36..1 B5..25..4 a4.212...
-    g3.35..73 E5.35..53 A4..1x..4 d0.00....
-  `,{lead:'lute',rhythm:'D..sD.s.',bars:`
-    c6.36.53. E5.35.35. B2..57.9. A8.x4..1.
-    d0..47..4 g3..57..5 C6.3.1.3. F4..62.4.
-    B5.25..75 C6.36..86 F9.86.42. A1..x4.1.
-    g3..57.32 E3..53.5. A4.x48.x. d7.40..0.
-  `}),
+  brass:brassScore(),
   orchard:themeScore('The Last Apple','Moon Orchard',81,0,'flute','...s..',`
     ${appleSong}
     D7.s.4. p1..4x. G7.b34. Ds..1..
@@ -318,6 +308,76 @@ function bellsScore() {
   return score;
 }
 
+// "Teeth of the Mill" is the Brass Foundry, where Copper's family machine
+// still runs. A tick-tock clock, an anvil and steam keep time; seven ticks
+// are even and the eighth lands late and low, like the bent tooth of Gran's
+// punch. The reed melody leads over palm-muted overdriven guitar, then the
+// guitar takes the second melody with the lute an octave below it.
+function brassScore() {
+  const bars=(text,lead,rhythm,extra={})=>text.trim().split(/\s+/).map(token=>
+    ({chord:voicings[token[0]],line:token.slice(1),lead,rhythm,answer:false,...extra}));
+  const score={name:'Teeth of the Mill',scene:'Brass Foundry',tempo:112,transpose:-4,instrument:'reed',pulse:'D.sdd.s.',
+    bars:[...bars(`
+      d0.02..40 d0.04..70 g3.35..73 A4.x4..1.
+      B5..27.54 g3..05.32 E3.55..3. A4....x.8
+      d7..47..0 C6..36..1 B5..25..4 a4.212...
+      g3.35..73 E5.35..53 A4..1x..4 d0.00....
+    `,'reed','D.sdd.s.',{pad:.9,harp:.8}),
+    ...bars(`
+      c6.36.53. E5.35.35. B2..57.9. A8.x4..1.
+      d0..47..4 g3..57..5 C6.3.1.3. F4..62.4.
+      B5.25..75 C6.36..86 F9.86.42. A1..x4.1.
+      g3..57.32 E3..53.5. A4.x48.x. d7.40..0.
+    `,'lute','D..sD.s.',{pad:.9,harp:.6,level:.5,octave:-12})]};
+  score.cue=(synth,output,step,time)=>{
+    if (step%8) return;
+    const i=(step/8)%32, {chord,line}=score.bars[i], beat=30/score.tempo, tr=score.transpose;
+    const at=note=>pitch(note+tr);
+    const tick=(t,high,amp)=>{
+      synth.tone(output,t,at(high?96:91),.05,amp,'sine',.001,high?.35:-.35);
+      synth.noise(output,t,.02,amp*.8,high?6200:4800,high?.35:-.35);
+    };
+    const anvil=(t,amp)=>{
+      for (const [ratio,level,length] of [[1,1,.9],[2.76,.5,.5],[5.4,.3,.3],[8.93,.18,.18]])
+        synth.tone(output,t,440*ratio,length,amp*level,'sine',.001);
+      synth.noise(output,t,.03,amp*.9,3500);
+    };
+    const steam=(t,amp)=>{ synth.noise(output,t,.9,amp,5200,-.2); synth.noise(output,t+.05,.7,amp*.6,7400,.2); };
+    const guitar=(t,note,length,amp,pan,bright)=>synth.pluck?.(output,t,at(note),length,amp,pan,0,bright,3*beat,'crunch');
+    const chug=(t,note,amp,pan)=>guitar(t,note,beat*.55,amp,pan,.35);
+    // Seven straight teeth and one crooked.
+    const clock=amp=>{
+      for (let k=0;k<7;k++) tick(time+k*beat,k%2===0,amp);
+      const crooked=time+7*beat+beat/3;
+      tick(crooked,false,amp*1.3);
+      synth.tone(output,crooked,at(79),.09,amp*.7,'sine',.001,-.2);
+    };
+    if (i<16) {
+      clock(i>=8?.023:.018);
+      anvil(time,.03);
+      if (i%4===3) steam(time+4*beat,.03);
+      if (i>=4) for (let k=0;k<8;k++) if ('x.xx.x.x'[k]==='x') chug(time+k*beat,chord[0]+12,.1,-.3);
+    } else {
+      for (let k=0;k<8;k++) {
+        const note=melodyNotes[line[k]];
+        if (!note) continue;
+        let hold=1;
+        while (line[k+hold]==='.') hold++;
+        guitar(time+k*beat,note,Math.min(hold,4)*beat*.95,.2,.15,.8);
+      }
+      clock(.022);
+      anvil(time,.03);
+      if (i%2===1) anvil(time+4*beat,.02);
+      if (i%4===3) steam(time+6*beat,.035);
+      for (let k=0;k<8;k++) if ('x..xx.x.'[k]==='x') {
+        chug(time+k*beat,chord[0]+12,.15,-.3);
+        chug(time+k*beat,chord[0]+19,.08,-.4);
+      }
+    }
+  };
+  return score;
+}
+
 // Lead voices outside the sequencer: bells ring, reeds and flutes breathe.
 function leadVoice(synth,output,time,note,length,level,instrument,transpose=0) {
   const at=n=>pitch(n+transpose);
@@ -408,9 +468,9 @@ function scoreStep(synth, output, score, step, time, round=1, entrance=false) {
     let hold=1;
     while (line[beat+hold]==='.') hold++;
     const length=Math.min(hold+1,mix.hold || 5)*eighth, level=(mix.lead ?? .12)/.12*(bars[bar].level ?? 1);
-    leadVoice(synth,output,time,note,length,level,instrument,transpose);
+    leadVoice(synth,output,time,note+(bars[bar].octave || 0),length,level,instrument,transpose);
     // A second instrument can double the line an octave below.
-    if (double) leadVoice(synth,output,time,note-12,length,level*.55,double,transpose);
+    if (double) leadVoice(synth,output,time,note+(bars[bar].octave || 0)-12,length,level*.55,double,transpose);
   }
   const drum=rhythm[beat];
   if (drum==='D' || drum==='d') {

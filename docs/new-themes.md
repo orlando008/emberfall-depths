@@ -1,6 +1,6 @@
 # Reworked themes
 
-Three themes now tell their part of the story in music. The two boss themes share a pattern: a slow intro that plays once, a drum roll, a battle loop, and a farewell when the boss falls during his own theme. The Drowned Belfry is a regular looping region theme.
+Four themes now tell their part of the story in music. The two boss themes share a pattern: a slow intro that plays once, a drum roll, a battle loop, and a farewell when the boss falls during his own theme. The Drowned Belfry and the Brass Foundry are regular looping region themes.
 
 ## The Lich: "Crown of Embers"
 
@@ -32,10 +32,21 @@ The keeper cut the third rope, so the village can call for help but can never si
 4. **The bell keeper's song** moves the melody to reed doubled by lute an octave lower, with a soft heartbeat drum. The guitar switches to slow volume swells of root, fifth and octave, adds harmonics on the bell bars, and plays a three-note fill in the last phrase.
 5. **The loop point** ends on the same two bells and an empty beat, so the missing bell lands where the music starts over.
 
-The guitar is a new synth voice, `pluck`: a plucked-string model (Karplus-Strong) through light overdrive, a speaker-cabinet filter and an echo. Each music output gets its own guitar chain, so the guitar fades with its track. Strings are computed once per pitch, length and pick and then reused. They use their own seeded noise, so audio never touches the dungeon's randomness.
+## The Brass Foundry: "Teeth of the Mill"
+
+Copper's family stamped their work with a sun of seven straight rays and one crooked one, and their biggest machine is still ticking under the Ashen Throne.
+
+1. **The machine** runs under the whole loop: a two-pitch tick-tock, an anvil on every downbeat and a burst of steam every four bars.
+2. **The crooked tooth:** seven ticks in each bar are even, and the eighth lands a third of a beat late and low.
+3. **The first section** keeps the original reed melody note for note at 112 BPM instead of 115. From the fifth bar, an overdriven guitar plays palm-muted chugs on each chord's root, a few dB under the melody.
+4. **The second section** gives the second melody to the guitar with a short slap echo. The lute plays it an octave below, and the chugs underneath become power chords.
+
+## The guitar
+
+The guitar is a synth voice, `pluck`: a plucked-string model (Karplus-Strong) through overdrive, a speaker-cabinet filter and an echo. It has two amps: `clean` (light drive, a long, darkened dotted-eighth echo) for the Drowned Belfry, and `crunch` (heavy drive, a short slap echo, a lower output level so the drive doesn't clip, and palm-muted notes choked almost at once) for the Brass Foundry. Each music output gets its own guitar chain, so the guitar fades with its track. Strings are computed once per pitch, length and pick and then reused. They use their own seeded noise, so audio never touches the dungeon's randomness.
 
 ## Notes
 
 Boss Rush keeps its own theme, so neither farewell plays there. The Sound & motion previewer plays each intro once and then loops the battle.
 
-The sequencer gained a few optional settings to make this possible: a score-level `mix` (pad, swell, drone, lead level, longest held note and where the harp starts), and per-bar `double` (a second instrument an octave below), `snare`, `harp`, `level` and `calm` (no battle accents). Bars can also override `pad` and `swell`. A score can carry an `intro` with an optional `cue` and `roll`, a `farewell`, and its own `cue`, which schedules extra sounds such as bells, drips and guitar at the start of each bar of the loop. Every other theme uses the defaults and sounds exactly as before.
+The sequencer gained a few optional settings to make this possible: a score-level `mix` (pad, swell, drone, lead level, longest held note and where the harp starts), and per-bar `double` (a second instrument an octave below), `snare`, `harp`, `level` and `calm` (no battle accents). Bars can also override `pad`, `swell` and the lead's `octave`. A score can carry an `intro` with an optional `cue` and `roll`, a `farewell`, and its own `cue`, which schedules extra sounds such as bells, drips, clockwork and guitar at the start of each bar of the loop. Every other theme uses the defaults and sounds exactly as before.

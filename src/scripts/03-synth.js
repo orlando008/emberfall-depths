@@ -63,30 +63,47 @@ function createSynth(context) {
   scoreInput.connect(duck);
   scoreInput.connect(room).connect(damp).connect(wet).connect(duck);
   duck.connect(music);
-  // Electric guitar: a plucked string (Karplus-Strong) through light
-  // overdrive, a speaker-cabinet filter and an echo. Each music output gets
-  // its own guitar chain so a fading track fades its guitar too.
-  const drive=new Float32Array(1024);
-  for (let i=0;i<1024;i++) drive[i]=Math.tanh(2.6*(i/511.5-1))/Math.tanh(2.6);
+  // Electric guitar: a plucked string (Karplus-Strong) through overdrive, a
+  // speaker-cabinet filter and an echo. Two amps: 'clean' rings with a long
+  // echo (the Drowned Belfry); 'crunch' drives harder with a short slap echo
+  // for palm-muted chugs and leads (the Brass Foundry). Each music output gets
+  // its own chains so a fading track fades its guitar too.
+  const curve=k=>{
+    const c=new Float32Array(1024);
+    for (let i=0;i<1024;i++) c[i]=Math.tanh(k*(i/511.5-1))/Math.tanh(k);
+    return c;
+  };
+  const AMPS={
+    clean:{drive:curve(2.6),low:110,body:[900,3,.9],cabinet:[3000,.8],level:1,feedback:.38,wet:.42,release:.12},
+    crunch:{drive:curve(7),low:90,body:[1100,4,.8],cabinet:[2600,1],level:.3,feedback:.22,wet:.25,release:.08}
+  };
   const chains=new WeakMap(), strings=new Map();
   let pickSeed=4242;
-  function guitarChain(out,echoTime) {
-    let chain=chains.get(out);
+  function guitarChain(out,echoTime,tone) {
+    let amps=chains.get(out);
+    if (!amps) chains.set(out,amps={});
+    let chain=amps[tone];
     if (!chain) {
-      const input=context.createGain(), shaper=context.createWaveShaper();
+      const amp=AMPS[tone];
+      const input=context.createGain(), shaper=context.createWaveShaper(), level=context.createGain();
       const low=context.createBiquadFilter(), body=context.createBiquadFilter(), cabinet=context.createBiquadFilter();
       const echo=context.createDelay(2), feedback=context.createGain(), dark=context.createBiquadFilter(), wet=context.createGain();
-      shaper.curve=drive;
-      low.type='highpass'; low.frequency.value=110;
-      body.type='peaking'; body.frequency.value=900; body.gain.value=3; body.Q.value=.9;
-      cabinet.type='lowpass'; cabinet.frequency.value=3000; cabinet.Q.value=.8;
+      shaper.curve=amp.drive;
+      low.type='highpass'; low.frequency.value=amp.low;
+      body.type='peaking'; [body.frequency.value,body.gain.value,body.Q.value]=amp.body;
+      cabinet.type='lowpass'; [cabinet.frequency.value,cabinet.Q.value]=amp.cabinet;
       dark.type='lowpass'; dark.frequency.value=1800;
-      feedback.gain.value=.38; wet.gain.value=.42;
-      input.connect(shaper).connect(low).connect(body).connect(cabinet).connect(out);
-      cabinet.connect(echo).connect(dark).connect(feedback).connect(echo);
-      dark.connect(wet).connect(out);
-      chain={input,echo};
-      chains.set(out,chain);
+      level.gain.value=amp.level; feedback.gain.value=amp.feedback; wet.gain.value=amp.wet;
+      input.connect(shaper).connect(low).connect(body).connect(cabinet).connect(level).connect(out);
+      level.connect(echo);
+      if (tone==='clean') {
+        echo.connect(dark).connect(feedback).connect(echo);
+        dark.connect(wet).connect(out);
+      } else {
+        echo.connect(feedback).connect(echo);
+        echo.connect(wet).connect(out);
+      }
+      chain=amps[tone]={input,echo};
     }
     chain.echo.delayTime.value=echoTime;
     return chain.input;
@@ -115,15 +132,16 @@ function createSynth(context) {
     strings.set(key,buffer);
     return buffer;
   }
-  function pluck(out,t,hz,duration,amp,pan=0,swell=0,bright=.5,echoTime=.5) {
+  function pluck(out,t,hz,duration,amp,pan=0,swell=0,bright=.5,echoTime=.5,tone='clean') {
     const source=context.createBufferSource(), level=context.createGain();
     source.buffer=string(hz,duration,bright);
     if (swell) {
       level.gain.setValueAtTime(0,t);
       level.gain.linearRampToValueAtTime(amp,t+swell);
     } else level.gain.setValueAtTime(amp,t);
-    level.gain.setTargetAtTime(0,t+duration,.12);
-    const input=guitarChain(out,echoTime);
+    // A palm-muted note is choked almost at once.
+    level.gain.setTargetAtTime(0,t+duration,tone==='crunch' && duration<.2?.02:AMPS[tone].release);
+    const input=guitarChain(out,echoTime,tone);
     if (context.createStereoPanner) {
       const stereo=context.createStereoPanner();
       stereo.pan.value=pan;
