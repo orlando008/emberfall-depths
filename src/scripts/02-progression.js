@@ -22,7 +22,7 @@ const supplies = {
 
 function merchantGear(kind) {
   const item = makeGear(kind, true, false, 1);
-  const price = isAccessory(kind) ? 16 : 12 + 6 * item.tier + 5 * item.rarity;
+  const price = isAccessory(kind) ? 16 : 12 + 6 * item.tier + 5 * item.rarity + (item.relic ? 20 : 0);
   return {...item, price: price * depth, left: 1};
 }
 

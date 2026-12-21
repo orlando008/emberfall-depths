@@ -244,7 +244,7 @@ function townDetails(message='') {
     }
     if(rank){
       const pack=profile.run?.player.pack || [];
-      const label=(it,hero=selectedHero)=>(legendOf(it,hero)?.name || gearName(it,hero))+(it.forge?' +'+it.forge:'');
+      const label=(it,hero=selectedHero)=>itemName(it,hero)+(it.forge?' +'+it.forge:'');
       const details=it=>[quality(it).name,gearValue(it),...(it.affixes||[]).map(a=>AFFIXES[a].name),it.gem && GEMS[it.gem].name].filter(Boolean).join(' · ');
       if(id==='smith'){
         const work=(item,hero=selectedHero)=>{

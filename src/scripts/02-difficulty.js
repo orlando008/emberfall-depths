@@ -5,7 +5,7 @@ const MODES = {
     hint:'Classic enemies and a larger potion reserve.'},
   hard: {name:'Hard', icon:'warden', color:'#ffbf71', health:.11, damage:.10, boss:3, win:8,
     hint:'Tougher enemies and stronger special attacks.'},
-  nightmare: {name:'Nightmare', icon:'lich', color:'#e6a4ff', health:.17, damage:.16, boss:4, win:12,
+  nightmare: {name:'Nightmare', icon:'lich', color:'#e6a4ff', health:.17, damage:.16, deep:{health:.23, damage:.20}, boss:4, win:12,
     hint:'Deadlier foes, slower recovery and weaker potions.'}
 };
 const mode = () => MODES[player?.difficulty] || MODES.normal;
@@ -20,8 +20,10 @@ const TRIAL_SCALING = {
   hard: {health:.13, damage:.125},
   nightmare: {health:.25, damage:.23}
 };
+// Nightmare's lower regions answer the stronger gear found there.
 function enemyScaling() {
-  return (player.journey && TRIAL_SCALING[player.difficulty]) || mode();
+  if (player.journey) return TRIAL_SCALING[player.difficulty] || mode();
+  return (depth>=11 && mode().deep) || mode();
 }
 function enemyAttack(base) {
   return Math.round(base*(1+enemyScaling().damage*threatScale()));
@@ -35,10 +37,14 @@ function potionHealing() {
 // Only new random loot responds to supplies. Never take bottles away,
 // reroll generated items, or limit purchases and village preparations.
 function potionReserve() {
-  return player.difficulty==='normal' ? 4 : 3;
+  // The tougher foes of New Game Plus leave room for two more bottles.
+  return (player.difficulty==='normal' ? 4 : 3) + (player.journey==='plus' ? 2 : 0);
 }
+// New Game Plus is a full campaign, so it shares
+// the campaign's supply limits, region gear and deep forge.
+const fullCampaign = () => !player.journey || player.journey==='plus';
 function potionChance(chance) {
-  if (player.journey) return chance;
+  if (!fullCampaign()) return chance;
   if (depth>10 && player.potions<2) return chance*1.5;
   const missing = potionReserve() - player.potions;
   return missing >= 2 ? chance : missing === 1 ? chance / 2 : 0;

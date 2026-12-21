@@ -2,6 +2,10 @@
 
 **[Phase 24](#phase-24) is ready for playtesting.** [Phases 19–23](#fourth-development-cycle) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
 
+## Review 3 fixes
+
+The [fix notes](docs/review3-fixes.md) cover gear for depths 11–25, the ending, New Game Plus supplies, Boss Rush, guardian deaths and Mara’s scene at the ledger. Ready for playtesting.
+
 ## Phase 24
 
 ### Take Emberfall to a new device

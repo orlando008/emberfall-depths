@@ -106,7 +106,7 @@ function recordVictory() {
   if (player.victory) return;
   player.victory=true;
   if(player.journey)return recordTrialWin();
-  profile.trials.heirloom=player.wpn?{...equipped('weapon'),found:1}:null;
+  profile.trials.heirloom=player.wpn?carryGear(equipped('weapon')):null;
   profile.wins[player.hero]++;
   profile.best=MAXD+1;
   profile.modeWins[player.difficulty]++;

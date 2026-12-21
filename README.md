@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 24](docs/phase24.md) adds portable backups for all three profiles. You can check both saved runs before restoring a profile. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 24](docs/phase24.md) adds portable backups for all three profiles. You can check both saved runs before restoring a profile. The [Review 3 fixes](docs/review3-fixes.md) add gear for the lower regions, a quieter ending and guardian deaths. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
@@ -75,7 +75,7 @@ Choose a difficulty before descending. Your choice lasts for the whole run. Enem
 | --- | --- | ---: | ---: | --- |
 | Normal | Original enemy strength and healing | 2 | 5 | Steady hand — reach depth 6 |
 | Hard | Enemies gain up to 11% health and hit 10% harder before rounding | 3 | 8 | Iron oath — bring back the Dawn Ember |
-| Nightmare | Enemies gain up to 17% health and hit 16% harder before rounding | 4 | 12 | Nightbreaker — bring back the Dawn Ember |
+| Nightmare | Enemies gain up to 17% health and hit 16% harder before rounding, rising to 23% and 20% below the Lich | 4 | 12 | Nightbreaker — bring back the Dawn Ember |
 
 On Nightmare, you recover 1 HP every 14 turns and potions restore 35% of maximum HP with a minimum of 12. On Normal and Hard, you recover 1 HP every 9–11 turns depending on level and potions restore 45% with a minimum of 15.
 
@@ -97,7 +97,7 @@ Mapping and Teleport scrolls use their original drop rates through depth 3. From
 | Mapping | 0–1 | 2–3 | 4 or more |
 | Teleport | 0 | 1–2 | 3 or more |
 
-Daily, Boss Rush, Endless and New Game Plus keep their earlier loot and skill rules. Challenge enemies still scale up to +13% HP and +12.5% damage on Hard or +25% HP and +23% damage on Nightmare.
+New Game Plus uses the same limits with room for two more potions at each step. Its guardians always award a bottle. Daily, Boss Rush and Endless keep their earlier loot rules, and all four challenges keep their earlier skill rules. Challenge enemies still scale up to +13% HP and +12.5% damage on Hard or +25% HP and +23% damage on Nightmare.
 
 ### Legacy and achievements
 
@@ -135,7 +135,7 @@ Open **Hall of Heroes → Challenges**. Choose a hero and difficulty for Boss Ru
 | Challenge | Goal and rules | Personal record |
 | --- | --- | --- |
 | Daily challenge | Defeat the Iron Warden and exit floor 3. The UTC date on your device determines the hero, starting bonus, special rule and three floors on Normal. The Challenges card shows the next reset in local time. Play offline and retry as often as you like. The first clear for each date earns 3 extra Embers. | Fewest turns per date |
-| Boss Rush | Fight the nine guardians in order. The gate between arenas heals 35% of maximum HP, clears poison, resets powers and improves equipment. Bosses 3, 6 and 9 each pay 1 Ember on Normal, 2 on Hard or 3 on Nightmare. Pick up the Dawn Ember to earn 1 timber and one guardian credit for the Guild bounty. | Guardians beaten and fewest turns to victory |
+| Boss Rush | Fight the nine guardians in order. Heroes start at level 2 on Hard and level 4 on Nightmare, with skill points to spend. The gate between arenas heals 35% of maximum HP, clears poison, resets powers and improves equipment. Bosses 3, 6 and 9 each pay 1 Ember on Normal, 2 on Hard or 3 on Nightmare. Pick up the Dawn Ember to earn 1 timber and one guardian credit for the Guild bounty. | Guardians beaten and fewest turns to victory |
 | Endless | Collect the Amulet at depth 10 as usual. After the Eclipse King, the stairs lead to a new version of depths 11–25. Each repeat adds 25% of base enemy HP, 4 attack and 2 defense. | Highest floor reached across all loops |
 | New Game Plus | Win the 25-floor campaign to unlock a harder campaign. Start at level 7 with six skill points and a copy of your last winning weapon adapted to your class. Phase 11 winners receive a top-tier Epic weapon until their next campaign victory. Completing the run earns the usual victory bonus plus 5 Embers. | Total clears |
 
@@ -165,7 +165,7 @@ Look for broken rafters and barricades at ruins. Restored shops have lit windows
 
 **Preparing a campaign.** Visit the village square to see what is ready. A starting weapon, extra potions and one hired companion last for one new run. Temple blessings also apply to Endless and New Game Plus. Resuming a save leaves these preparations untouched.
 
-**Saving gear.** Before a campaign ends, use **P** to save and exit. Open the Treasury and choose **Store** on a spare item. You can return it to the same save, leave it in the vault or **Pack for next run**. Packed gear moves into the new backpack once. Its class appearance adapts to the new hero and its acquisition depth resets to 1 for salvage and smithing prices. It retains its tier, rarity, enchantments, upgrades, set and gem.
+**Saving gear.** Before a campaign ends, use **P** to save and exit. Open the Treasury and choose **Store** on a spare item. You can return it to the same save, leave it in the vault or **Pack for next run**. Packed gear moves into the new backpack once. Its class appearance adapts to the new hero and its acquisition depth resets to 1 for salvage and smithing prices. It retains its tier, rarity, enchantments, set, gem and up to two upgrades. A region bonus stays behind.
 
 ## Exploring the dungeon
 
@@ -303,13 +303,13 @@ Wearable amulets are separate from the Emerald Amulet that opens the way past th
 
 Open **Inventory → Blacksmith** or visit Copper and choose **Blacksmith**. Select an equipped piece to preview its stats and costs. Starter clothing at tier zero cannot be worked. Smithing saves immediately and costs no turns.
 
-- **Upgrade** adds one point to the main stat. The first upgrade costs 12 gold and the second costs 20, each multiplied by the depth where you acquired the piece.
+- **Upgrade** adds one point to the main stat. The first upgrade costs 12 gold and the second costs 20, each multiplied by the depth where you acquired the piece. In the campaign and New Game Plus, a third upgrade opens on depth 14 for 90 gold times the current depth and a fourth on depth 20 for 150 times.
 - **Enchant** gives plain gear a random effect. Uncommon and Rare finds roll one effect, Epic and Legendary finds roll two different effects. **Reroll** replaces only the chosen effect with a different one. Both services cost 7 gold times the acquisition depth. Enchantments can increase critical chance, critical damage, melee dodge, gold, potion healing or class power damage (**F**).
 - **Socket** one gem per item for free. A Ruby adds 3 critical damage, a Sapphire reduces charged hits by 1 damage and an Emerald adds 3% critical chance. Remove or replace a gem whenever you like. The old gem returns to your pouch.
 
 ### Legendary powers
 
-In the campaign, the Iron Warden drops a tier 2 class weapon of at least Uncommon quality on depth 3. The Briar Queen drops an Epic or Legendary class weapon on depth 6. The Prism Drake drops a Legendary accessory on depth 9. Guardians on depths 13, 16, 19 and 22 drop a Legendary item for a random slot. Legendary gear also appears in random loot and merchant stock from depth 4 onward. Its power works while equipped and survives rerolls.
+In the campaign, the Iron Warden drops a tier 2 class weapon of at least Uncommon quality on depth 3. The Briar Queen drops an Epic or Legendary class weapon on depth 6. The Prism Drake drops a Legendary accessory on depth 9. Guardians on depths 13, 16, 19 and 22 drop a Legendary item for a random slot. Legendary gear also appears in random loot and merchant stock from depth 4 onward. Its power works while equipped and survives rerolls. From depth 11 in the campaign and New Game Plus, Legendary gear also carries the [name and bonus of its region](docs/review3-fixes.md#gear-below-the-lich).
 
 | Item | Power |
 | --- | --- |

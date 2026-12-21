@@ -22,6 +22,25 @@ SPR.mara=sprite([
   '..hhtttbcaghh.......','..nnnnggttbbaann....','...nbbbaaa.bbbmmn...',
   '..ttggggda..mmmmm...','.....mmmm...........'
 ],{},22);
+// Mara's father before the watch. He wears the same hood, faded, with the
+// council's brass clasp and the bell rope tied at his waist.
+SPR.keeper=sprite([
+  '......EEttt.........','....EeTtttttg.......','...EeTtggggttg......','...ETtgkkkkkgtg.....',
+  '...ettkhhihhkgg.....','...gtkhikhikhkg.....','...gtkhhiihhhkg.....','...ggksccsccskg.....',
+  '....gkcsssssckg.....','...ettgcssscgttg....','..eTttggcscggtttg...','..eTtgttYyYttgttg...',
+  '.eTtggtttottttgtg...','.hnttgtttotttgthn...','.hhntgttYoYttgnhh...','..nttggttottggttn...',
+  '..gttggttottgggtg...','..gtttgttotttgttg...','...ggtggtotggttg....','....mmmm..mmmm......',
+  '...mmmmm..mmmmm.....'
+],{},24);
+// Copper away from the shop counter, for the scenes where he has work to do.
+SPR.copper=sprite([
+  '.....yYyyyo..........','..om..mttttgg..mo....','..oHmgtTTTtttgmHo....','..oyHmtTTtttgmHyo....',
+  '..ooymggyygggmyoo....','...moyyyYYyyyoom.....','...oHyyoyyyoyyHo.....','..oHyhkkhnhkkhyHo....',
+  '.oohhnskiihksnhhoo...','..mhiihhkkhhiihm.....','...mnhiiwwiihnm..o...','....gtmiihhmtg..yYo..',
+  '...tTttmyymtTtghoyo..','..gtTtggyoggttgoyYo..','..ghhggttttgghhgyoo..','..nhngtTttttgnhnyo...',
+  '....gttYYYYttg.......','....gtgmmmmgtg.......','....mhhm..mhhm.......','....mhho..ohhm.......',
+  '...ommmo..ommmo......'
+],{},26);
 // Amber trail hat, trailing scarf, birch staff and a bandaged knee.
 // The same resting pose appears in the dungeon and on the rescue card.
 SPR.rescue=sprite([

@@ -126,7 +126,7 @@ function placeProps() {
 function scrollDrop(kind, fraction) {
   const reserve = player[kind];
   const threshold = kind === 'scrollMap' ? 2 : 1;
-  if (player.journey || depth <= 3 || reserve < threshold) return {kind};
+  if (!fullCampaign() || depth <= 3 || reserve < threshold) return {kind};
   const keep = reserve < threshold + 2 ? .5 : 0;
   if (fraction < keep) return {kind};
   const gems = Object.keys(GEMS);
@@ -137,7 +137,7 @@ function genLevel() {
   map = new Uint8Array(W * H).fill(WALL); seen = new Uint8Array(W * H); vis = new Uint8Array(W * H);
   monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
   rooms = []; openings.clear(); bossIntro = null; powerEffect = meleeEffect = null;
-  heroStep=stairReveal=null;
+  heroStep=stairReveal=fallen=null;
   parts=[]; floats=[]; shake=0; gearNotice=null;
   if (player.journey==='rush')return generateArena();
   // Every daily floor starts at its own seed, regardless of earlier choices.

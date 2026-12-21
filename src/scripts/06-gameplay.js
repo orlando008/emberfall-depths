@@ -67,7 +67,9 @@ function kill(m) {
   const index=monsters.indexOf(m);
   if (index<0) return;
   monsters.splice(index,1); player.kills++; recordKill(m);
-  burst(m.x, m.y, m.boss ? '#a060ff' : '#c8c0d8', m.boss ? 40 : 12); sfx('kill');
+  if (m.boss) fallen={type:m.type,x:m.x,y:m.y,start:performance.now()};
+  // With motion on, the guardian itself breaks apart. Keep its sparks sparse.
+  burst(m.x, m.y, m.boss ? realm().color : '#c8c0d8', m.boss ? 10 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
   if(player.journey==='daily')dailyHealing('kill');
   const drain=player.drain+gearBonuses().drain;
@@ -382,7 +384,9 @@ function die() {
 }
 function win() {
   if (state!=='play') return;
-  state = 'win'; travel = []; sfx('victory');
+  state = 'win'; travel = [];
+  // The epilogue starts with the bells. Its fanfare waits for the last page.
+  if (!storyRun(player)) sfx('victory');
   recordVictory();
   finishRun('win',{player,depth,turn});
 }

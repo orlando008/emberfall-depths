@@ -33,7 +33,7 @@ function gearInfo(item, compare) {
   if (compare && item.set) {
     for (const line of setChanges(item)) node.append(el('span','set-change',line));
   }
-  node.title=gearBase(item)+' base + '+rank.bonus+' rarity + '+(item.forge||0)+' forging';
+  node.title=gearBase(item)+' base + '+rank.bonus+' rarity + '+(item.forge||0)+' forging'+(item.relic?' + '+relicOf(item).power+' region':'');
   return node;
 }
 function gearRow(item, compare) {

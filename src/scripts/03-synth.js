@@ -246,6 +246,9 @@ function updateScore() {
     // A score with an intro plays it once, then joins its loop.
     if (track.intro!==null) {
       const intro=score.intro, steps=intro.bars.length*intro.pulse.length;
+      // The first wound cuts the intro short at the next bar line.
+      const boss=!previewTrack && floorBoss();
+      if (boss && boss.hp<boss.maxhp && track.intro%intro.pulse.length===0) track.intro=steps;
       if (track.intro<steps) {
         intro.cue?.(synth,track.output,track.intro,track.next);
         scoreStep(synth,track.output,intro,track.intro++,track.next);
@@ -271,14 +274,37 @@ function updateScore() {
   }
 }
 
+// The ending is played in order: the sunrise, three bells under Mara's line,
+// then the fanfare on the last page. Each waits for the one before it.
+let farewellMix=null, bellsEnd=0;
+const canCue=()=>synth && !muted && soundOptions.effects && synth.context.state==='running';
+function playHomecoming() {
+  bellsEnd=0;
+  const now=synth?.context.currentTime ?? 0;
+  let start=now+.9;
+  if (farewellMix && farewellMix.end>now) {
+    start=now+Math.max(.9,Math.min(4,farewellMix.end-now));
+    farewellMix.output.gain.setTargetAtTime(0,start-.75,.18);
+  }
+  farewellMix=null;
+  if (!canCue()) return;
+  playCue(synth,'homeBells',start);
+  bellsEnd=start+2.2;
+}
+function playVictory() {
+  if (canCue()) playCue(synth,'victory',Math.max(synth.context.currentTime+.006,bellsEnd));
+}
+
 // When a boss falls during his own theme, its farewell cuts the loop and
 // the score rests until it has finished.
 function playFarewell(key) {
   const farewell=SCORE[key]?.farewell;
+  farewellMix=null;
   if (!farewell || !synth || currentTrack?.key!==key || synth.context.state!=='running') return;
   const context=synth.context, output=context.createGain();
   output.connect(synth.scoreInput);
   const rest=farewell(synth,output,context.currentTime+.03);
   musicRest=context.currentTime+rest;
+  farewellMix={output,end:musicRest};
   setTimeout(()=>output.disconnect(),(rest+2)*1000);
 }
