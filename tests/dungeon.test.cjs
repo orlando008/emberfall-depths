@@ -2618,28 +2618,102 @@ test('below the Lich only low stocks qualify for extra supplies, with no change 
   `);
 });
 
+test('the ledger and Copper lead into the bargain, with the keeper’s memory confined to Plus',()=>{
+  game(memoryStorage(),false)(`
+    profile.feats.push('dawn');
+    const campaign={amulet:true}, plus={...campaign,journey:'plus'};
+    for(const d of Object.keys(CHAPTERS).map(Number)){
+      for(const journey of ['daily','rush','endless']){
+        assert.equal(chapterFor(d,{journey,amulet:true}),undefined);
+      }
+      for(const p of [campaign,plus]){
+        const lines=chapterFor(d,p)?.lines || [];
+        assert.equal(lines.some(([who])=>who===KEEPER_MEMORY),p===plus && d===21);
+      }
+    }
+    assert.equal(chapterFor(21,campaign),undefined);
+    assert.equal(chapterFor(17,campaign),CHAPTERS[17]);
+    assert.equal(chapterFor(17,plus).lines[1][2],'peel');
+    assert.equal(chapterFor(21,plus),CHAPTERS[21]);
+    for(const p of [campaign,plus]){
+      const ledger=chapterFor(20,p).lines;
+      assert.deepEqual(ledger.slice(0,2).map(line=>line[2]),['ledger','signed']);
+      assert.match(ledger[1][1],/green thumbprint/);
+      assert.equal(ledger[2][0],LICH_ECHO);
+      const offer=chapterFor(23,p).lines;
+      assert.deepEqual(offer.slice(0,2).map(([who,,cue])=>[who,cue]),[['Copper','chain'],['Copper','pin']]);
+      assert.equal(offer[2],CHAPTERS[23].lines[0]);
+      assert.deepEqual(offer.slice(3,-1).map(line=>line[2]),p===plus?['window']:[]);
+      assert.equal(offer.at(-1),CHAPTERS[23].lines[1]);
+      assert.equal(chapterFor(25,p),CHAPTERS[25]);
+    }
+  `);
+});
+
+test('unversioned saves finish the original scene and use revised lines at the next chapter',()=>{
+  game(memoryStorage(),false)(`
+    profile.feats.push('dawn');
+    for(const journey of [undefined,'plus']){
+      startPlaying('knight','normal',journey);
+      player.amulet=true;
+      for(const d of [17,20,23]){
+        depth=d;genLevel();recordFloor();
+        const original=CHAPTERS[d].lines;
+        for(let i=0;i<original.length;i++){
+          player.storyPage=i;checkpoint();
+          restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot))[saveKey(player)]);
+          assert.equal(menu,'story');
+          assert.equal(chapterFor(d,player).lines[player.storyPage],original[i]);
+          advanceChapter();
+          if(i+1<original.length){
+            assert.equal(chapterFor(d,player).lines[player.storyPage],original[i+1]);
+            advanceChapter(true);
+          }
+          assert.equal(menu,null);
+          assert.equal(player.storyPage,undefined);
+        }
+      }
+      depth=20;genLevel();beginChapter();checkpoint();
+      assert.equal(player.storyRevision,2);
+      assert.equal(chapterFor(depth,player).lines[0][2],'ledger');
+      assert.ok(validRun(captureRun()));
+      player.storyRevision=99;
+      assert.equal(validRun(captureRun()),false);
+      player.storyRevision=2;
+      delete player.storyPage;
+      assert.equal(validRun(captureRun()),false);
+      player.storyPage=0;
+      advanceChapter(true);
+    }
+  `);
+});
+
 test('reading, resuming and skipping the campaign and Plus chapters preserve turns and rewards',()=>{
   for(const plus of [false,true]) for(const skip of [false,true]){
     game(memoryStorage(),false)(challengeHelpers+`
       const plus=${plus}, skip=${skip}, visited=[];
       if(plus) profile.feats.push('dawn');
       newGame('knight','normal',plus?'plus':undefined);
-      const totals=()=>[turn,player.earned,player.gold,player.kills,profile.embers,profile.history.length];
+      const totals=()=>JSON.stringify([turn,seed,items,stock,player.pack,player.potions,player.gems,
+        player.scrollMap,player.scrollTele,player.earned,player.gold,player.kills,runRewards(player),
+        profile.embers,profile.town.wood,profile.history]);
       function reload(){
         profile=parseProfile(localStorage.getItem(SLOT_KEY+activeSlot));
         restoreRun(profile[saveKey(player)]);
       }
       function readScene(){
         visited.push(depth);
-        const before=totals(), count=CHAPTERS[depth].lines.length;
-        for(let i=0;i<(skip?1:count);i++){
+        const before=totals(), lines=chapterFor(depth,player).lines;
+        for(let i=0;i<(skip?1:lines.length);i++){
           if(!skip && state==='play') reload();
           assert.equal(menu,'story');
           assert.equal(player.storyPage,i);
+          assert.deepEqual(chapterFor(depth,player).lines[i],lines[i]);
           advanceChapter(skip);
         }
         assert.equal(menu,null);
         assert.equal(player.storyPage,undefined);
+        assert.equal(player.storyRevision,undefined);
         if(state==='play'){
           assert.equal(log.at(-1).text,campaignGoal());
           reload();

@@ -1,8 +1,8 @@
 'use strict';
 
-// The stage is painted once. Only the foreground actors, sky and motes move.
+// Reuse the painted backdrop until the scene or its foreground prop changes.
 let chapterStage;
-function paintChapter(d) {
+function paintChapter(d,prop) {
   const base=cnv(360,144),g=base.getContext('2d'),random=rng(3100+d);
   const tint={
     1:['#1e163e','#8c465e','#ffc364','#6d3a56','#34223c'],
@@ -71,6 +71,15 @@ function paintChapter(d) {
     }
     box(x-15,y+18,31,3,ink);box(x-14,y+20,29,1,'#fab563');disk(x,y+24,3,ink);
   }
+  // The bent eighth ray matches the punch in the Prism Vaults.
+  function familyStamp() {
+    disk(182,65,27,ink);disk(182,65,25,'#f1a24e');disk(182,65,22,'#642c45');
+    disk(182,65,9,'#ffd16b');disk(182,65,6,'#ff933e');
+    for(let j=0;j<8;j++)for(let k=12;k<20;k++){
+      const angle=j*Math.PI/4+(j===7 && k>15?(k-15)*.085:0);
+      box(181+k*Math.cos(angle),64+k*Math.sin(angle),3,3,'#ffdf8e');
+    }
+  }
   if(d===1 || d===11 || d===25) {
     if(!scenic || d===1){
       for(let i=0;i<12;i++)tower(random(351),82+random(20),4+random(7),near);
@@ -126,12 +135,7 @@ function paintChapter(d) {
       disk(x,y,10,ink);disk(x,y,8,'#d38348');disk(x,y,5,near);
       box(x-5,y-7,7,2,'#ffe391');
     }
-    disk(182,65,27,ink);disk(182,65,25,'#f1a24e');disk(182,65,22,'#642c45');
-    disk(182,65,9,'#ffd16b');disk(182,65,6,'#ff933e');
-    for(let j=0;j<8;j++)for(let k=12;k<20;k++){
-      const angle=j*Math.PI/4+(j===7 && k>15?(k-15)*.085:0);
-      box(181+k*Math.cos(angle),64+k*Math.sin(angle),3,3,'#ffdf8e');
-    }
+    familyStamp();
   } else if(d===10 || d===21) {
     const memory=d===21;
     disk(184,49,46,ink);box(138,49,93,67,ink);
@@ -218,7 +222,99 @@ function paintChapter(d) {
     box(x,122,17,9,near);box(x,122,17,1,light);box(x+random(12),125,6,2,far);
     box(x-8,132,17,6,near);
   }
+  if(prop==='ledger'){
+    // A brass-bound ledger on a reading stand. Seven ink signatures and
+    // an empty eighth rule remain in the same place across the page turn.
+    box(115,114,130,9,ink);box(118,115,124,2,'#ba7550');
+    box(122,10,116,104,ink);box(124,12,112,100,'#784032');
+    box(127,15,106,95,'#bd7846');box(135,14,96,94,'#fff0bb');
+    box(135,17,94,90,'#e8bd77');box(140,18,87,88,'#f9da94');
+    for(let i=0;i<240;i++)box(141+random(82),19+random(84),2,1,'#b55c3030');
+    for(const x of [125,227])for(const y of [12,103]){
+      box(x,y,9,9,'#965332');box(x,y,8,7,'#ffca66');disk(x+4,y+3,2,'#734338');
+    }
+    for(const y of [28,49,70,91]){
+      box(126,y,13,5,'#532636');box(127,y,11,2,'#ffd673');
+    }
+    box(145,22,76,1,'#ad673c');
+    disk(183,22,5,'#a66337');disk(183,22,3,'#ffe491');
+    for(let i=0;i<8;i++){
+      const y=33+i*9;
+      disk(148,y-2,2,'#b57a47');
+      box(154,y,67,1,'#bf8952');
+      if(i===7)break;
+      const width=34+random(26);
+      for(let x=0;x<width;x++){
+        const h=x<6?5:1+random(3);
+        const dy=Math.round(Math.sin(x*.67+i)*h);
+        box(155+x,y-3+dy,2,1,'#503651');
+        if(x%11===1)box(156+x,y-6,1,6,'#503651');
+      }
+      box(159,y-1,width-8,1,'#503651');
+    }
+    box(255,1,1,46,'#ffd97c');box(274,1,1,46,'#ffd97c');
+  } else if(prop==='chain'){
+    // Link the original punch to the rope and the bell above Mara.
+    bell(302,52);
+    box(287,73,31,2,'#f3ad60');box(301,77,3,38,'#592424');box(302,77,1,38,'#ffc25d');
+    for(let i=-9;i<=9;i++){
+      const x=182+16*i,y=65-Math.floor(i*i*.46);
+      if(i%2){
+        box(x-12,y-4,25,9,ink);box(x-11,y-2,23,5,'#a34e2e');
+        box(x-10,y-2,21,2,'#ffd277');
+      }else{
+        disk(x,y,13,ink);disk(x,y,11,'#c86537');disk(x,y,8,'#ffbf58');
+        disk(x,y,6,ink);box(x-6,y-10,12,2,'#ffe597');
+      }
+    }
+    box(178,64,9,54,ink);box(180,64,5,53,'#e99049');
+    box(166,96,34,10,ink);box(168,98,30,5,'#bd693c');
+    box(170,98,26,2,'#ffdd83');
+    familyStamp();
+  } else if(prop==='peel'){
+    shine(182,59,44,'#ff9948');
+    for(let i=0;i<88;i++){
+      const x=176+Math.round(16*Math.sin(i*.16)),y=65+Math.floor(i*.54);
+      box(x,y,5,3,'#ad1d40');box(x,y,4,1,'#ffa845');
+    }
+    disk(176,56,13,ink);disk(189,56,13,ink);
+    disk(176,56,11,'#ffb947');disk(189,56,11,'#ffb947');
+    disk(182,61,10,'#ffb947');disk(182,55,10,'#fff0b4');
+    box(181,37,3,10,'#6b342a');box(184,38,11,4,'#80d759');box(188,35,9,3,'#b8ef61');
+  } else if(prop==='window'){
+    box(142,15,80,100,ink);box(145,18,74,94,'#c07842');
+    box(148,21,68,88,'#221f46');box(138,110,88,6,ink);
+    box(139,110,86,2,'#ffca6b');
+    for(let i=0;i<46;i++)box(149+random(65),22+random(78),1,1,'#8176ba');
+  }
   return {base,light};
+}
+// The caption and the final pose are available immediately. Animation only
+// reveals the ink and moves the pin, independently of turns and game RNG.
+function ledgerLight(g,progress) {
+  if(!progress)return;
+  g.save();
+  const glow=g.createRadialGradient(185,95,5,185,95,58);
+  glow.addColorStop(0,'#28ffc9');glow.addColorStop(1,'#18e4b500');
+  g.globalAlpha=Math.min(1,progress*4);
+  g.fillStyle=glow;g.fillRect(126,38,118,100);
+  g.fillStyle='#83ffcf99';
+  g.beginPath();g.moveTo(264,59);g.lineTo(215,100);g.lineTo(147,98);g.closePath();g.fill();
+  g.fillStyle='#efffff';g.fillRect(145,99,78,1);
+  g.beginPath();g.rect(144,86,81*progress,15);g.clip();
+  g.fillStyle='#00554b';
+  for(let i=0;i<11;i++){
+    const r=Math.round(5*Math.sqrt(1-((i-5)/5)**2));
+    g.fillRect(152-r,88+i,1+2*r,1);
+  }
+  g.fillStyle='#9affd8';
+  for(let i=0;i<3;i++)g.fillRect(150+i*2,90+i%2,1,6);
+  for(let x=0;x<57;x++){
+    const y=94+Math.round((x<11?4:2)*Math.sin(x*.72)-Math.sin(x*.3));
+    g.fillStyle='#086458';g.fillRect(162+x,y,2,2);
+    g.fillStyle='#f1ffdc';g.fillRect(162+x,y-1,2,1);
+  }
+  g.restore();
 }
 function drawChapter(now) {
   const stage=chapterStage;
@@ -243,14 +339,36 @@ function drawChapter(now) {
     g.drawImage(SPR[key].img,-size/2,-size,size,size);g.restore();
   };
   const bob=Math.round(Math.sin(t*2)*3);
-  const speaker=CHAPTERS[depth].lines[player.storyPage][0];
+  const {speaker,cue,prop,start}=stage;
+  const progress=soundOptions.reduced ? 1 : clamp((now-start)/650,0,1);
+  if(prop==='ledger'){
+    ledgerLight(g,cue==='signed'?progress:0);
+    draw('amulet',265,77+bob,44);
+  }
+  if(prop==='chain'){
+    const shift=cue==='pin'?Math.round(23*(1-(1-progress)**3)):0;
+    g.fillStyle='#190f25';g.fillRect(151+shift,86,62,10);
+    g.fillStyle='#ae592f';g.fillRect(153+shift,88,58,6);
+    g.fillStyle='#ffdd87';g.fillRect(154+shift,88,56,2);
+    g.fillStyle='#fff0ac';g.fillRect(153+shift,91,4,2);
+    draw('merchant',139,125,46);
+    draw('mara',298,125,44,true);
+  }
+  if(prop==='window'){
+    g.globalAlpha=.7;draw('mara',184,109,70);g.globalAlpha=1;
+    g.fillStyle='#accbff39';
+    for(let i=0;i<57;i++){
+      g.fillRect(149+i,82-i,4,9);g.fillRect(149+i,96-i,4,3);
+    }
+    g.fillStyle='#eec191';g.fillRect(148,52,68,2);
+  }
   const echo=speaker===LICH_ECHO;
-  if([11,14,17,20,23].includes(depth) && !echo){
+  if(!prop && [11,14,17,20,23].includes(depth) && !echo){
     g.globalAlpha=depth===23?1:.68;
     draw(realm().guardian,189,depth===23?99+bob:103+bob,depth===23?86:60);
     g.globalAlpha=1;
   }
-  draw(outfitArt(player),95,125,44);
+  draw(outfitArt(player),prop==='chain'?79:95,125,44);
   if(echo){
     g.globalAlpha=.7;
     draw('lich',184,88+bob,55,true);
@@ -261,17 +379,21 @@ function drawChapter(now) {
     }
   } else if(speaker===KEEPER_MEMORY) {
     draw('knight',185,104,43,true);
-  } else if(speaker!=='Eclipse King'){
-    draw(speaker==='Copper'?'merchant':'rescue',267,125,42,true);
+  } else if(speaker!=='Eclipse King' && prop!=='chain'){
+    draw(speaker==='Copper' || prop==='ledger'?'merchant':'mara',267,125,42,true);
   }
   if(depth===25) draw('dawn',133,96+bob,20);
-  else if(depth>=10) draw('amulet',133,96+bob,20);
-  if(player.companion)draw(player.companion,65,player.companion==='fox'?124:92+bob,22);
+  else if(depth>=10 && prop!=='ledger') draw('amulet',prop==='chain'?105:133,96+bob,20);
+  if(player.companion)draw(player.companion,prop==='chain'?44:65,player.companion==='fox'?124:92+bob,22);
 }
 function showChapter(body) {
-  const scene=CHAPTERS[depth],i=player.storyPage,[who,words]=scene.lines[i];
+  const scene=chapterFor(depth,player),i=player.storyPage,[who,words,cue]=scene.lines[i];
   const last=i===scene.lines.length-1,won=state==='win';
-  if(chapterStage?.depth!==depth) chapterStage={...paintChapter(depth),canvas:cnv(360,144),depth};
+  const prop=cue==='signed'?'ledger':cue==='pin'?'chain':cue;
+  if(chapterStage?.depth!==depth || chapterStage.prop!==prop){
+    chapterStage={...paintChapter(depth,prop),canvas:cnv(360,144),depth,prop};
+  }
+  Object.assign(chapterStage,{speaker:who,cue,start:performance.now()});
   const {canvas,light}=chapterStage;
   dialog.style.setProperty('--chapter',light);
   canvas.setAttribute('aria-hidden','true');

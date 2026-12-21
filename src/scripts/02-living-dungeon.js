@@ -16,7 +16,7 @@ const ELITES={
 };
 const SITES={
   shrine:{name:'Shrine of Embers',color:'#ffb255'},
-  rescue:{name:'Stranded scout',color:'#64f9c8'},
+  rescue:{name:'Stranded scout',color:'#ffbd61'},
   puzzle:{name:'Hall of Seals',color:'#a0baff'},
   duel:{name:'Gilded Sentinel',color:'#ffe28c'}
 };
