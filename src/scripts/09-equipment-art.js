@@ -109,20 +109,40 @@ const silhouettes={
   rogue:[10,18,11,'Ttg'], assassin:[11,22,11,'Ppv'], ranger:[10,18,11,'Llg'],
   mage:[8,15,12,'Ppv'], pyro:[10,17,11,'HRr'], frost:[10,17,11,'EBu']
 };
-function outfitArt(p,swing=false,skin=profile.trials.skin) {
+// Two footfalls per tile. The passing foot lifts while the supporting
+// boot stays on the ground. Frame 3 raises only the upper body at rest.
+function heroFrame(now,progress) {
+  if(soundOptions.reduced)return 0;
+  if(progress==null)return now%2800<900 ? 3 : 0;
+  return [1,2,1,-1,-2,-1][clamp(Math.floor(progress*6),0,5)];
+}
+function outfitArt(p,swing=false,skin=profile.trials.skin,frame=0) {
   const id=heroArt(p), tier=p.arm;
-  const key=['outfit',id,tier,p.wpn,Number(swing),skin].join('-');
+  const key=['outfit',id,tier,p.wpn,Number(swing),skin,frame].join('-');
   if (SPR[key]) return key;
-  const {stamp,build}=pixelGrid(32);
+  const {stamp:place,build}=pixelGrid(32);
+  const passing=Math.abs(frame)===2, idle=frame===3;
+  const lift=Number(passing || idle);
+  // Keep each grip, hand, armor trim and crest in one coordinate space.
+  const stamp=(rows,x,y,mirror)=>place(rows,x,y-lift,mirror);
   const [center,width,cut,colors]=silhouettes[id];
   const regalia=REGALIA[skin];
   const [light,mid,dark]=regalia.colors || colors;
   const robe=p.hero==='mage', cloak=p.hero==='rogue';
   const head=SPR[id].rows.slice(0,cut).map(row=>row.slice(0,width).padEnd(width,'.'));
   // Boots, mantle and the off-hand echo the path even in matching armor.
-  stamp(['..ba.....ab..','.abb.....bba.','dbbaa...aabbd'],14,25);
+  if(!frame || idle) place(['..ba.....ab..','.abb.....bba.','dbbaa...aabbd'],14,25);
+  else {
+    const lead=Math.sign(frame);
+    for(const side of [-1,1]){
+      const raised=passing && side!==lead;
+      const trailing=!passing && side!==lead;
+      const boot=raised?['.ab.','bba.','daa.']:trailing?['.ba.','abb.','dbbd']:['.ab..','.bca.','aabbd'];
+      place(boot,14+side*(passing?3:trailing?5:6),raised?23:trailing?24:25,side<0);
+    }
+  }
   for (let j=0;j<11;j++) {
-    const x=7-Math.floor(j/4);
+    const x=7-Math.floor(j/4)-(passing && j>5 ? 1 : 0);
     stamp([j===10?dark+mid+'.'+dark+'.':mid+dark+dark+mid+dark],x,16+j);
     if (robe || cloak) stamp([dark+mid+dark],20,16+j);
   }
@@ -169,13 +189,14 @@ function outfitArt(p,swing=false,skin=profile.trials.skin) {
   return key;
 }
 
-function drawEquippedHero(now,walk) {
+function drawEquippedHero(now) {
   const t=meleeEffect ? clamp((now-meleeEffect.start)/245,0,1) : 1;
   if (t===1 || soundOptions.reduced || state!=='play') meleeEffect=null;
-  const bob=soundOptions.reduced ? 0 : Math.sin(now/420)*T*.016+Math.sin(Math.min(1,walk)*Math.PI)*T*.1;
+  const progress=heroStep && (now-heroStep.start)/heroStep.duration;
   const swinging=!!meleeEffect;
-  const pose=SPR[outfitArt(player,swinging)];
-  drawSprite(pose,player,1.44,bob,facing<0);
+  const frame=swinging ? 0 : heroFrame(now,progress);
+  const pose=SPR[outfitArt(player,swinging,profile.trials.skin,frame)];
+  drawSprite(pose,player,1.44,0,facing<0);
   if (!swinging) return;
 
   const {x,y,tier}=meleeEffect;
@@ -185,7 +206,7 @@ function drawEquippedHero(now,walk) {
   const sweep=Math.sin(Math.PI*t);
   const reach=style==='dagger'?.3+.48*sweep:.29+.18*sweep;
   ctx.save();
-  ctx.translate((player.rx+.5)*T-camX,(player.ry+.5)*T-camY-bob);
+  ctx.translate((player.rx+.5)*T-camX,(player.ry+.5)*T-camY);
   ctx.rotate(angle);
   ctx.scale(T/32,T/32);
   ctx.globalAlpha=Math.min(1,(1-t)*5);

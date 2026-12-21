@@ -137,6 +137,8 @@ function sfx(type) {
 // ================= Messages & FX =================
 // Animation is transient. The map holds the persistent opened/closed state.
 let powerEffect=null, meleeEffect=null;
+// Presentation only. No callbacks, charges or pending moves live in a save.
+let heroStep=null, stairReveal=null;
 const openings = new Map();
 function addMsg(text, color) { log.push({ text, color: color || '#ccc', time: performance.now() }); if (log.length > 60) log.shift(); }
 function floatT(x,y,txt,col,kind='hit') {

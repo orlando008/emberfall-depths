@@ -5,7 +5,14 @@ function update(dt) {
   for (const [k, fx] of openings) if (now - fx.start > 900) openings.delete(k);
   const lerp = Math.min(1, dt * 16);
   if (player) {
-    updateActor(player,dt,lerp);
+    if (heroStep) {
+      const {x,y,start,duration}=heroStep;
+      const t=clamp((now-start)/duration,0,1);
+      player.rx=x+(player.x-x)*t;
+      player.ry=y+(player.y-y)*t;
+      if (t===1 || soundOptions.reduced) heroStep=null;
+    }
+    updateActor(player,dt,heroStep?0:1);
     for (const m of monsters) updateActor(m,dt,lerp);
   }
   shake = Math.max(0, shake - dt * 40);

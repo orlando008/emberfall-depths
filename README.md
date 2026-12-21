@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 22](docs/phase22.md) is ready for playtesting. Look for Copper in the Hollow Sun and compare Mara’s story in the campaign and New Game Plus. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 23](docs/phase23.md) is ready for playtesting. Watch a guardian wind up, interrupt the attack and restore a village building. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
@@ -10,7 +10,9 @@ Tap the speaker on the title screen, action bar or results panel, use the music 
 
 Music and effects have separate volume controls. Open **Follow the game** to preview music by scene. Close the panel to return to the current scene. Tap **Knight**, **Rogue** or **Mage** to hear a hit and pickup. Use **Test warning** to check the attack signal over any track.
 
-Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible. With reduced motion on, damage numbers fade in place.
+Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible. With reduced motion on, damage numbers fade in place. Heroes move straight to their destinations, guardians hold a static warning pose, and stairs and repairs show the finished scene immediately.
+
+A raised weapon or gathering light signals a guardian preparing to act. The red tiles show where an attack will land. Take as long as you need to choose your next turn. The Lich raises its emerald when it can summon a skeleton on its next turn.
 
 The [score](docs/phase17.md) plays offline using Web Audio. No downloads or audio packs are needed after extracting the game.
 

@@ -5,13 +5,14 @@ const villageMap=village.querySelector('.land');
 const townPanel=village.querySelector('.services');
 const townCanvas=villageMap.querySelector('canvas');
 const townG=townCanvas.getContext('2d');
-let landscape,townSelection,townHero,townRoute,townTick;
+let landscape,townSelection,townHero,townRoute,townTick,restoration;
 const townDoors=Object.entries(BUILDINGS);
 const townRank=['Ruins','Restored','Masterwork'];
 
 function openVillage() {
   if (!heroHall.open || village.open || state==='play') return;
-  townHero={x:216,y:148,facing:1};
+  townHero={x:216,y:148,facing:1,stride:0};
+  restoration=null;
   townSelection=null;townRoute=[];townTick=0;
   landscape=paintVillage(profile.town.ranks);
   villageMap.querySelectorAll('button').forEach(b=>b.remove());
@@ -29,12 +30,13 @@ function openVillage() {
   townCanvas.focus({preventScroll:true});
 }
 village.addEventListener('close',()=>{
-  landscape=null;
+  landscape=restoration=null;
   showHall('heroes');focusStart();
 });
 village.querySelector('.back').onclick=()=>village.close();
 
 function walkTo(x,y,key=null) {
+  restoration=null;
   townSelection=key;
   const a=townHero,route=[];
   // A new destination can be selected halfway across a bridge.
@@ -77,11 +79,13 @@ village.addEventListener('keydown',e=>{
 
 function drawVillage(now) {
   const g=townG,hero=townHero,t=soundOptions.reduced?0:now;
-  let distance=Math.min(40,(now-townTick)*.75);
+  // A tile takes 150 ms here too. Services remain usable while walking.
+  let distance=soundOptions.reduced ? Infinity : clamp((now-townTick)*.18,0,40);
   townTick=now;
   while (distance>0 && townRoute.length) {
     const to=townRoute[0],dx=to.x-hero.x,dy=to.y-hero.y,len=Math.hypot(dx,dy);
     if (dx) hero.facing=Math.sign(dx);
+    hero.stride=(hero.stride+Math.min(len,distance))%27;
     if (len<=distance) {hero.x=to.x;hero.y=to.y;distance-=len;townRoute.shift();}
     else {hero.x+=dx*distance/len;hero.y+=dy*distance/len;break;}
   }
@@ -102,6 +106,7 @@ function drawVillage(now) {
       g.fillRect(b.x+17+Math.floor(10*a),b.y-(rank===2?101:90)-Math.floor(a*18),3+Math.floor(a*6),3);
     }
   }
+  if(restoration)drawRestoration(g,now);
   for(let i=0;i<27;i++){
     const a=i*346;
     g.fillStyle=Math.sin(t/600+a)>.3?'#fff7a4':'#ffe98246';
@@ -110,11 +115,52 @@ function drawVillage(now) {
   const x=Math.round(hero.x),y=Math.round(hero.y)+3;
   g.fillStyle='#17243299';g.fillRect(x-10,y-3,21,5);
   g.save();g.translate(x,y);g.scale(hero.facing,1);
-  const bob=townRoute.length?Math.round(2*Math.abs(Math.sin(t/67))):0;
-  g.drawImage(SPR[outfitArt({hero:selectedHero,wpn:1,arm:0})].img,-14,-26-bob,28,28);
+  const frame=heroFrame(t,townRoute.length?hero.stride/27:null);
+  const pose=outfitArt({hero:selectedHero,wpn:1,arm:0},false,profile.trials.skin,frame);
+  g.drawImage(SPR[pose].img,-14,-26,28,28);
   g.restore();
   const companion=profile.town.companion;
   if(companion)g.drawImage(SPR[companion].img,x-hero.facing*16-7,y-14,15,15);
+}
+
+// Paint over the finished building. Closing, changing destinations or
+// buying another service can discard this entire effect without a refund.
+function drawRestoration(g,now) {
+  const {key,start}=restoration,t=clamp((now-start)/960,0,1);
+  if(t===1 || soundOptions.reduced){restoration=null;return;}
+  const b=BUILDINGS[key];
+  g.save();
+  g.translate(b.x,b.y-32);
+  for(const side of [-1,1]){
+    const x=side*20,lit=clamp((t-(side===-1?.32:.46))*5,0,1);
+    g.globalAlpha=1-lit;
+    g.fillStyle='#242035';g.fillRect(x-5,-21,10,13);
+    g.fillStyle='#60546b';g.fillRect(x-1,-21,2,13);g.fillRect(x-5,-15,10,1);
+    g.globalAlpha=Math.sin(lit*Math.PI);
+    const glow=g.createRadialGradient(x,-15,1,x,-15,21);
+    glow.addColorStop(0,'#fffac5');glow.addColorStop(1,'#ff932200');
+    g.fillStyle=glow;g.fillRect(x-21,-36,42,42);
+    const lift=clamp(t*2.4-(side===1?.18:0),0,1);
+    g.save();
+    g.globalAlpha=1-lift**3;
+    g.translate(side*lift*17,-12-42*lift);
+    g.rotate(side*(.61+lift*1.7));
+    g.fillStyle='#301c26';g.fillRect(-14,-3,28,6);
+    g.fillStyle='#a56036';g.fillRect(-13,-2,26,4);
+    g.fillStyle='#ffc579';g.fillRect(-13,-2,26,1);
+    g.fillStyle='#413549';g.fillRect(-10,0,2,1);g.fillRect(9,0,2,1);
+    g.restore();
+  }
+  // Stable offsets keep the dust independent of gameplay randomness.
+  for(let i=0;i<32;i++){
+    const age=clamp((t-(i%7)*.045)*1.48,0,1);
+    const x=(i%2?-1:1)*(4+i%13+age*(i%19+11));
+    const y=3-(1-age)*(i%8+3)-Math.sin(age*Math.PI)*(i%14+2);
+    g.globalAlpha=Math.sin(age*Math.PI)*.75;
+    g.fillStyle=i%4?'#edbb85':'#fff1bf';
+    g.fillRect(Math.round(x),Math.round(y),i%4+2,i%3+2);
+  }
+  g.restore();
 }
 
 function townDetails(message='') {
@@ -132,13 +178,17 @@ function townDetails(message='') {
   function text(content,cls='') {body.append(el('p',cls,content));}
   function heading(label) {body.append(el('h4','',label));}
   function act(label,action,key,disabled=false,index) {
-    const btn=control(label,'',()=>{
-      if (!body.isConnected) return;
+    const btn=control(label,'',event=>{
+      if (!body.isConnected || (action==='build' && event.detail>1)) return;
       const result=townAction(action,key,index);
       if (!result) return;
       const keyboard=btn.matches(':focus-visible');
       const position=[...body.querySelectorAll('button')].indexOf(btn);
-      if (action==='build') landscape=paintVillage(t.ranks);
+      restoration=null;
+      if (action==='build') {
+        landscape=paintVillage(t.ranks);
+        if(!soundOptions.reduced)restoration={key,start:performance.now()};
+      }
       const scroll=townPanel.scrollTop;
       townDetails(result);
       townPanel.scrollTop=action==='build'?0:scroll;

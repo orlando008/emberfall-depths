@@ -6,9 +6,9 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 // Load the game's classic scripts in their own shared scope, without a DOM.
-function game(localStorage, start=true) {
+function game(localStorage, start=true, clock=performance) {
   const context = vm.createContext({
-    assert, performance, localStorage, innerWidth: 800, innerHeight: 600,
+    assert, performance:clock, localStorage, innerWidth: 800, innerHeight: 600,
     document: { getElementById: () => ({getContext() {return {}}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
@@ -2263,6 +2263,148 @@ const challengeHelpers=`
     while(menu==='level')chooseUpgrade(1);
   }
 `;
+
+test('a held direction can start another step before the first lands, with no extra turn',()=>{
+  for(const reduced of [true,false]){
+    let now=100;
+    const run=game(memoryStorage(),true,{now:()=>now});
+    run(`
+      soundOptions.reduced=${reduced};
+      hall(FLOOR);
+      player.rx=3;player.ry=5;
+      assert.ok(playerMove(1,0));endTurn();
+      update(.016);
+      assert.equal(player.rx,soundOptions.reduced?4:3);
+      assert.equal(player.x,4);
+    `);
+    now+=110;
+    run(`
+      update(.016);
+      const origin=player.rx;
+      if(!soundOptions.reduced)assert.ok(origin>3 && origin<4);
+      assert.ok(playerMove(1,0));endTurn();
+      update(.016);
+      assert.equal(player.rx,soundOptions.reduced?5:origin);
+      assert.equal(player.x,5);
+      assert.equal(turn,2);
+    `);
+    now+=150;
+    run(`
+      update(.016);
+      assert.equal(player.rx,5);
+      assert.equal(heroStep,null);
+      assert.equal(turn,2);
+    `);
+  }
+});
+
+test('stairs commit before the next input and the same Daily saves resume with either motion setting',()=>{
+  const checkpoints=[];
+  for(const reduced of [false,true]){
+    checkpoints.push(game(memoryStorage(),false)(challengeHelpers+`
+      soundOptions.reduced=${reduced};
+      newGame('rogue','normal','daily','2026-12-20');
+      takeGate();
+      assert.equal(depth,2);
+      assert.equal(stairReveal===null,soundOptions.reduced);
+      const destination=localStorage.getItem(SLOT_KEY+activeSlot);
+      assert.equal(parseProfile(destination).challenge.depth,2);
+      endTurn();
+      assert.equal(stairReveal,null);
+      assert.equal(turn,1);
+      const after=localStorage.getItem(SLOT_KEY+activeSlot);
+      restoreRun(parseProfile(destination).challenge);
+      assert.equal(stairReveal,null);
+      assert.equal(heroStep,null);
+      endTurn();
+      assert.equal(turn,1);
+      assert.equal(player.randomState,parseProfile(after).challenge.player.randomState);
+      JSON.stringify([destination,after]);
+    `));
+  }
+  assert.equal(checkpoints[0],checkpoints[1]);
+});
+
+test('moving, reloading a live warning and interrupting it spend the same turns with motion off',()=>{
+  const replay=reduced=>game(memoryStorage(),false)(`
+    soundOptions.reduced=${reduced};
+    newGame('knight','normal','rush');
+    const m=floorBoss();
+    player.y=player.ry=m.y+2;
+    m.readyAt=0;
+    assert.ok(playerMove(0,-1));endTurn();
+    assert.ok(m.cast);
+    const slot=SLOT_KEY+activeSlot;
+    const warning=localStorage.getItem(slot);
+    restoreRun(parseProfile(warning).challenge);
+    assert.ok(floorBoss().cast);
+    assert.ok(usePower());endTurn();
+    assert.equal(floorBoss().cast,null);
+    assert.equal(turn,2);
+    JSON.stringify([warning,localStorage.getItem(slot)]);
+  `);
+  assert.equal(replay(true),replay(false));
+});
+
+test('all guardian poses track the current cast across reload, interrupt, death and release',()=>{
+  const run=game(memoryStorage(),false);
+  run(readFileSync(join(__dirname,'../src/scripts/09-guardian-poses.js'),'utf8'));
+  run(`
+    const MON_SPR={};
+    // Substitute tiny frames for the browser's canvas during this logic test.
+    preparePose=(base,id,phase)=>({id,phase});
+    newGame('knight','normal','rush');
+    for(const d of RUSH_DEPTHS){
+      depth=d;genLevel();turn=0;
+      const m=floorBoss(),base=MON_SPR[m.type]={};
+      player.y=player.ry=m.y+1;computeFOV();computeDist();
+      assert.equal(guardianPose(m,0),base);
+      if(m.type==='lich'){
+        turn=6;
+        assert.equal(guardianPose(m,10).phase,1);
+        assert.equal(guardianPose(m,200).phase,2);
+        assert.equal(castingEnemy(),undefined);
+        checkpoint();
+        restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).challenge);
+        const lich=floorBoss();
+        assert.equal(guardianPose(lich,210).phase,1);
+        inflict(lich,'freeze',1);
+        assert.equal(guardianPose(lich,220),base);
+        endTurn();
+        assert.equal(summons,0);
+        turn=13;endTurn();
+        assert.equal(summons,1);
+        assert.equal(guardianPose(lich,230),base);
+        turn=20;summons=4;
+        assert.equal(guardianPose(lich,240),base);
+        continue;
+      }
+      prepareStrike(m);
+      assert.ok(m.cast.includes(idx(player.x,player.y)));
+      checkpoint();
+      const saved=localStorage.getItem(SLOT_KEY+activeSlot);
+      assert.equal(guardianPose(m,30).phase,1);
+      assert.equal(guardianPose(m,190).phase,2);
+      assert.equal(guardianPose(m,6000).phase,2);
+      assert.equal(turn,0);
+      inflict(m,'stun',1);
+      assert.equal(guardianPose(m,6001),base);
+      restoreRun(parseProfile(saved).challenge);
+      const restored=floorBoss();
+      assert.equal(guardianPose(restored,6100).phase,1);
+      soundOptions.reduced=true;
+      assert.equal(guardianPose(restored,6100).phase,2);
+      assert.ok(restored.cast.includes(idx(player.x,player.y)));
+      restored.hp=0;
+      assert.equal(guardianPose(restored,6100),base);
+      restored.hp=restored.maxhp;
+      soundOptions.reduced=false;
+      resolveStrike(restored);
+      assert.equal(guardianPose(restored,6200),base);
+      player.hp=player.maxhp;
+    }
+  `);
+});
 
 test('older profiles gain separate checkpoints and keep campaign supplies across challenges',()=>{
   const storage=memoryStorage();
