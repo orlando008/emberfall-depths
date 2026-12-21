@@ -69,6 +69,22 @@ function drawSprite(spr,e,sc,bob,flip=false){
  if(e.flash>0&&!soundOptions.reduced){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left,top,s,s)}
  ctx.restore();
 }
+// Uncover the destination in descending steps behind actors and hazards.
+// A new turn cancels the wipe without needing to wait for a drawing frame.
+function drawStairReveal(now) {
+ const t=clamp((now-stairReveal)/280,0,1);
+ if(t===1 || soundOptions.reduced || menu){stairReveal=null;return;}
+ ctx.save();
+ ctx.globalAlpha=.66*(1-t);
+ const h=Math.ceil(VH/9);
+ for(let i=0;i<9;i++){
+  const w=Math.ceil(VW*clamp(1-1.55*t+i*.065,0,1));
+  if(!w)continue;
+  rect(VW-w,i*h,w,h,'#08091d');
+  rect(VW-w,i*h,3,h,realm().color);
+ }
+ ctx.restore();
+}
 function drawWorld(now,view){
  prepareArt();
  drawVista(now);
@@ -143,6 +159,7 @@ function drawWorld(now,view){
    }
   }
  }
+ if(stairReveal!==null)drawStairReveal(now);
  for(const k of travel)diamond((k%W+.5)*T-camX,((k/W|0)+.5)*T-camY,k===travel.at(-1)?9:4,gold);
  for(const it of items){
   if(!it.seen || map[idx(it.x,it.y)]===CHEST)continue;
@@ -177,7 +194,8 @@ function drawWorld(now,view){
   if(m.elite)glow(u,v,T*.77,ELITES[m.elite].color,.54);
   if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
   if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
-  drawSprite(m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type],m,s,bob,m.type==='rat'&&player.x>m.x);
+  const sprite=m.boss?guardianPose(m,now):m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type];
+  drawSprite(sprite,m,s,m.cast?0:bob,m.type==='rat'&&player.x>m.x);
   if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)),view);
   const box={x:u-s*T/2,y:v-T*(m.boss?1.08:.88),w:s*T,h:T*(m.boss?1.8:1.5)};
   (m.boss?view.critical:view.sprites).push(box);
@@ -189,7 +207,6 @@ function drawWorld(now,view){
   markSpecial(m,u,v);
  }
  if(state!=='dead'){
-  const walk=Math.abs(player.rx-player.x)+Math.abs(player.ry-player.y);
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;
   if(player.companion){
@@ -197,7 +214,7 @@ function drawWorld(now,view){
    const u=(player.rx+.5)*T-camX-facing*T*.46,v=(player.ry+.5)*T-camY;
    icon(player.companion,u,v+(player.companion==='fox' ? .22 : -.44)*T+bob,T*.48);
   }
-  drawEquippedHero(now,walk);
+  drawEquippedHero(now);
   view.critical.push({x:(player.rx-.27)*T-camX,y:(player.ry-.52)*T-camY,w:T*1.54,h:T*1.72});
  }
  drawPower(now);

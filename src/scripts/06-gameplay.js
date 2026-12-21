@@ -42,6 +42,7 @@ function descend() {
   recordFloor();sfx('stairs');genLevel();
   if (depth<MAXD && depth!==10) beginChapter();
   checkpoint();
+  if (!soundOptions.reduced) stairReveal=performance.now();
   const boss = floorBoss();
   const goal = journey==='rush' ? 'Defeat the '+boss.name+'.' :
     journey==='daily' && depth===3 ? 'Defeat the Warden and take the stairs to finish.' :
@@ -298,6 +299,12 @@ function playerMove(dx, dy) {
   }
   const k = idx(nx, ny);
   if (interactive(map[k])) return interact(nx, ny);
+  // Start at the current rendered position even on a quick reversal.
+  // Automatic travel can issue the next step in half the usual time.
+  heroStep=soundOptions.reduced ? null : {
+    x:player.rx,y:player.ry,start:performance.now(),duration:travel.length?75:150
+  };
+  if(dx) facing=Math.sign(dx);
   player.x = nx; player.y = ny; sfx('step');
   onEnter();
   return true;
@@ -305,6 +312,12 @@ function playerMove(dx, dy) {
 function randomStep(m) {
   const opts = DIRS.filter(([dx, dy]) => canStep(m.x, m.y, dx, dy) && !monsterAt(m.x + dx, m.y + dy) && !(m.x + dx === player.x && m.y + dy === player.y));
   if (opts.length) { const [dx, dy] = pick(opts); m.x += dx; m.y += dy; }
+}
+function summonDue(at) {
+  return at%7===0 && summons<4;
+}
+function summonSpace(x,y) {
+  return !solid(x,y) && !monsterAt(x,y) && !(x===player.x && y===player.y);
 }
 function monstersAct() {
   let charging = null;
@@ -326,8 +339,8 @@ function monstersAct() {
     const dx = Math.sign(player.x - m.x), dy = Math.sign(player.y - m.y);
     const adj = Math.max(Math.abs(player.x - m.x), Math.abs(player.y - m.y)) === 1 && canStep(m.x, m.y, dx, dy);
     if (m.aware > 0) {
-      if (m.type === 'lich' && turn % 7 === 0 && summons < 4) {
-        const spots = DIRS.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !solid(x, y) && !monsterAt(x, y) && !(x === player.x && y === player.y));
+      if (m.type === 'lich' && summonDue(turn)) {
+        const spots = DIRS.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => summonSpace(x,y));
         if (spots.length) { const [sx, sy] = pick(spots); const s = spawn('skeleton', sx, sy); s.aware = 20; summons++; burst(sx, sy, '#40ff90', 10); sfx('magic'); addMsg('The Lich raises a skeleton!', '#c9b8ff'); }
       }
       if (adj) { attack(m, player, weakened); continue; }
@@ -346,6 +359,7 @@ function monstersAct() {
   if (charging && player.hp > 0) prepareStrike(charging);
 }
 function endTurn() {
+  stairReveal=null;
   // A killing blow can award multiple choices. Resolve them before the
   // monsters respond, then finish this one turn exactly once.
   if (state!=='play') return;
@@ -397,7 +411,7 @@ function useItem(n) {
     for (let t = 0; t < 400; t++) {
       const x = R(1, W - 2), y = R(1, H - 2);
       if (map[idx(x, y)] === FLOOR && !hazards.has(idx(x,y)) && !monsterAt(x, y) && Math.hypot(x - player.x, y - player.y) > 12) {
-        player.x = x; player.y = y; player.rx = x; player.ry = y; break;
+        heroStep=null; player.x = x; player.y = y; player.rx = x; player.ry = y; break;
       }
     }
     burst(player.x, player.y, '#d890ff', 16); addMsg('The world twists around you!', '#d890ff');

@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 4.0
 
-**[Phase 22](#phase-22) is ready for playtesting.** See the [campaign and New Game Plus comparison](docs/phase22.md). [Phase 19](docs/phase19.md), [Phase 20](docs/phase20.md) and [Phase 21](docs/phase21.md) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+**[Phase 23](#phase-23) is ready for playtesting.** See the [motion recording and frame times](docs/phase23.md). [Phase 19](docs/phase19.md), [Phase 20](docs/phase20.md), [Phase 21](docs/phase21.md) and [Phase 22](docs/phase22.md) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
 
 ## Fourth development cycle
 
@@ -90,6 +90,8 @@ The [playtest notes](docs/phase22.md) show both scouts at phone size, the ledger
 ## Phase 23
 
 ### Put motion where it helps the player
+
+The [playtest notes](docs/phase23.md) show the two poses for each guardian. Eight guardians use their attack warnings. The Lich signals its existing seven-turn summoning opportunity.
 
 - Animate a short walk cycle and a quiet idle pose for all three heroes in the dungeon and village. Keep weapons, armor, specializations and regalia aligned. Preserve the current roughly 150 ms step and immediate response to held inputs.
 - Give all nine guardians two preparation poses tied to their existing warning state. Start with the Iron Warden raising its weapon and the Prism Drake drawing breath. Show the danger tiles immediately and clear the pose when the attack fires, is interrupted or the guardian dies.
