@@ -165,42 +165,7 @@ function legacyRows(body) {
     row.append(art(perk.icon),info,buy);
     body.append(row);
   }
-  const saves=el('div','saves');
-  const picker=el('input');
-  picker.type='file';
-  picker.accept='.json,application/json';
-  picker.hidden=true;
-  picker.onchange=async()=>{
-    const file=picker.files[0];
-    if (!file) return;
-    picker.value='';
-    try {
-      if (file.size>1048576) throw Error();
-      const data=parseProfile(await file.text(),activeSlot);
-      if (!saves.isConnected || !heroHall.open) return;
-      saves.replaceChildren(el('span','', 'Replace '+profile.name+' and both save slots with '+data.embers+' Embers and '+data.feats.length+' achievements?'),
-        control('Cancel','',()=>showHall('legacy')),
-        control('Replace','',()=>{
-          profile=data;
-          state='title';
-          player=null;
-          selectedHero=profile.last;
-          selectedMode=profile.difficulty;
-          slots[activeSlot].writable=canSave=true;
-          saveProfile();
-          showHall('legacy','Progress imported.');
-        }));
-      saves.scrollIntoView({block:'nearest'});
-    } catch { showHall('legacy','Invalid profile. Progress unchanged.'); }
-  };
-  saves.append(picker,control('Export profile','',()=>{
-    const link=el('a');
-    link.download='Emberfall-profile.json';
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(profile)],{type:'application/json'}));
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),5000);
-  }),control('Import profile','',()=>picker.click()));
-  body.append(saves,el('p','hint','Includes '+profile.name+'’s upgrades, trophies, history and both saves.'));
+  body.append(backupControls(false));
 }
 
 function profileRows(body) {
@@ -228,7 +193,7 @@ function profileRows(body) {
   stats.append(profile.kills+' kills · '+profile.earned+' Embers earned · Best depth '+Math.min(MAXD,profile.best),
     el('br'),profile.deaths+' fallen · '+profile.retired+' retired',el('br'),
     'Wins · '+Object.entries(profile.modeWins).map(([id,n])=>MODES[id].name+' '+n).join(' · '));
-  body.append(list,rename,stats,el('strong','','Recent runs'));
+  body.append(list,rename,stats,backupControls(true),el('strong','','Recent runs'));
   if (!profile.history.length) body.append(el('p','hint','Your last '+HISTORY_LIMIT+' finished runs will appear here.'));
   for (const h of profile.history) {
     const row=el('div','entry'), info=el('div');
