@@ -109,13 +109,42 @@ const CHAPTERS={
     ['Copper','I woke up before the lamps went out. For the first time in years, I could see my shadow.'],
     ['Emberfall','On a bright windowsill above the old road, a single apple ripens.']]}
 };
+// Keep the original line arrays above for players suspended in an earlier
+// edition. New chapters share unchanged lines, including Mara’s warning.
+const [kingOffer,maraWarning]=CHAPTERS[23].lines;
+const copperAtChain=[
+  ['Copper','Listen, Mara. Seven ticks and a hitch. There’s Gran’s crooked ray, stamped right over the pin.','chain'],
+  ['Copper','There. I’ve knocked the pin halfway out. When the crown cracks, pull the bell rope hard. This link will give.','pin']
+];
+const REVISED_CHAPTERS={
+  20:{title:CHAPTERS[20].title,lines:[
+    ['Copper','Seven names in the council ledger. Hold the Amulet over that empty line.','ledger'],
+    ['Star Archive','A green thumbprint blooms on the eighth line. Letters follow, one by one. “I will keep the watch below.”','signed'],
+    [LICH_ECHO,'That’s my mark. Mara was asleep on my arm, so I signed with my thumb. By dawn I’d sealed the King away and taken the eighth watch.'],
+    CHAPTERS[20].lines[2]]},
+  23:{title:CHAPTERS[23].title,lines:[...copperAtChain,kingOffer,maraWarning]}
+};
+const PLUS_CHAPTERS={
+  17:{title:CHAPTERS[17].title,lines:[
+    CHAPTERS[17].lines[0],
+    ['Mara · Scout','I still peel mine in one long curl. I leave it on the edge of my plate. Silly habit, I suppose.','peel'],
+    ...CHAPTERS[17].lines.slice(1)]},
+  23:{title:CHAPTERS[23].title,lines:[...copperAtChain,kingOffer,
+    ['Mara · Scout','Then show me the village through that window. Show me the road home. All I see is my own face.','window'],
+    maraWarning]}
+};
+function revisedChapter(d,p) {
+  return (p.journey==='plus' && PLUS_CHAPTERS[d]) || REVISED_CHAPTERS[d];
+}
 function storyRun(p) {
   return !p.journey || p.journey==='plus';
 }
 function chapterFor(d,p) {
   if (!storyRun(p) || (d===21 && p.journey!=='plus')) return;
   if (d===10 && !p.amulet) return;
-  return CHAPTERS[d];
+  // A missing revision on a suspended page means its original line number.
+  if (p.storyPage!==undefined && p.storyRevision===undefined) return CHAPTERS[d];
+  return revisedChapter(d,p) || CHAPTERS[d];
 }
 function campaignGoal() {
   if (depth===MAXD) return floorBoss() ? 'Defeat the Eclipse King.' : 'Pick up the Dawn Ember.';
@@ -128,12 +157,15 @@ function beginChapter() {
   if (!chapterFor(depth,player)) return;
   if (depth===4) sfx('twoBells');
   if (depth===25) sfx('homeBells');
+  if (revisedChapter(depth,player)) player.storyRevision=2;
   player.storyPage=0;
   openMenu('story');
 }
 function advanceChapter(skip=false) {
   if (menu!=='story') return;
-  if (skip || ++player.storyPage>=CHAPTERS[depth].lines.length) {
+  const scene=chapterFor(depth,player);
+  if (skip || ++player.storyPage>=scene.lines.length) {
+    delete player.storyRevision;
     delete player.storyPage;
     closeMenu();
     if (state==='play') {
@@ -145,6 +177,8 @@ function advanceChapter(skip=false) {
 }
 function validStory(d) {
   const page=d.player.storyPage;
+  const revision=d.player.storyRevision;
+  if (revision!==undefined && (revision!==2 || page===undefined || !revisedChapter(d.depth,d.player))) return false;
   if (page===undefined) return true;
   const scene=chapterFor(d.depth,d.player);
   // A damage-over-time kill may award a level on the Amulet pickup turn.

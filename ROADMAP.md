@@ -1,6 +1,6 @@
 # Emberfall Depths — Roadmap 4.0
 
-**[Phase 21](#phase-21) is ready for playtesting.** See the [combat and victory screenshots](docs/phase21.md). [Phase 19](docs/phase19.md) and [Phase 20](docs/phase20.md) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+**[Phase 22](#phase-22) is ready for playtesting.** See the [campaign and New Game Plus comparison](docs/phase22.md). [Phase 19](docs/phase19.md), [Phase 20](docs/phase20.md) and [Phase 21](docs/phase21.md) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
 
 ## Fourth development cycle
 
@@ -77,6 +77,8 @@ The [playtest notes](docs/phase21.md) cover the original Review 2 cases below, i
 ## Phase 22
 
 ### Bring Copper back before the ending
+
+The [playtest notes](docs/phase22.md) show both scouts at phone size, the ledger reveal and the Hollow Sun scenes. They include spoilers through the ending.
 
 - Give the stranded scout a silhouette and palette distinct from Mara. Check the dungeon, rescue prompt and story scenes side by side at phone size.
 - At depth 20, show the Amulet lighting the empty line in the council ledger as the eighth keeper’s signature appears. Let the Lich’s echo explain what the player has just seen.

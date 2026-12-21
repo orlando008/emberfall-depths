@@ -13,14 +13,38 @@ SPR.puzzle=crest([
   '...cba.EBw','...cba..EB','...cbakk.E','...bbakkkk','...bcbbaaa',
   '...EccBssB','...scbbbbb','..wssccccc','.Bcbabbbbb','.baaaaaaaa'
 ],22);
-SPR.rescue=sprite([
+// Mara keeps the lantern and sea-green hood seen at the village window.
+SPR.mara=sprite([
   '...............ww...','......Eee......w....','....EeTttt..www.ww..',
   '...EeTtgttg....w....','..ETtgkkkkg....w....','..etkkhhihkk........',
   '...gkhikhnk...nhh...','..egkhikhnk...hin...','..tgkmnhnnm..onn....',
   '...gttggteetggo.....','....EeETttgtgg......','...gettyYbgg........',
   '..hhtttbcaghh.......','..nnnnggttbbaann....','...nbbbaaa.bbbmmn...',
   '..ttggggda..mmmmm...','.....mmmm...........'
-],22);
+],{},22);
+// Amber trail hat, trailing scarf, birch staff and a bandaged knee.
+// The same resting pose appears in the dungeon and on the rescue card.
+SPR.rescue=sprite([
+  '..................YY',
+  '.......yyYYy......Yo',
+  '......Yyyyooo.....no',
+  '.....Yyyyooom.....no',
+  '.....rrRHHRrr.....ho',
+  '..YYYyyyyooyyyyo..no',
+  '.yoooookmmmmmoooo.no',
+  '......mnnhhhnm....ho',
+  '.....omnhhhkhi....ho',
+  '......mnnnhhnm..ihno',
+  '..RHHrrrrRRRRrrbhhno',
+  'HHrr..rRfrrrYbcb..no',
+  'rr...acBccYobba...ho',
+  '....acBubboaaacss.no',
+  '...acBuubnhhswwsc.no',
+  '..abcubaammmscccn.no',
+  '.auuababbbaaa.mmmoho',
+  'aaabbammmo....ommmno',
+  '...mmmmmmm...mmmmmmo'
+],{y:'#f2a532',Y:'#ffe482',o:'#ae5c23',B:'#789aca',u:'#364a85',r:'#b72c3f',R:'#ff513a',H:'#ff9162'},22);
 SPR.sentinel=crest([
   '.............Y','..Y.........Yw','..YY.......YwY','..yYY....YYwYy',
   '...yYYY.YwwYyo','...oyYYYsYyyoo','....oysccYyYww','.....sYykkkkyY',

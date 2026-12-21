@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 21](docs/phase21.md) is ready for playtesting. Check the new combat display, diagonal interactions and first skill point. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 22](docs/phase22.md) is ready for playtesting. Look for Copper in the Hollow Sun and compare Mara’s story in the campaign and New Game Plus. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
@@ -179,7 +179,7 @@ Look for a floating diamond over an encounter. Move into the object or tap it to
 | Encounter | What to look for | What happens |
 | --- | --- | --- |
 | Shrine of Embers | A glowing altar on odd depths | Inspect the offer for free. A blessing grants +2 ATK and +1 DEF. A curse restores full health and cures poison immediately, then adds 2 damage to incoming melee hits. Stat changes expire on descent. |
-| Stranded scout | A wounded adventurer on even depths | Spend one potion to rescue the scout and earn 2 Embers and a Scroll of Mapping. |
+| Stranded scout | A wounded adventurer with an amber hat and a walking staff on even depths | Spend one potion to rescue the scout and earn 2 Embers and a Scroll of Mapping. |
 | Hall of Seals | A blue obelisk and a floor mosaic | Start with Sun, Moon and Leaf. Star joins at depth 4. Look for clues about which seal lies between two others or sits closer to one than the other. A fourth clue appears from depth 11. Use Undo to revise your sequence before the fourth press. A wrong answer resets the seals. Solving the puzzle opens a passage through the wall and awards a gemstone. |
 | Gilded Sentinel | A gold warrior on depths 2, 5, 8, 10, 12, 15, 18, 21 and 24 | Check its stats and Sunburst damage before accepting. Step away from marked tiles. Win a healing potion and an Epic or Legendary weapon or armor. The Sentinel never seals the stairs. |
 
@@ -212,9 +212,9 @@ The game saves your partial puzzle answers, shrine outcome, rescued scouts and a
 
 Mara needs a lantern at noon. To bring daylight back to Emberfall, claim the Emerald Amulet from the Lich on depth 10 and recover the Dawn Ember on depth 25. Open **Equipment** to check your current objective.
 
-Story scenes open on depths **1, 4 and 7**. The fourth starts when you pick up the Amulet on **10**. Listen for the Lich’s echo as you continue through **11, 14, 17, 20 and 23** with your hero, gear, supplies and skill tree intact. **New Game Plus** adds a memory on depth **21** in the Star Archive.
+Story scenes open on depths **1, 4 and 7**. The fourth starts when you pick up the Amulet on **10**. Listen for the Lich’s echo as you continue through **11, 14, 17, 20 and 23** with your hero, gear, supplies and skill tree intact. Watch the council ledger in the Star Archive and look for Copper’s family stamp in the Hollow Sun. **New Game Plus** adds a clue in Moon Orchard on **17**, a memory on **21** and a different answer to the King on **23**.
 
-Press **Enter** or tap **Continue** to advance. **Esc** or **Skip scene** ends the scene. Reading or skipping costs no turns. Press **P** during a chapter to save and exit, then resume at the same line. Collecting the Dawn Ember records the victory before the epilogue begins.
+Press **Enter** or tap **Continue** to advance. **Esc** or **Skip scene** ends the scene. Reading or skipping costs no turns. Press **P** during a chapter to save and exit, then resume at the same line. Saves made during a scene in an earlier build finish that scene with the original dialogue. Collecting the Dawn Ember records the victory before the epilogue begins.
 
 Eight optional lost pages appear on depths **2, 5, 8, 12, 15, 18, 21 and 24** in the campaign and New Game Plus. The first three tell more of Mara’s family story. Look for a sealed parchment and a white diamond on the minimap. Walk over the page to collect it. Read it in **Equipment → Lost pages** or in the village Library. Pages stay with your profile even if you die. The upgraded Library also reveals a chronicle for each defeated guardian.
 
