@@ -18,6 +18,7 @@ function gearTabs() {
 function itemDetails(node,item) {
   const relic=legendOf(item);
   if (relic) node.append(el('span','relic',gearName(item)+' · '+relic.text));
+  if (item.relic) node.append(el('span','relic',relicOf(item).name+' · '+bonusText(relicOf(item).bonus)));
   for (const id of item.affixes||[]) {
     const a=AFFIXES[id];
     node.append(el('span','enchant',a.name+' · '+bonusText(a.bonus)));
@@ -152,8 +153,8 @@ function drawForge(body) {
     body.append(row);
   }
   body.append(el('h3','','Blacksmith services'));
-  const power=gearPower(item),maxed=item.forge===2;
-  service('Tempering · '+(item.forge||0)+'/2',maxed?gearValue(item):'+'+power+' → '+gearValue(item,power+1),'upgrade',0,maxed);
+  const power=gearPower(item),limit=temperLimit(),maxed=(item.forge||0)>=limit;
+  service('Tempering · '+(item.forge||0)+'/'+limit,maxed?gearValue(item)+(!fullCampaign() || limit===4?'':' · Next level opens on depth '+(limit===2?14:20)):'+'+power+' → '+gearValue(item,power+1),'upgrade',0,maxed);
   if (item.affixes?.length) {
     item.affixes.forEach((id,i)=>service(AFFIXES[id].name+' · '+bonusText(AFFIXES[id].bonus),'Replace with a random new effect','reroll',i));
   } else service('First enchantment','Add a random effect','reroll',0);

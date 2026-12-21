@@ -107,7 +107,7 @@ const CHAPTERS={
   25:{title:'Morning in Emberfall',lines:[
     ['Mara · Scout','One. Two. Three. That last note is for you, Father. Everyone is home.'],
     ['Copper','I woke up before the lamps went out. For the first time in years, I could see my shadow.'],
-    ['Emberfall','On a bright windowsill above the old road, a single apple ripens.']]}
+    ['Emberfall','On a bright windowsill above the old road, a single apple ripens.','sill']]}
 };
 // Keep the original line arrays above for players suspended in an earlier
 // edition. New chapters share unchanged lines, including Mara’s warning.
@@ -121,6 +121,9 @@ const REVISED_CHAPTERS={
     ['Copper','Seven names in the council ledger. Hold the Amulet over that empty line.','ledger'],
     ['Star Archive','A green thumbprint blooms on the eighth line. Letters follow, one by one. “I will keep the watch below.”','signed'],
     [LICH_ECHO,'That’s my mark. Mara was asleep on my arm, so I signed with my thumb. By dawn I’d sealed the King away and taken the eighth watch.'],
+    ['Mara · Scout','That was you? I had green ink on my sleeve that morning. Nobody would ever tell me why.','father'],
+    [LICH_ECHO,'You couldn’t reach the window yet. Who lights the lamp now?','father'],
+    ['Mara · Scout','I do. Every night, Father. I never let it go out.','father'],
     CHAPTERS[20].lines[2]]},
   23:{title:CHAPTERS[23].title,lines:[...copperAtChain,kingOffer,maraWarning]}
 };
@@ -156,7 +159,7 @@ function campaignGoal() {
 function beginChapter() {
   if (!chapterFor(depth,player)) return;
   if (depth===4) sfx('twoBells');
-  if (depth===25) sfx('homeBells');
+  if (depth===25) playHomecoming();
   if (revisedChapter(depth,player)) player.storyRevision=2;
   player.storyPage=0;
   openMenu('story');
@@ -168,6 +171,7 @@ function advanceChapter(skip=false) {
     delete player.storyRevision;
     delete player.storyPage;
     closeMenu();
+    if (state==='win') playVictory();
     if (state==='play') {
       const goal=campaignGoal();
       if (log.at(-1)?.text!==goal) addMsg(goal,'#ffd24a');

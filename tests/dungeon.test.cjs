@@ -1726,7 +1726,7 @@ test('old saves gain empty slots and a forged loadout survives export, reload an
     restoreRun(parseProfile(raw).run);
     assert.equal(gearBonuses().fortune,14);assert.equal(gearBonuses().crit,3);
     for (const corrupt of [
-      p=>p.gems.ruby=-1,p=>p.wpnMods.forge=3,p=>p.trinkets.ring.kind='boots',
+      p=>p.gems.ruby=-1,p=>p.wpnMods.forge=5,p=>p.wpnMods.relic='sun',p=>p.trinkets.ring.relic='unknown',p=>p.trinkets.ring.kind='boots',
       p=>p.trinkets.ring.found=0,p=>p.trinkets.ring.set='unknown',
       p=>p.trinkets.ring.affixes=['keen','keen'],p=>p.trinkets.ring.gem='glass'
     ]) {
@@ -2805,7 +2805,7 @@ test('challenges keep the original loot, combat scaling and bleed rules',()=>{
     for (const journey of ['daily','rush','plus','endless']) {
       startPlaying('knight','nightmare',journey,'2026-01-01');
       player.potions=12;
-      assert.equal(potionChance(.18),.18);
+      assert.equal(potionChance(.18),journey==='plus'?0:.18);
       if(journey==='daily') {
         depth=3;genLevel();
         const count=items.length;
@@ -2889,6 +2889,8 @@ test('the ledger and Copper lead into the bargain, with the keeper’s memory co
       assert.deepEqual(ledger.slice(0,2).map(line=>line[2]),['ledger','signed']);
       assert.match(ledger[1][1],/green thumbprint/);
       assert.equal(ledger[2][0],LICH_ECHO);
+      assert.deepEqual(ledger.filter(line=>line[2]==='father').map(line=>line[0]),['Mara · Scout',LICH_ECHO,'Mara · Scout']);
+      assert.equal(ledger.at(-1),CHAPTERS[20].lines[2]);
       const offer=chapterFor(23,p).lines;
       assert.deepEqual(offer.slice(0,2).map(([who,,cue])=>[who,cue]),[['Copper','chain'],['Copper','pin']]);
       assert.equal(offer[2],CHAPTERS[23].lines[0]);
@@ -3662,7 +3664,7 @@ test('scroll reserves taper independently, preserving early drops, all purchased
     for (const id of Object.keys(TRIALS)) {
       player.journey=id;
       assert.equal(refreshOffer(),null);
-      for (const kind of ['scrollMap','scrollTele']) assert.equal(scrollDrop(kind,.99).kind,kind);
+      for (const kind of ['scrollMap','scrollTele']) assert.equal(isGem(scrollDrop(kind,.99).kind),id==='plus');
     }
   `);
 });
@@ -3688,6 +3690,67 @@ test('replacing scrolls keeps all other generated loot, geometry and randomness 
     });
     assert.ok(changed);
     assert.deepEqual(regular,full);
+  `);
+});
+
+test('campaign Legendaries below the Lich gain their region and leave it behind at the end of the run',()=>{
+  game(memoryStorage())(`
+    depth=10;assert.equal(makeGear('weapon',true,false,4).relic,undefined);
+    for(const [d,id] of [[11,'bells'],[16,'brass'],[17,'orchard'],[22,'stars'],[25,'sun']]){
+      depth=d;
+      const cursor=seed,it=makeGear('weapon',true,false,4),after=seed;
+      assert.equal(it.relic,id);
+      assert.equal(itemName(it),RELICS[id].name+' Oathcleaver');
+      seed=cursor;player.journey='endless';
+      const plain=makeGear('weapon',true,false,4);
+      delete player.journey;
+      assert.equal(plain.relic,undefined);assert.equal(seed,after);
+      assert.equal(gearPower(it),gearPower(plain)+RELICS[id].power);
+      assert.ok(validEquipment(it) && !validEquipment({...it,rarity:3}));
+    }
+  `);
+});
+
+test('the deep forge opens at depths 14 and 20 of the campaign and charges for the current floor',()=>{
+  game(memoryStorage())(`
+    player.gold=99999;
+    wear({kind:'weapon',tier:5,rarity:4,found:9,affixes:['keen','cruel']});
+    const temper=()=>{menu='forge';return forgeGear('weapon','upgrade')};
+    assert.ok(temper() && temper());assert.equal(temper(),false);
+    depth=14;let gold=player.gold;
+    assert.ok(temper());assert.equal(gold-player.gold,90*14);assert.equal(temper(),false);
+    depth=20;gold=player.gold;
+    assert.ok(temper());assert.equal(gold-player.gold,150*20);assert.equal(temper(),false);
+    assert.equal(equipped('weapon').forge,4);
+    checkpoint();
+    assert.equal(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run.player.wpnMods.forge,4);
+    const packed=carryGear({...equipped('weapon'),relic:'sun'});
+    assert.deepEqual([packed.forge,packed.relic,packed.found],[2,undefined,1]);
+    player.journey='plus';assert.equal(temperLimit(),4);
+    player.journey='endless';assert.equal(temperLimit(),2);
+  `);
+});
+
+test('Boss Rush trains heroes for Hard and Nightmare without changing Normal',()=>{
+  game(memoryStorage(),false)(`
+    for(const [difficulty,level] of Object.entries(RUSH_LEVELS)){
+      newGame('mage',difficulty,'rush');
+      assert.equal(player.lvl,level);assert.equal(skillPoints(player),level-1);
+      assert.equal(player.maxhp,24+6*(level-1));assert.equal(player.hp,player.maxhp);
+      assert.equal(player.choices.length,0);assert.ok(validRun(captureRun()));
+      if(level>1)assert.match(log[0].text,/skill point/);
+    }
+  `);
+});
+
+test('a guardian leaves a visual fall that never reaches the save or the next floor',()=>{
+  game(memoryStorage())(`
+    depth=3;genLevel();
+    const {type,x,y}=floorBoss();
+    kill(floorBoss());
+    assert.deepEqual([fallen.type,fallen.x,fallen.y],[type,x,y]);
+    assert.equal(captureRun().fallen,undefined);
+    genLevel();assert.equal(fallen,null);
   `);
 });
 

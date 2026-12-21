@@ -287,6 +287,32 @@ function paintChapter(d,prop) {
     box(139,110,86,2,'#ffca6b');
     for(let i=0;i<46;i++)box(149+random(65),22+random(78),1,1,'#8176ba');
   }
+  else if(prop==='sill'){
+    // Look out at the sunrise from inside, past the lamp nobody needs now.
+    const wall='#4b2742',shade='#35193a',wood='#8c4a2d',edge='#ffc56f';
+    box(0,0,360,12,shade);box(0,12,92,132,wall);box(268,12,92,132,wall);box(92,108,176,36,wall);
+    for(let i=0;i<150;i++){
+      const x=random(360),y=12+random(130);
+      if(x<88 || x>272 || y>118)box(x,y,3+random(8),1,shade);
+    }
+    for(const x of [86,174,262]){box(x,8,12,100,ink);box(x+2,10,8,98,wood);box(x+3,10,1,98,edge);}
+    box(86,8,188,10,ink);box(88,10,184,6,wood);box(88,10,184,1,edge);
+    box(98,56,164,7,ink);box(98,58,164,3,wood);
+    for(const [x,d] of [[70,1],[290,-1]])for(let y=6;y<112;y++){
+      const w=17+Math.round(3*Math.sin(y/9)+y*.05);
+      box(x-w/2,y,w,1,'#a83b4c');box(x-d*3,y,2,1,'#d8636a');box(x+d*5,y,1,1,'#6f2440');
+    }
+    box(72,106,216,13,ink);box(74,107,212,9,'#b96b39');box(74,107,212,2,'#ffe09a');box(74,114,212,2,'#6d3428');
+    // The little lamp, out at last.
+    box(116,83,19,25,ink);box(119,86,13,17,'#6d526b');box(121,87,3,14,'#b79bb0');
+    box(115,103,21,4,'#b8743a');box(118,80,15,4,'#b8743a');box(123,75,5,5,'#7c4a30');
+    // A long shadow, then the apple with the sun behind it.
+    box(196,109,34,3,'#7a3c2a');
+    disk(219,96,11,ink);disk(213,97,11,ink);
+    disk(219,96,9,'#c4242f');disk(213,97,9,'#c4242f');disk(212,95,6,'#ef4a3d');
+    box(208,90,5,4,'#ffb27c');box(209,90,2,2,'#fff1cf');box(224,92,3,8,'#7d1a34');
+    box(215,82,3,8,'#5b2f22');box(218,81,9,4,'#6fbf4c');box(221,79,7,3,'#aee86a');
+  }
   return {base,light};
 }
 // The caption and the final pose are available immediately. Animation only
@@ -351,7 +377,7 @@ function drawChapter(now) {
     g.fillStyle='#ae592f';g.fillRect(153+shift,88,58,6);
     g.fillStyle='#ffdd87';g.fillRect(154+shift,88,56,2);
     g.fillStyle='#fff0ac';g.fillRect(153+shift,91,4,2);
-    draw('merchant',139,125,46);
+    draw('copper',139,125,46);
     draw('mara',298,125,44,true);
   }
   if(prop==='window'){
@@ -362,25 +388,28 @@ function drawChapter(now) {
     }
     g.fillStyle='#eec191';g.fillRect(148,52,68,2);
   }
-  const echo=speaker===LICH_ECHO;
-  if(!prop && [11,14,17,20,23].includes(depth) && !echo){
+  const echo=speaker===LICH_ECHO, reunion=cue==='father';
+  if(!prop && !reunion && [11,14,17,20,23].includes(depth) && !echo){
     g.globalAlpha=depth===23?1:.68;
     draw(realm().guardian,189,depth===23?99+bob:103+bob,depth===23?86:60);
     g.globalAlpha=1;
   }
+  if(prop==='sill')return;
   draw(outfitArt(player),prop==='chain'?79:95,125,44);
-  if(echo){
+  if(echo || reunion){
     g.globalAlpha=.7;
-    draw('lich',184,88+bob,55,true);
+    if(reunion)draw('keeper',190,96+bob,50);
+    else draw('lich',184,88+bob,55,true);
     g.globalAlpha=1;
     for(let i=0;i<8;i++){
       g.fillStyle='#83ffcf';
       g.fillRect(134+6*i,97-i*2+bob,2,2);
     }
+    if(reunion)draw('mara',267,125,42,true);
   } else if(speaker===KEEPER_MEMORY) {
-    draw('knight',185,104,43,true);
+    draw('keeper',185,107,46);
   } else if(speaker!=='Eclipse King' && prop!=='chain'){
-    draw(speaker==='Copper' || prop==='ledger'?'merchant':'mara',267,125,42,true);
+    draw(speaker==='Copper' || prop==='ledger'?'copper':'mara',267,125,42,true);
   }
   if(depth===25) draw('dawn',133,96+bob,20);
   else if(depth>=10 && prop!=='ledger') draw('amulet',prop==='chain'?105:133,96+bob,20);
@@ -389,7 +418,7 @@ function drawChapter(now) {
 function showChapter(body) {
   const scene=chapterFor(depth,player),i=player.storyPage,[who,words,cue]=scene.lines[i];
   const last=i===scene.lines.length-1,won=state==='win';
-  const prop=cue==='signed'?'ledger':cue==='pin'?'chain':cue;
+  const prop=cue==='signed'?'ledger':cue==='father'?undefined:cue==='pin'?'chain':cue;
   if(chapterStage?.depth!==depth || chapterStage.prop!==prop){
     chapterStage={...paintChapter(depth,prop),canvas:cnv(360,144),depth,prop};
   }

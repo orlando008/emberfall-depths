@@ -138,6 +138,11 @@ function play(seed, explore, hero, difficulty, legacy, path, journey, variant) {
     for(const id of [path,'active','passive','mastery','active','passive'])learnSkill(id);
     closeMenu();
   }
+  if(journey==='rush' && path && skillPoints(player)>0){
+    openMenu('skills');
+    for(const id of [path,'active','passive','mastery','active','passive'])learnSkill(id);
+    closeMenu();
+  }
   let floor = 0, shop = false, loot;
   while (state === 'play' && turn < 5200) {
     if (menu === 'story') {advanceChapter(true);continue;}

@@ -115,6 +115,17 @@ function stageLabel(p,d) {
   if(p.journey==='plus')return 'NG+ · '+n;
   return 'Depth '+n;
 }
+// Guardians scale from the first arena, before a new hero can earn a level.
+const RUSH_LEVELS={normal:1,hard:2,nightmare:4};
+function trainForRush(level) {
+  while (player.lvl<level) {
+    player.lvl++;player.next=Math.round(player.next*1.35+6);
+    player.maxhp+=6;
+    if (player.lvl%2) player.baseDef++;
+    else player.baseAtk++;
+  }
+  player.hp=player.maxhp;
+}
 function prepareTrial(day) {
   player.timber=0;
   player.companion=null;
@@ -131,6 +142,7 @@ function prepareTrial(day) {
     depth=RUSH_DEPTHS[0];
     player.potions=2;
     player.wpn=2;player.arm=1;
+    trainForRush(RUSH_LEVELS[player.difficulty]);
     return;
   }
   applyBlessings();
@@ -180,7 +192,7 @@ function recordTrialWin() {
 function trialIntro() {
   switch(player.journey){
     case 'daily':return player.day+' · '+DAILY_KITS[dailyPlan(player.day).kit].detail+'. Exit floor 3 in the fewest turns.';
-    case 'rush':return 'Boss Rush · Defeat all nine guardians. Step onto the stairs between arenas.';
+    case 'rush':return 'Boss Rush · '+(player.lvl>1?'Spend '+skillPoints(player)+' skill points with T. ':'')+'Defeat all nine guardians. Step onto the stairs between arenas.';
     case 'endless':return 'Endless · Survive as many floors as you can. Each loop strengthens the enemies.';
     case 'plus':return 'New Game Plus · Spend six skill points with T. The Depths have grown stronger.';
   }

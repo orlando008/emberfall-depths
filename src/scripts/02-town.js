@@ -148,7 +148,7 @@ function prepareDescent() {
   applyBlessings();
   wear(t.starter);t.starter=freshStarter();
   // A packed item is transferred once, never copied into successive runs.
-  for (const v of t.vault) if (v.packed) player.pack.push({...v.item,found:1});
+  for (const v of t.vault) if (v.packed) player.pack.push(carryGear(v.item));
   t.vault=t.vault.filter(v=>!v.packed);
   for (const v of t.vault) v.returnable=false;
 }

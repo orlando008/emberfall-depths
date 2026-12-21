@@ -23,7 +23,7 @@ const EQUIPMENT = {
 };
 const gearName = (it,hero=player.hero) => isAccessory(it.kind) ?
   SETS[it.set].name+' '+SLOTS[it.kind] : EQUIPMENT[hero][it.kind][it.tier];
-const itemName = it => legendOf(it)?.name || gearName(it);
+const itemName = (it,hero=player.hero) => (it.relic?relicOf(it).name+' ':'') + (legendOf(it,hero)?.name || gearName(it,hero));
 const gearArt = (it,hero=player.hero) => isAccessory(it.kind) ? it.set+'-'+it.kind : hero+'-'+it.kind+'-'+it.tier;
 
 // Base equipment tier and rarity are independent. Old runs lack rarity and
@@ -66,13 +66,13 @@ const quality = it => RARITIES[it.rarity ?? 0];
 function makeGear(kind, chest, starting = false, minimum = 0) {
   if (isAccessory(kind)) {
     const rarity=Math.max(minimum,rollRarity(depth,chest));
-    return {kind,tier:1,rarity,...rollMods(kind,rarity)};
+    return {kind,tier:1,rarity,...rollMods(kind,rarity),...regionalRelic(rarity)};
   }
   const weapon = kind === 'weapon';
   const tier = Math.floor(depth / (weapon ? 2 : 2.2)) + R(0, 1);
   const maxTier = (weapon ? WEAPONS : ARMORS).length - 1;
   const rarity = Math.max(minimum,starting ? 1 : 0, rollRarity(depth, chest));
-  return {kind, tier: clamp(tier, 1, maxTier), rarity, ...rollMods(kind,rarity)};
+  return {kind, tier: clamp(tier, 1, maxTier), rarity, ...rollMods(kind,rarity), ...regionalRelic(rarity)};
 }
 
 function guardianGear(type) {
@@ -97,7 +97,7 @@ function equipped(kind) {
     ...copyMods(player[slot+'Mods'] || {})};
 }
 const gearBase = it => isAccessory(it.kind) ? 1 : (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier];
-const gearPower = it => it ? gearBase(it) + quality(it).bonus + (it.forge||0) : 0;
+const gearPower = it => it ? gearBase(it) + quality(it).bonus + (it.forge||0) + (relicOf(it)?.power||0) : 0;
 const pAtk = () => player.baseAtk + gearPower(equipped('weapon')) + gearBonuses().attack + (dungeon.aura==='blessing'?2:0) + (dailyRule()?.attack?.() || 0);
 const pDef = () => player.baseDef + gearPower(equipped('armor')) + gearBonuses().defense + (dungeon.aura==='blessing'?1:0);
 

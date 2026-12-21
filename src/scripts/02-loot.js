@@ -43,6 +43,17 @@ const LEGENDS = {
   ring:{name:'Reaper’s Coil',text:'Each kill reduces both power cooldowns by 1 turn.'},
   pendant:{name:'Heart of Dawn',text:'Drinking a potion readies both powers.'}
 };
+// Below the Lich, campaign Legendaries take on the character of their region.
+// They keep the class power above and add a bonus that grows with depth.
+const RELICS = {
+  bells:{name:'Tidebound',power:1,bonus:{ward:1,healing:4}},
+  brass:{name:'Foundry',power:1,bonus:{impact:5}},
+  orchard:{name:'Moonlit',power:1,bonus:{drain:1}},
+  stars:{name:'Starlit',power:2,bonus:{skill:2}},
+  sun:{name:'Dawnlit',power:2,bonus:{crit:4,ward:1}}
+};
+const relicOf = it => RELICS[it?.relic];
+const regionalRelic = rarity => rarity===4 && fullCampaign() && depth>=11 && depth<=MAXD ? {relic:realm().track} : {};
 const isAccessory = kind => Object.hasOwn(ACCESSORIES,kind);
 const isGem = kind => Object.hasOwn(GEMS,kind);
 const legendOf = (it,hero=player.hero) => it?.rarity===4 ? LEGENDS[it.kind==='weapon'?hero:it.kind] : null;
@@ -65,6 +76,7 @@ function copyMods(item) {
   if (item.gem) mods.gem=item.gem;
   if (item.set) mods.set=item.set;
   if (item.forge) mods.forge=item.forge;
+  if (item.relic) mods.relic=item.relic;
   return mods;
 }
 
@@ -81,6 +93,7 @@ function gearBonuses() {
     if (isAccessory(kind)) totals[ACCESSORIES[kind].stat]+=gearPower(item);
     for (const id of item.affixes || []) add(AFFIXES[id].bonus);
     if (item.gem) add(GEMS[item.gem].bonus);
+    if (item.relic) add(relicOf(item).bonus);
     if (item.set) totals.sets[item.set]=(totals.sets[item.set]||0)+1;
   }
   for (const [id,n] of Object.entries(totals.sets)) {
@@ -105,7 +118,22 @@ function setChanges(item) {
 }
 
 const critChance = bonuses => Math.min(100,8+player.critBonus+bonuses.crit);
-const forgePrice = (item,action) => (action==='upgrade' ? 12+8*(item.forge||0) : 7) * item.found;
+// The regular two tempers follow the item's own depth. The deep forge opens
+// on depths 14 and 20 of the campaign and charges for the current floor.
+const DEEP_TEMPER = [90,150];
+const temperLimit = () => !fullCampaign() || depth<14 ? 2 : depth<20 ? 3 : 4;
+function forgePrice(item,action) {
+  const forge=item.forge||0;
+  if (action==='upgrade' && forge>=2) return DEEP_TEMPER[Math.min(1,forge-2)]*depth;
+  return (action==='upgrade' ? 12+8*forge : 7) * item.found;
+}
+// Gear that leaves for another run returns to its ordinary form.
+function carryGear(item) {
+  const copy={...item,...copyMods(item),found:1};
+  delete copy.relic;
+  if (copy.forge>2) copy.forge=2;
+  return copy;
+}
 function rerollAffix(item,choice) {
   const list=item.affixes || [];
   if (!Number.isInteger(choice) || choice<0 || choice>=Math.max(1,list.length)) return false;
@@ -131,7 +159,7 @@ function forgeGear(kind,action,choice) {
     cost=forgePrice(item,action);
     if (player.gold<cost) return false;
     if (action==='upgrade') {
-      if (item.forge>=2) return false;
+      if ((item.forge||0)>=temperLimit()) return false;
       item.forge=(item.forge||0)+1;
     } else if (action==='reroll') {
       if (!rerollAffix(item,choice)) return false;
@@ -148,19 +176,22 @@ function validMods(item,accessory=false) {
   return item && typeof item==='object' && !Array.isArray(item) &&
     (item.affixes===undefined || (listOf(item.affixes,id=>known(AFFIXES,id)) &&
       item.affixes.length<=2 && new Set(item.affixes).size===item.affixes.length)) &&
-    (item.forge===undefined || validCount(item.forge,2)) &&
+    (item.forge===undefined || validCount(item.forge,4)) &&
+    (item.relic===undefined || known(RELICS,item.relic)) &&
     (item.gem===undefined || known(GEMS,item.gem)) &&
     (accessory ? known(SETS,item.set) : item.set===undefined);
 }
 function validEquipment(item) {
   if (!item || !known(SLOTS,item.kind) || !validCount(item.rarity,RARITIES.length-1)) return false;
+  if (item.relic!==undefined && item.rarity!==4) return false;
   const extra=isAccessory(item.kind);
   return validMods(item,extra) && (extra ? item.tier===1 :
     validCount(item.tier,(item.kind==='weapon'?WEAPONS:ARMORS).length-1));
 }
 function validLoot(p) {
   for (const slot of ['wpn','arm']) {
-    if (p[slot+'Mods']!==undefined && !validMods(p[slot+'Mods'])) return false;
+    if (p[slot+'Mods']!==undefined && (!validMods(p[slot+'Mods']) ||
+        (p[slot+'Mods'].relic!==undefined && p[slot+'Rarity']!==4))) return false;
     const found=p[slot+'Found'];
     if (found!==undefined && (!validCount(found,MAXD) || found<1)) return false;
   }

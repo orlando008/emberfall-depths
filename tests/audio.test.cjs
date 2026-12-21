@@ -329,3 +329,36 @@ test('the Boss Rush preview demonstrates all three arrangements without a run',(
     assert.equal(currentTrack.key,'hall');
   `);
 });
+
+test('the ending plays the sunrise, the bells and the fanfare in turn',()=>{
+  audio()(`
+    const context=engine.context;
+    context.createGain=()=>({gain:{setTargetAtTime(){}},connect(){},disconnect(){}});
+    synth=engine;context.currentTime=5;
+    currentTrack={key:'eclipse',output:bus};
+    playFarewell('eclipse');
+    context.currentTime=6;events.length=0;
+    playHomecoming();
+    const bells=events.splice(0).map(e=>e[1]);
+    assert.equal(Math.min(...bells),10);
+    context.currentTime=6.5;
+    playVictory();
+    assert.ok(Math.min(...events.splice(0).map(e=>e[1]))>=bellsEnd);
+    context.currentTime=60;
+    playVictory();
+    assert.ok(Math.min(...events.map(e=>e[1]))<60.1);
+  `);
+});
+
+test('a wounded guardian cuts the intro short at the next bar',()=>{
+  audio()(`
+    synth=engine;state='play';depth=10;vis=new Uint8Array(W*H);
+    const boss={type:'lich',boss:true,introduced:true,aware:20,x:3,y:4,hp:100,maxhp:100};
+    monsters=[boss];
+    updateScore();
+    assert.equal(currentTrack.key,'lich');assert.notEqual(currentTrack.intro,null);
+    boss.hp=90;
+    for(let i=0;i<20;i++){engine.context.currentTime+=.25;updateScore();}
+    assert.equal(currentTrack.intro,null);
+  `);
+});

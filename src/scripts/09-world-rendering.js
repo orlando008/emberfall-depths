@@ -206,6 +206,7 @@ function drawWorld(now,view){
   }
   markSpecial(m,u,v);
  }
+ if(fallen)drawFallen(now);
  if(state!=='dead'){
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;

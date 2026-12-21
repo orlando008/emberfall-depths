@@ -154,3 +154,49 @@ function preparePose(base,id,phase) {
   f.fillStyle='#fff';f.fillRect(0,0,96,96);
   return {img,flash};
 }
+
+// A fallen guardian breaks apart over the tile where it died. This is drawn
+// from the kill alone, so it never delays a turn or reaches a save.
+const FALL_STYLE={warden:'crumble',colossus:'crumble',briar:'petals',stag:'petals',
+  drake:'shatter',oracle:'shatter',lich:'rise',leviathan:'rise',eclipse:'eclipse'};
+function drawFallen(now) {
+  const {type:id,x,y,start}=fallen, last=id==='eclipse';
+  const t=(now-start)/(last?1600:950);
+  if(t>=1 || soundOptions.reduced){fallen=null;return;}
+  const {img,flash}=MON_SPR[id],style=FALL_STYLE[id];
+  const s=Math.round(T*1.53),n=12,cell=s/n,src=img.width/n;
+  const left=(x+.5)*T-camX-s/2,top=(y+.5)*T-camY-s*.5-(s-T)*.27;
+  const cx=left+s/2,cy=top+s/2,color=realm().color;
+  // Hold the figure for a beat before it breaks.
+  const hold=last?.32:.24,k=clamp((t-hold)/(1-hold),0,1);
+  ctx.save();
+  if(last){
+    glow(cx,cy,T*(1+2.6*Math.min(1,t*1.6)),'#ffe08a',.8*(1-t));
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(t*.35);ctx.fillStyle='#fff2b8';
+    ctx.globalAlpha=.7*Math.sin(Math.PI*t);
+    for(let i=0;i<8;i++){
+      ctx.rotate(Math.PI/4);
+      ctx.fillRect(T*(.5+k),-T*.035,T*(.5+1.7*k),T*.07);
+    }
+    ctx.restore();
+  } else glow(cx,cy,T*(1+k),color,.55*(1-t));
+  const jolt=k?0:Math.round(Math.sin(now/17)*T*.035);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    // A fixed scatter per cell keeps the pieces steady from frame to frame.
+    const r=((i*73+j*151+i*j*29)%97)/97,u=(i+.5)/n-.5,v=(j+.5)/n-.5;
+    const p=clamp(k*1.5-r*.5,0,1),q=p*p;
+    let dx=0,dy=0,size=1-.55*q;
+    if(style==='crumble'){dx=u*T*.7*q;dy=(.62-v)*s*.62*q;}
+    else if(style==='petals'){dx=(u*.8+.35*Math.sin(p*5+r*9))*T*p;dy=(r*.7+.2)*T*q;}
+    else if(style==='rise'){dx=Math.sin(p*4+r*8)*T*.18*p;dy=-(.6+r)*T*1.3*q;}
+    else {dx=u*T*(2+r*1.6)*p;dy=v*T*(2+r*1.6)*p;}
+    ctx.globalAlpha=1-q;
+    const w=Math.ceil(cell*size),a=Math.round(left+i*cell+dx+jolt),b=Math.round(top+j*cell+dy);
+    ctx.drawImage(img,i*src,j*src,src,src,a,b,w,w);
+    if(t<hold || last){
+      ctx.globalAlpha=(1-q)*(last?Math.min(1,.25+t):.75*(1-t/hold));
+      ctx.drawImage(flash,i*flash.width/n,j*flash.width/n,flash.width/n,flash.width/n,a,b,w,w);
+    }
+  }
+  ctx.restore();
+}
