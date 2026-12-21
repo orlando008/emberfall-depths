@@ -2,7 +2,7 @@
 
 **Reviewed by Claude · Build: `main` at `3f32e43` (Phases 19–24 and the new guardian and region music) · Platform: Chrome, 1600×900, keyboard and mouse, with layout checks at 390×844 and 844×390**
 
-> **Verdict: 9/10** (unchanged, but a stronger 9). The heroes walk, the guardians wind up, Copper gets his scene and the music has learned to tell the story. Six of my seven fixes landed. The one that didn't is gold, and this time I can see why: your gear is finished by depth 10, and there are 15 floors left to spend money on.
+> **Verdict: 9/10** (unchanged, but a stronger 9). The heroes walk, the guardians wind up, Copper gets his scene and the music has learned to tell the story. Five of my seven fixes landed in full. The one that matters most, gold, didn’t, and this time I can see why: your gear is finished by depth 10, and there are 15 floors left to spend money on.
 
 ---
 
