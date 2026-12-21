@@ -918,6 +918,113 @@ function memoryStorage() {
   return {getItem:key=>data.get(key) ?? null,setItem:(key,value)=>data.set(key,value)};
 }
 
+test('a collection restores both suspended runs and the village into just the chosen slot',()=>{
+  const storage=memoryStorage();
+  const raw=game(memoryStorage(),false)(`
+    for(let i=0;i<3;i++){
+      selectSlot(i);
+      profile.name=['Rowan','Tess','Finch'][i];
+      profile.embers=4+i;
+      assert.ok(townAction('build','smith'));
+      startPlaying('mage');
+      depth=7;genLevel();recordFloor();beginChapter();advanceChapter();
+      state='title';
+      newGame('knight','normal','rush');
+      player.y=player.ry=16;floorBoss().readyAt=0;computeFOV();computeDist();endTurn();
+      assert.ok(floorBoss().cast);
+      state='title';
+    }
+    selectSlot(1);
+    profile.history.push({result:'retired',hero:'mage',difficulty:'normal',depth:2,
+      turn:8,kills:1,level:1,earned:1,date:100});
+    profileBackup();
+  `);
+  const run=game(storage,false);
+  run(`
+    for(let i=0;i<3;i++){
+      selectSlot(i);profile.name='Original '+i;saveProfile();
+    }
+    const before=slots.map((s,i)=>localStorage.getItem(SLOT_KEY+i));
+    const backup=readBackup(${JSON.stringify(raw)});
+    assert.equal(backup.activeSlot,1);
+    assert.deepEqual(backup.profiles.map(p=>p.name),['Rowan','Tess','Finch']);
+    assert.equal(activeSlot,2);
+    assert.equal(profile.name,'Original 2');
+    assert.ok(restoreProfile(0,backup.profiles[1]));
+    assert.equal(profile.name,'Tess');
+    assert.equal(profile.history.length,1);
+    assert.equal(activeSlot,0);
+    assert.equal(best,7);
+    assert.equal(profile.town.ranks.smith,1);
+    assert.deepEqual(profile,backup.profiles[1]);
+    for(const i of [1,2])assert.equal(localStorage.getItem(SLOT_KEY+i),before[i]);
+    assert.ok(restoreProfile(2,backup.profiles[1]));
+    profile.town.wood=50;saveProfile();
+    assert.notEqual(slots[0].data.town.wood,50);
+    assert.notEqual(backup.profiles[1].town.wood,50);
+    selectSlot(0);
+  `);
+  game(storage,false)(`
+    assert.equal(activeSlot,0);
+    assert.equal(profile.name,'Tess');
+    restoreRun(profile.challenge);
+    assert.ok(floorBoss().cast.includes(idx(player.x,player.y)));
+    assert.equal(turn,1);
+    restoreRun(profile.run);
+    assert.equal(depth,7);assert.equal(player.storyPage,1);
+    assert.equal(menu,'story');
+  `);
+});
+
+test('backup previews accept legacy saves and reject malformed collections without writing',()=>{
+  game(memoryStorage(),false)(`
+    saveProfile();
+    const before=profileBackup(),saved=localStorage.getItem(SLOT_KEY+activeSlot);
+    const single=readBackup(JSON.stringify(profile));
+    assert.deepEqual(single.profiles,[profile]);
+    const old={...profile,version:1,best:11,embers:2};
+    delete old.campaign;
+    assert.equal(readBackup(JSON.stringify(old)).profiles[0].best,10);
+    const file=JSON.parse(before);
+    for(const invalid of [null,{},[],{...file,kind:'unrelated'},{...file,version:2},
+      {...file,activeSlot:3},{...file,profiles:[profile]},
+      {...file,profiles:[profile,profile,{...profile,embers:-1}]}]){
+      assert.throws(()=>readBackup(JSON.stringify(invalid)));
+    }
+    assert.throws(()=>readBackup('{'));
+    assert.equal(profileBackup(),before);
+    assert.equal(localStorage.getItem(SLOT_KEY+activeSlot),saved);
+  `);
+});
+
+test('a failed restore preserves progress until the player explicitly chooses temporary play',()=>{
+  const storage=memoryStorage();
+  const run=game(storage,false);
+  run(`
+    profile.name='Existing';saveProfile();
+    const current=profile,other=freshProfile(1);
+    assert.equal(restoreProfile(3,other),false);
+    assert.throws(()=>restoreProfile(0,{...other,name:''}));
+    state='play';assert.equal(restoreProfile(0,other),false);state='title';
+  `);
+  const write=storage.setItem;
+  storage.setItem=()=>{throw Error('Storage full')};
+  run(`
+    assert.equal(restoreProfile(0,other),false);
+    assert.equal(profile,current);assert.equal(slots[0].data,current);
+    assert.equal(canSave,true);
+    assert.ok(restoreProfile(0,other,true));
+    assert.equal(profile.name,other.name);
+    assert.equal(canSave,false);
+  `);
+  storage.setItem=write;
+  run(`
+    profile.embers=30;saveProfile();
+    assert.equal(readBackup(profileBackup()).profiles[0].embers,30);
+  `);
+  game(storage,false)(`assert.equal(profile.name,'Existing');assert.equal(profile.embers,0);`);
+});
+
 test('difficulty scales enemy stats, recovery and rewards while Legacy bonuses stay additive', () => {
   game()(`
     const stats=[];

@@ -1,6 +1,18 @@
 # Emberfall Depths — Roadmap 4.0
 
-**[Phase 23](#phase-23) is ready for playtesting.** See the [motion recording and frame times](docs/phase23.md). [Phase 19](docs/phase19.md), [Phase 20](docs/phase20.md), [Phase 21](docs/phase21.md) and [Phase 22](docs/phase22.md) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+**[Phase 24](#phase-24) is ready for playtesting.** [Phases 19–23](#fourth-development-cycle) have shipped. Phases [1–5](#completed-phases), [6–12](#second-development-cycle) and [13–18](#third-development-cycle) have shipped, along with the [realm art](docs/art100x.md) and [performance improvements](https://github.com/orlando008/emberfall-depths/pull/27).
+
+## Phase 24
+
+### Take Emberfall to a new device
+
+This follow-up to Roadmap 4 makes it easier to move between downloaded builds. The [backup guide and playtest notes](docs/phase24.md) include the restore preview and storage failure cases.
+
+- Export all three profiles to one local file. Keep the single-profile format available in Legacy.
+- Show the incoming profile beside the destination, including both suspended runs. Replace only the explicitly selected slot.
+- Preserve the current profile if the file is invalid or a write fails. Allow a separate choice to play temporarily when storage is unavailable.
+
+**Release check.** Transfer a campaign saved mid-scene and a challenge saved mid-warning to another browser session. Verify both resume correctly. Check cancellation, repeated imports, invalid files and failed writes on desktop, narrow phones and short landscape screens.
 
 ## Fourth development cycle
 
@@ -10,11 +22,11 @@ These five phases address the [Review 2 priorities](reviews/claudeReview2.md#top
 
 | Phase | What changes for the player | Review 2 priorities |
 | --- | --- | --- |
-| [19](#phase-19) | Copper offers a late-game gear refresh and surplus scroll drops taper | 1 |
-| [20](#phase-20) | Successive Halls of Seals require different deductions | 2 |
-| [21](#phase-21) | Combat information fits, corner interactions are predictable and the level 2 screen explains Skills | 4, 6 and floating text |
-| [22](#phase-22) | The scout is recognizable, Copper returns before the finale and the eighth keeper’s story unfolds on screen | 5 and story |
-| [23](#phase-23) | Heroes step, guardians prepare attacks and village restorations get a moment to shine | 7 |
+| [19](#phase-19) · [Notes](docs/phase19.md) | Copper offers a late-game gear refresh and surplus scroll drops taper | 1 |
+| [20](#phase-20) · [Notes](docs/phase20.md) | Successive Halls of Seals require different deductions | 2 |
+| [21](#phase-21) · [Notes](docs/phase21.md) | Combat information fits, corner interactions are predictable and the level 2 screen explains Skills | 4, 6 and floating text |
+| [22](#phase-22) · [Notes](docs/phase22.md) | The scout is recognizable, Copper returns before the finale and the eighth keeper’s story unfolds on screen | 5 and story |
+| [23](#phase-23) · [Notes](docs/phase23.md) | Heroes step, guardians prepare attacks and village restorations get a moment to shine | 7 |
 
 ### What to preserve
 

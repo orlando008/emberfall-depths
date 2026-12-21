@@ -102,6 +102,35 @@ function parseProfile(raw,index=0) {
   return out;
 }
 
+// A collection carries the same profile objects as the original single
+// export. Validate every slot before offering any of them for restore.
+const BACKUP_KIND='emberfall-profiles';
+function profileBackup() {
+  return JSON.stringify({kind:BACKUP_KIND,version:1,activeSlot,profiles:slots.map(s=>s.data)});
+}
+function readBackup(raw) {
+  const data=JSON.parse(raw);
+  if(data?.kind===undefined)return {profiles:[parseProfile(raw,activeSlot)],activeSlot:0};
+  if(data.kind!==BACKUP_KIND || data.version!==1 || !Array.isArray(data.profiles) ||
+      data.profiles.length!==slots.length || !validCount(data.activeSlot,slots.length-1))
+    throw Error('Invalid backup');
+  return {activeSlot:data.activeSlot,profiles:data.profiles.map((item,i)=>parseProfile(JSON.stringify(item),i))};
+}
+
+// Restore a single destination per confirmation. A rejected storage write
+// leaves the live profile intact. Temporary play requires a separate choice.
+function restoreProfile(index,incoming,temporary=false) {
+  if(state==='play' || !validCount(index,slots.length-1))return false;
+  const data=parseProfile(JSON.stringify(incoming),index);
+  if(!temporary){
+    try { localStorage.setItem(SLOT_KEY+index,JSON.stringify(data)); }
+    catch { return false; }
+  }
+  slots[index]={data,writable:!temporary};
+  selectSlot(index);
+  return true;
+}
+
 function readSlot(index) {
   const data=freshProfile(index);
   if (index===0) data.best=clamp(best,0,10);

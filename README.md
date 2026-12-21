@@ -1,6 +1,6 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 23](docs/phase23.md) is ready for playtesting. Watch a guardian wind up, interrupt the attack and restore a village building. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
+A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 24](docs/phase24.md) adds portable backups for all three profiles. You can check both saved runs before restoring a profile. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
@@ -120,7 +120,13 @@ A save from the original ten-floor campaign keeps its village, inventory, wins a
 
 Phase 5 progress in the same browser storage carries into the first slot. Previous wins count as Normal. Run history starts with Phase 6.
 
-**Moving to a new ZIP or browser?** Use **Legacy → Export profile** in the old copy first. In the new copy, select the destination slot and choose **Legacy → Import profile**. Confirm to replace only that slot. Export each profile separately. The export includes both saves, trophies and records. Imports from Phase 11 keep the campaign and start with an empty challenge slot. If browser storage is unavailable, use **Save & exit** and export before closing the page.
+**Moving to a new ZIP, browser or device?** In the old copy, press **P** to save any live run. Open **Hall of Heroes → Profiles → Back up all 3**. Keep the downloaded JSON file outside the game folder.
+
+1. Open the new copy and select **Profiles → Restore file…**. Choose the JSON file.
+2. Under **From the backup**, choose a profile. Under **On this device**, choose a destination. Compare the campaign, challenge and village progress on both sides.
+3. **Replace slot** overwrites that entire profile, including both saves. Choose **Cancel** to leave it alone. Use **Restore another** to bring over another profile from the same file.
+
+**Legacy → Export profile** still saves just the active profile. Both import buttons accept older single-profile files. Sound and motion preferences stay on the device. If the browser cannot save, you can retry or choose **Play temporarily**. Export again before closing a temporary session. See the [backup guide](docs/phase24.md) for examples.
 
 ## Challenges and trophies
 
