@@ -2,7 +2,7 @@
   width:min(890px,calc(100vw - 28px)); max-width:none; padding:0;
   max-height:calc(100dvh - 30px); box-sizing:border-box; overflow:hidden;
   background:radial-gradient(ellipse at 50% 0,#2b3152,transparent 68%),linear-gradient(#13192e,#090d1c); color:#ffefcd;
-  border:1px solid #ffd68d; border-radius:6px; font:15px Arial,sans-serif;
+  border:1px solid #ffd68d; border-radius:6px; font:15px "Ember Body",Arial,sans-serif;
   box-shadow:0 0 0 3px #281626,0 0 0 4px #a27d4d,0 18px 90px #000e;
 }
 #hall[open] {display:flex;flex-direction:column}
@@ -15,11 +15,11 @@
     url('../../assets/realms/upper.webp') center 8% / 100% auto;
   box-shadow:inset 0 1px #ffe9b033
 }
-#hall h2 {margin:0 auto 0 0;font:bold 27px Georgia,serif;color:#ffdb96;text-shadow:0 2px #38111f,0 0 12px #ff962b52}
-#hall .balance {font:bold 15px monospace;color:#ffce82;gap:4px}
+#hall h2 {margin:0 auto 0 0;font:bold 27px "Ember Title",Georgia,serif;color:#ffdb96;text-shadow:0 2px #38111f,0 0 12px #ff962b52}
+#hall .balance {font:bold 15px "Ember Numbers",monospace;color:#ffce82;gap:4px}
 #hall canvas {width:46px;height:46px;cursor:inherit;flex:none}
 #hall .balance canvas,#hall .unlock canvas {width:22px;height:22px}
-#hall button {min-height:40px;background:#1c2942;color:#ebeffa;font:bold 14px Arial,sans-serif;
+#hall button {min-height:40px;background:#1c2942;color:#ebeffa;font:bold 14px "Ember Body",Arial,sans-serif;
   border:1px solid #465474;border-radius:4px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
 #hall button:hover:enabled,#hall button:focus-visible {outline:2px solid #ffe2a1;outline-offset:1px;filter:brightness(1.15)}
 #hall .close {width:40px;font-size:20px;padding:0;background:#170f2066}
@@ -60,9 +60,9 @@
   filter:drop-shadow(0 2px 2px #030611)
 }
 #hall .bio {display:flex;flex:1;flex-direction:column;gap:4px;padding:10px 14px 13px}
-#hall strong {font:bold 18px Georgia,serif;color:#ffe6b9}
+#hall strong {font:bold 18px "Ember Title",Georgia,serif;color:#ffe6b9}
 #hall .hero strong {font-size:25px;color:var(--hue);text-shadow:0 2px 1px #060a17}
-#hall .numbers,#hall small {font:bold 12px monospace;color:#bdc9e0}
+#hall .numbers,#hall small {font:bold 12px "Ember Numbers",monospace;color:#bdc9e0}
 #hall .hero b {margin-top:4px;color:#fff0cd}
 #hall .desc {display:block;margin-top:3px;line-height:1.36;font-size:14px;font-weight:400;color:#c6d3e9}
 #hall .hero small {margin-top:auto;padding-top:6px;color:var(--hue)}
@@ -72,7 +72,7 @@
 #hall footer span,#hall .warning {color:#ffd289;font-size:14px}
 #hall .warning {padding:6px 12px}
 #hall .begin,#hall .unlock {background:linear-gradient(#a94421,#6c201a);border-color:#eda05a;color:#fff1ce}
-#hall .begin {font:bold 18px Georgia,serif;padding:12px 19px;flex:none;
+#hall .begin {font:bold 18px "Ember Title",Georgia,serif;padding:12px 19px;flex:none;
   box-shadow:inset 0 2px #ffcd7559,0 2px 8px #010512;background:linear-gradient(#c14e23,#711e1a)}
 #hall .entry {padding:9px 13px;background:#151f32;border:1px solid #34415d;border-radius:4px;margin-top:6px}
 #hall .entry div {flex:1}
@@ -125,7 +125,7 @@
 #hall .resume div {flex:1}
 #hall .resume strong {color:#91ffdf}
 #hall .rename {margin:12px auto}
-#hall .rename input {background:#0b1224;border:1px solid #526284;color:#ffefcd;border-radius:4px;font:16px Arial;padding:9px;min-width:0}
+#hall .rename input {background:#0b1224;border:1px solid #526284;color:#ffefcd;border-radius:4px;font:16px "Ember Body",Arial,sans-serif;padding:9px;min-width:0}
 #hall .status,#hall .hint {overflow-wrap:anywhere}
 @media (max-width:620px),(max-height:540px) {
   #hall .modes {gap:5px}
@@ -191,7 +191,7 @@
 #hall .backup-columns>div+div {--accent:#ffce80}
 #hall .backup-columns label {display:block;color:var(--accent);font-weight:bold}
 #hall .backup-columns select {
-  width:100%;display:block;margin:6px 0 10px;padding:9px 6px;font:16px Arial,sans-serif;
+  width:100%;display:block;margin:6px 0 10px;padding:9px 6px;font:16px "Ember Body",Arial,sans-serif;
   color:#fff5dc;border:1px solid #707e9d;border-radius:4px;background:#11192d;
 }
 #hall .backup-columns select:focus-visible {outline:2px solid var(--accent);outline-offset:1px}

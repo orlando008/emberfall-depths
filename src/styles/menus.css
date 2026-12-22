@@ -2,7 +2,7 @@
   --ink:#fff1cf; --brass:#ffce81; --accent:#ad8959;
   width:min(462px,calc(100vw - 32px)); max-width:none;
   max-height:calc(100dvh - 34px); box-sizing:border-box; overflow:hidden;
-  padding:0; color:var(--ink); font:14px Arial,sans-serif;
+  padding:0; color:var(--ink); font:14px "Ember Body",Arial,sans-serif;
   background:linear-gradient(#1e293f,#0c1324 62%,#101727);
   border:1px solid #c49354; border-radius:8px;
   box-shadow:0 0 0 2px #342333,0 0 0 3px #97754b,0 0 0 6px #050817,0 18px 80px #000b;
@@ -12,11 +12,11 @@
 #menu canvas { width:42px; height:42px; flex:none; cursor:inherit; }
 #menu header, #menu footer, .purse, .row, .actions, .worn { display:flex; align-items:center; gap:10px; }
 #menu header { padding:10px 14px; border-bottom:1px solid #685138; background:linear-gradient(#342735,#211c2c); }
-#menu h2 { margin:0 auto 0 0; font:bold 24px Georgia,serif; color:var(--brass); text-shadow:0 2px #070715; }
-#menu .purse { gap:4px; color:var(--brass); font:bold 16px monospace; }
+#menu h2 { margin:0 auto 0 0; font:bold 24px "Ember Title",Georgia,serif; color:var(--brass); text-shadow:0 2px #070715; }
+#menu .purse { gap:4px; color:var(--brass); font:bold 16px "Ember Numbers",monospace; }
 #menu .purse canvas { width:21px; height:21px; }
 #menu .body { padding:14px; overflow:auto; scrollbar-color:#94734d #0d1324; overscroll-behavior:contain; }
-#menu h3, #menu .rank, #menu .stats { font:bold 12px monospace; letter-spacing:1px; text-transform:uppercase; }
+#menu h3, #menu .rank, #menu .stats { font:bold 12px "Ember Numbers",monospace; letter-spacing:1px; text-transform:uppercase; }
 #menu h3 { color:var(--brass); margin:18px 0 9px; }
 #menu .stats { white-space:pre-wrap; text-align:center; letter-spacing:0; margin-bottom:14px; color:#a5e9e3; }
 #menu .row {
@@ -27,13 +27,13 @@
 #menu .worn { gap:7px; align-items:stretch; }
 #menu .worn .row { flex:1; margin:0; min-width:0; }
 #menu .info { display:grid; gap:3px; flex:1; }
-#menu .info strong { font:bold 17px Georgia,serif; }
+#menu .info strong { font:bold 17px "Ember Title",Georgia,serif; }
 #menu .info span, #menu small { color:#b8cae1; font-size:13px; }
 #menu .rank, #menu .choice strong { color:var(--accent); }
 #menu .empty, #menu .intro { color:#d1dbed; line-height:1.5; margin:0 0 12px; }
-#menu .intro { text-align:center; font:italic 16px Georgia,serif; color:var(--ink); }
+#menu .intro { text-align:center; font:italic 16px "Ember Title",Georgia,serif; color:var(--ink); }
 #menu button {
-  font:bold 13px Arial,sans-serif; color:var(--ink); cursor:pointer; min-height:42px;
+  font:bold 13px "Ember Body",Arial,sans-serif; color:var(--ink); cursor:pointer; min-height:42px;
   padding:7px 11px; border:1px solid #797490; background:linear-gradient(#38415c,#212940);
   border-radius:5px; touch-action:manipulation;
 }
@@ -93,7 +93,7 @@
 #menu.invite .paths {display:flex;gap:10px;text-align:center}
 #menu.invite .paths div {flex:1;display:grid;gap:5px;justify-items:center;padding:10px 0;background:#0b1224;border:1px solid #384660;border-radius:5px}
 #menu.invite .paths canvas {width:64px;height:64px;image-rendering:pixelated}
-#menu.invite .paths strong {font: bold 17px Georgia,serif}
+#menu.invite .paths strong {font: bold 17px "Ember Title",Georgia,serif}
 #menu.invite p {text-wrap:balance;margin:14px 2px 0;color:#dbe4fb;line-height:1.45}
 #menu.invite footer button {flex:1}
 @media(max-height:420px) {

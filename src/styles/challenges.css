@@ -4,7 +4,7 @@
 #hall .trial-settings {justify-content:flex-start;margin-bottom:12px;flex-wrap:wrap}
 #hall .trial-settings small {margin-left:auto}
 #hall .trial-settings label {color:#ffe5b0;font-weight:bold;display:flex;align-items:center;gap:8px}
-#hall .trial-settings select {background:#11192d;color:#ffebca;border:1px solid #656688;border-radius:5px;padding:7px;font:15px Arial,sans-serif}
+#hall .trial-settings select {background:#11192d;color:#ffebca;border:1px solid #656688;border-radius:5px;padding:7px;font:15px "Ember Body",Arial,sans-serif}
 #hall .trial-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #hall .trial-card {display:flex;flex-direction:column;padding:0 13px 11px;border-radius:7px;border:1px solid #545572;
   background:linear-gradient(155deg,#24324b,#10182a);overflow:hidden}
@@ -28,7 +28,7 @@
 #hall .wardrobe button:disabled canvas {opacity:.7}
 #hall .wardrobe canvas {width:min(86px,100%);height:auto;image-rendering:pixelated}
 #hall .wardrobe small {font-size:11px}
-#hall .daily-records {margin:12px 0 2px;font:14px monospace}
+#hall .daily-records {margin:12px 0 2px;font:14px "Ember Numbers",monospace}
 #hall .daily-records summary {color:#ffe3a3;cursor:pointer;padding:10px}
 #hall .daily-records p {margin:6px 10px}
 @media(max-width:680px),(max-height:540px) {
@@ -60,7 +60,7 @@
 }
 .daily-rule {
   padding:8px 10px;border-left:3px solid #72f7d4;background:#112e38;color:#d5f9f0;
-  font:14px/1.35 Arial,sans-serif;overflow-wrap:anywhere
+  font:14px/1.35 "Ember Body",Arial,sans-serif;overflow-wrap:anywhere
 }
 .daily-rule b {color:#80ffdc}
-#hall .reset {font:12px/1.4 Arial,sans-serif;color:#bacde6;margin:7px 0}
+#hall .reset {font:12px/1.4 "Ember Body",Arial,sans-serif;color:#bacde6;margin:7px 0}

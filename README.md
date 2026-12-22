@@ -338,7 +338,8 @@ Your backpack, gold and level-up choices carry between floors. A new run starts 
 - `index.html` contains the page shell and loads the game scripts in dependency order.
 - `src/styles/` contains canvas, page and menu styles.
 - `src/scripts/` contains the game code, split by responsibility. The numbered filenames document load order; these are classic scripts so existing shared top-level state remains available between files.
-- `assets/` contains the original title and dungeon backgrounds. `assets/realms/` holds the portrait cover, hero portraits, regional scenery and guardian sprites.
+- `assets/` contains the original title and dungeon backgrounds. `assets/realms/` holds the portrait cover, hero portraits, regional scenery and guardian sprites. `assets/fonts/` holds the font licenses.
+- `src/styles/fonts.css` embeds Almendra (titles and story), Cabin (interface) and Jersey 10 (numbers), so they work offline.
 
 ## Script map
 
