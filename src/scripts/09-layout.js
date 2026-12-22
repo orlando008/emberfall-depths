@@ -93,7 +93,7 @@ function drawMapLabels(view) {
   if(state!=='play' || menu)return;
   const sites=dungeon.sites.filter(({k})=>vis[k] && map[k]===SITE &&
     Math.max(Math.abs(k%W-player.x),Math.abs((k/W|0)-player.y))<=1);
-  if(!sites.length && !floats.length)return;
+  if(!sites.length && !floats.length && !spoils.length)return;
   const blocked=[...view.blocked,...view.critical,...view.sprites,...buttons];
   const bottom=view.sy-8;
   function label(text,x,y,color,size,site=false) {
@@ -107,6 +107,12 @@ function drawMapLabels(view) {
     rect(b.x,b.y,b.w,b.h,site?'#080f22f5':'#080b20cf');
     if(site)rect(b.x,b.y,3,b.h,color);
     type(text,b.x+w/2,mid,color,size,'center',font,true,w-10);
+  }
+  // Rewards outlast hit numbers, so place them first.
+  for(const s of spoils){
+    const x=(s.x+.5)*T-camX,y=(s.y+.5)*T-camY;
+    if(s.icon)blocked.push({x:x-T*.5,y:y-T*1.45,w:T,h:T});
+    label(s.text,x,y-T*(s.icon?1.7:.95),'#ffe2a0',15,true);
   }
   for(const {k,kind} of sites){
     const site=SITES[kind];

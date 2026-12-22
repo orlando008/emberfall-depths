@@ -1,5 +1,5 @@
 'use strict';
-// ================= Treasure Goblin payoff =================
+// ================= Monster loot payoffs =================
 // The loot is already banked when this starts. Drawing it never delays a
 // turn, uses the combat dice or reaches a save.
 const JACKPOT_TIME=2700, COINS=30;
@@ -12,13 +12,13 @@ const coinPath=i=>{
   return {dx:Math.cos(angle)*(.35+1.15*r),dy:Math.sin(angle)*(.25+.8*r),
     high:.9+1.1*((i*37%89)/89),delay:.05+.16*r,leave:.95+i*.022};
 };
-function coinShower(age,x,y,heroX,heroY) {
-  for (let i=0;i<COINS;i++) {
+function coinShower(age,x,y,heroX,heroY,count=COINS,early=0) {
+  for (let i=0;i<count;i++) {
     const c=coinPath(i),t=age-c.delay;
     if (t<=0) continue;
     const fly=clamp(t/.5,0,1),bounce=clamp((t-.5)/.22,0,1);
     let u=x+c.dx*T*fly,v=y+(c.dy*fly-4*c.high*fly*(1-fly)-.6*bounce*(1-bounce))*T;
-    const home=clamp((age-c.leave)/.3,0,1);
+    const home=clamp((age-c.leave+early)/.3,0,1);
     if (home===1) continue;
     u+=(heroX-u)*home*home;v+=(heroY-v)*home*home;
     // Narrow the coin as it spins, then let it settle face up.
@@ -88,4 +88,42 @@ function drawJackpotCaption(now,view) {
   // Keep site names and damage numbers clear of the callout and the gem.
   view.blocked.push({x:x-w/2,y:y-h/2,w,h},
     {x:(jackpot.x-.2)*T-camX,y:(jackpot.y-1.35)*T-camY,w:T*1.4,h:T*1.4});
+}
+
+// Elites, Mimics and Sentinels get a shorter show so the goblin stays special.
+// Several can fall at once. drawMapLabels adds the text beside the hits.
+const SPOIL_TIME=1700;
+function drawSpoils(now) {
+  let kept=0;
+  for (const s of spoils) {
+    if (menu) s.start=now;
+    if (now-s.start<SPOIL_TIME) spoils[kept++]=s;
+  }
+  spoils.length=kept;
+  if (menu) return;
+  const heroX=(player.rx+.5)*T-camX,heroY=(player.ry+.4)*T-camY,still=soundOptions.reduced;
+  for (const s of spoils) {
+    const age=(now-s.start)/1000,x=(s.x+.5)*T-camX,y=(s.y+.5)*T-camY;
+    ctx.save();
+    if (!still) {
+      if (age<.16) {
+        const p=age/.16,size=T*(1.1+.45*p);
+        ctx.globalAlpha=1-p*p;
+        ctx.drawImage(MON_SPR[s.type].flash,x-size/2,y-size*.58,size,size);
+        ctx.globalAlpha=1;
+      }
+      glow(x,y,T*(.8+.9*easeOut(clamp(age/.3,0,1))),s.color,.6*clamp(1-age/.8,0,1));
+      coinShower(age,x,y,heroX,heroY,s.coins,.25);
+    }
+    if (s.icon) {
+      const rise=still?1:easeOut(clamp((age-.08)/.35,0,1)),home=still?0:clamp((age-1.2)/.28,0,1);
+      if (rise && home<1) {
+        const gx=x+(heroX-x)*home*home,top=y-T*.95*rise,gy=top+(heroY-top)*home*home;
+        ctx.globalAlpha=still?clamp((SPOIL_TIME/1000-age)/.3,0,1):1;
+        glow(gx,gy,T*.8*rise,s.color,.6);
+        icon(s.icon,gx,gy,Math.round(T*.8*rise*(1-.5*home)));
+      }
+    }
+    ctx.restore();
+  }
 }

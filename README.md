@@ -201,7 +201,7 @@ The game saves your partial puzzle answers, shrine outcome, rescued scouts and a
 
 ### Enemies and surprises
 
-- **Elites** wear a colored diamond and award extra XP and gold. Ironclad adds 2 DEF, Fierce adds 2 ATK, Stalwart adds 50% HP and Vampiric heals up to 3 HP on a melee hit. Watch the enemy panel as you approach.
+- **Elites** wear a colored diamond and award extra XP and gold. Ironclad adds 2 DEF, Fierce adds 2 ATK, Stalwart adds 50% HP and Vampiric heals up to 3 HP on a melee hit. Watch the enemy panel as you approach. The gold you win spills out and flies to you.
 - **Treasure Goblins** run when spotted, pausing every other turn. The coin counter shows how long you have to catch one. Corner it or use a ranged power to claim gold and a gemstone. A catch bursts the bag and shows what you won.
 - **Mimics** can appear from depth 2 onward. Look for red eyes peeking through the lid. You get a turn to react when one wakes up. Defeat it for the original contents and extra gold. The opening chest is always safe.
 - **Room events** can reveal a lost Scroll of Teleport, a restorative wind or a pair of bats. Automatic travel stops when the event triggers. The bats spend their first turn landing.
