@@ -3962,3 +3962,25 @@ test('catching a Treasure Goblin banks its loot and announces the same reward',(
     assert.equal(jackpot.gold,48);assert.ok(player.gems[jackpot.gem]);
     assert.deepEqual([jackpot.x,jackpot.y],[5,5]);`);
 });
+
+test('elites, mimics and sentinels show the same rewards they bank',()=>{
+  const run=game();
+  run(`hall(FLOOR);depth=4;
+    function reward(type,extra={}) {
+      hall(FLOOR);spoils=[];floats=[];
+      const m=spawn(type,5,5);Object.assign(m,extra);
+      const gold=player.gold,potions=player.potions;
+      kill(m);
+      assert.equal(spoils.length,1);
+      return {gold:player.gold-gold,potions:player.potions-potions,...spoils[0]};
+    }
+    let r=reward('goblin',{elite:'iron'});
+    assert.equal(r.gold,12);assert.equal(r.text,'+12 gold');
+    r=reward('mimic',{hoard:{x:5,y:5,kind:'gold',amt:30}});
+    assert.equal(r.text,'+'+r.gold+' gold');assert.ok(r.gold>=50);assert.equal(floats.some(f=>/g$/.test(f.txt)),false);
+    r=reward('mimic',{hoard:{x:5,y:5,kind:'potion'}});
+    assert.equal(r.gold,20);assert.equal(r.potions,1);assert.equal(r.text,'+20 gold · Healing potion');
+    r=reward('sentinel');
+    assert.equal(r.potions,1);assert.equal(r.text,'+1 potion');
+    hall(FLOOR);spoils=[];kill(spawn('goblin',5,5));assert.equal(spoils.length,0);`);
+});

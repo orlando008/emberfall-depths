@@ -341,13 +341,30 @@ function flee(m) {
   if (dest) Object.assign(m,dest);
 }
 
+// Name and picture for the contents a Mimic was guarding.
+const HOARD_NAMES={potion:'Healing potion',scrollMap:'Scroll of Mapping',scrollTele:'Scroll of Teleport',folio:'Lost page'};
+function hoardLabel(it) {
+  if (isGear(it)) return {name:itemName(it),icon:gearArt(it),color:quality(it).color};
+  if (isGem(it.kind)) return {name:GEMS[it.kind].name,icon:it.kind,color:GEMS[it.kind].color};
+  return {name:HOARD_NAMES[it.kind],icon:it.kind};
+}
 function specialReward(m) {
   if (m.type==='mimic') {
-    if (m.hoard) {
-      items.push(m.hoard);
-      pickup(m.hoard);
+    const it=m.hoard,shown=floats.length;
+    let gold=5*depth;
+    if (it) {
+      items.push(it);
+      pickup(it);
     }
-    player.gold+=5*depth;
+    player.gold+=gold;
+    if (it?.kind==='gold') {
+      // Show one total instead of a separate number for the chest.
+      gold+=it.amt;
+      floats.length=shown;
+    }
+    const loot=it && it.kind!=='gold' ? hoardLabel(it) : null;
+    spoil(m,'+'+gold+' gold'+(loot?.name?' · '+loot.name:''),12,loot?.icon,loot?.color);
+    sfx('gold');
     addMsg('Mimic defeated! +'+5*depth+' gold.','#ffdc73');
   } else if (m.type==='treasure') {
     const gem=pick(Object.keys(GEMS));
@@ -358,11 +375,14 @@ function specialReward(m) {
     addMsg('Caught! +'+12*depth+' gold and '+(gem==='emerald'?'an ':'a ')+GEMS[gem].name+'.','#ffdc73');
   } else if (m.type==='sentinel') {
     player.potions++;
+    spoil(m,'+1 potion',0,'potion','#ff8a9a');
     addMsg('Sentinel defeated! +1 healing potion.','#8cf1c3');
     collectGear(makeGear(pick(['weapon','armor']),true,false,3));
     sfx('rare');
   } else if (m.elite) {
     player.gold+=3*depth;
+    spoil(m,'+'+3*depth+' gold',6,null,ELITES[m.elite].color);
+    sfx('gold');
     addMsg('Elite defeated! +'+3*depth+' gold.','#ffdc73');
   } else return false;
   return true;

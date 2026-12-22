@@ -233,6 +233,7 @@ function drawWorld(now,view){
   ctx.restore()
  }
  drawTreasure(now);
+ drawSpoils(now);
  drawJackpot(now);
  if(!soundOptions.reduced)for(const p of parts){
   ctx.globalAlpha=clamp(p.life*2,0,1);
