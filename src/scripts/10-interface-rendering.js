@@ -300,6 +300,7 @@ function drawTitle(now){
    type('Enter for Hall of Heroes    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  sound(VW-55,13,42);
+ titleDetails();
  if(best)type(best>MAXD?'◆  Dawn restored  ◆':'◆  Best depth  '+best+'  ◆',x,portrait?y+bh*.95+82:VH*.976,gold,miniSize-1,'center');
 }
 function drawEnd(now){

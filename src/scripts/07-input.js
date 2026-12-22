@@ -88,6 +88,14 @@ cv.addEventListener('mousedown', e => {
     openSettings();
     return;
   }
+  if (state==='title') {
+    const extra=buttons.find(b=>(b.code==='fullscreen' || b.code==='credits') && inside(b,e.clientX,e.clientY));
+    if (extra) {
+      e.preventDefault();
+      if (extra.code==='credits') openCredits(); else toggleFullscreen();
+      return;
+    }
+  }
   if (state !== 'play') {
     if(buttons.some(b=>b.code==='village'&&inside(b,e.clientX,e.clientY))){openHall();openVillage();return}
     if(state==='title'||buttons.some(b=>b.code==='replay'&&inside(b,e.clientX,e.clientY)))openHall();
