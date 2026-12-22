@@ -96,11 +96,11 @@ function drawMapLabels(view) {
   if(!sites.length && !floats.length && !spoils.length)return;
   const blocked=[...view.blocked,...view.critical,...view.sprites,...buttons];
   const bottom=view.sy-8;
-  function label(text,x,y,color,size,site=false) {
+  function label(text,x,y,color,size,site=false,avoid=blocked) {
     const font=site?sans:mono;
     ctx.font='bold '+size+'px '+font;
     const w=Math.min(VW-14,Math.ceil(ctx.measureText(text).width)+14);
-    const b=labelBox(x,y,w,size+7,bottom,blocked);
+    const b=labelBox(x,y,w,size+7,bottom,avoid);
     if(!b)return;
     blocked.push(b);
     const mid=b.y+b.h/2;
@@ -108,11 +108,18 @@ function drawMapLabels(view) {
     if(site)rect(b.x,b.y,3,b.h,color);
     type(text,b.x+w/2,mid,color,size,'center',font,true,w-10);
   }
-  // Rewards outlast hit numbers, so place them first.
+  // Rewards outlast hit numbers, so place them first. They may cover floor
+  // items, which keeps the text beside the kill in a cluttered room.
+  const firm=[...view.blocked,...view.critical,...buttons];
   for(const s of spoils){
     const x=(s.x+.5)*T-camX,y=(s.y+.5)*T-camY;
-    if(s.icon)blocked.push({x:x-T*.5,y:y-T*1.45,w:T,h:T});
-    label(s.text,x,y-T*(s.icon?1.7:.95),'#ffe2a0',15,true);
+    if(s.icon){
+      const box={x:x-T*.5,y:y-T*1.45,w:T,h:T};
+      firm.push(box);blocked.push(box);
+    }
+    const count=blocked.length;
+    label(s.text,x,y-(s.icon?T*1.45+17:T*.95),'#ffe2a0',15,true,firm);
+    firm.push(...blocked.slice(count));
   }
   for(const {k,kind} of sites){
     const site=SITES[kind];
