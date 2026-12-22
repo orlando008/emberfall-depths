@@ -35,7 +35,7 @@ Use the equipment IDs in the table for A and W. The armor and weapon choices are
 | 4 | Mythril Plate | Greatsword |
 | 5 | — | Runeblade |
 
-Scale Armor uses overlapping bronze scales over steel with a single enlarged bronze shoulder plate and bronze shin guards. The Greatsword has a dark fuller, bright steel edge, iron guard and leather wrap. Only the Runeblade has a luminous edge.
+Scale Armor has four staggered rows of rounded steel scales, two on each side of a bronze belt. Bronze edges the collar and hem, the single large steel shoulder plate, and the steel shin guards over dark boots. The Greatsword has a dark fuller, bright steel edge, iron guard and leather wrap. Only the Runeblade has a luminous edge.
 
 Each row is a complete transparent part. Draw in this order.
 
