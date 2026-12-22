@@ -220,3 +220,51 @@ function coverLight(x,y,w,h,tall,now){
   spark(x+w*gem[0],y+h*gem[1],w*.018*glint,'#a0ffdf');
   ctx.restore();
 }
+
+// Keep the original sprite available until all five matching masks are ready.
+const skeletonStrip=new Image();
+let skeletonFrames;
+skeletonStrip.onload=()=>{
+  if(skeletonStrip.naturalWidth!==240 || skeletonStrip.naturalHeight!==48)return;
+  skeletonFrames=Array.from({length:5},(_,i)=>{
+    const img=cnv(48),flash=cnv(48),mask=flash.getContext('2d');
+    img.getContext('2d').drawImage(skeletonStrip,i*48,0,48,48,0,0,48,48);
+    mask.drawImage(img,0,0);
+    mask.globalCompositeOperation='source-in';
+    mask.fillStyle='#fff';
+    mask.fillRect(0,0,48,48);
+    return {img,flash};
+  });
+  MON_SPR.skeleton=skeletonFrames[0];
+};
+skeletonStrip.src='assets/realms/skeleton.png';
+
+// Resolve fractional pixel coverage once per display size. A nearest-neighbor
+// enlargement before filtering keeps the interior of each pixel crisp.
+let skeletonSize=0;
+const scaledBones=new Map();
+function skeletonPose(m,size){
+  if(!skeletonFrames)return MON_SPR.skeleton;
+  const moving=Math.abs(m.x-m.rx)+Math.abs(m.y-m.ry)>.12;
+  const pose=soundOptions.reduced?0:m.flash>0?4:m.bt>.55?2:m.bt>0?3:moving?1:0;
+  const pixels=Math.round(size*DPR);
+  if(pixels%48===0)return skeletonFrames[pose];
+  if(skeletonSize!==pixels){
+    scaledBones.clear();
+    skeletonSize=pixels;
+  }
+  if(!scaledBones.has(pose)){
+    const scale=source=>{
+      const large=cnv(192),g=large.getContext('2d');
+      g.imageSmoothingEnabled=false;
+      g.drawImage(source,0,0,192,192);
+      const result=cnv(pixels),dest=result.getContext('2d');
+      dest.imageSmoothingQuality='high';
+      dest.drawImage(large,0,0,pixels,pixels);
+      return result;
+    };
+    const {img,flash}=skeletonFrames[pose];
+    scaledBones.set(pose,{img:scale(img),flash:scale(flash)});
+  }
+  return scaledBones.get(pose);
+}

@@ -197,8 +197,9 @@ function drawWorld(now,view){
   if(m.elite)glow(u,v,T*.77,ELITES[m.elite].color,.54);
   if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
   if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
-  const sprite=m.boss?guardianPose(m,now):m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type];
-  drawSprite(sprite,m,s,m.cast?0:bob,m.type==='rat'&&player.x>m.x);
+  const sprite=m.type==='skeleton'?skeletonPose(m,Math.round(T*s)):m.boss?guardianPose(m,now):m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type];
+  const flip=m.type==='skeleton' ? skeletonFrames && !soundOptions.reduced && m.bt>0 && m.bx<0 : m.type==='rat' && player.x>m.x;
+  drawSprite(sprite,m,s,m.cast?0:bob,flip);
   if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)),view);
   const box={x:u-s*T/2,y:v-T*(m.boss?1.08:.88),w:s*T,h:T*(m.boss?1.8:1.5)};
   (m.boss?view.critical:view.sprites).push(box);
@@ -210,6 +211,7 @@ function drawWorld(now,view){
   markSpecial(m,u,v);
  }
  if(fallen)drawFallen(now);
+ if(skeletonFalls.has(monsters))drawBoneFalls(now);
  if(state!=='dead'){
   if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
   if(player.bt&&player.bx)facing=player.bx;
@@ -249,3 +251,35 @@ function drawWorld(now,view){
  }
 }
 // Brass, slate and enamel interface
+
+// Skull, sword, shoulders, ribs and legs separate and settle independently.
+const bonePieces=[
+  [0,0,36,25,-6,-.65],[36,5,12,28,4,1.2],
+  [0,25,15,23,-7,.9],[15,25,21,11,5,.45],[15,36,21,12,0,-.2]
+];
+function drawBoneFalls(now){
+  const falls=skeletonFalls.get(monsters);
+  for(let i=falls.length-1;i>=0;i--){
+    const {x,y,start}=falls[i],t=clamp((now-start)/360,0,1);
+    if(t===1 || soundOptions.reduced || !skeletonFrames){
+      falls.splice(i,1);
+      continue;
+    }
+    if(!vis[idx(x,y)])continue;
+    const unit=T*1.11/48;
+    ctx.save();
+    ctx.translate(Math.round((x+.5)*T-camX),Math.round((y+.5)*T-camY-T*.03));
+    ctx.scale(unit,unit);
+    ctx.globalAlpha=Math.min(1,(1-t)*3);
+    for(const [u,v,w,h,dx,angle] of bonePieces){
+      const drop=Math.min(1,t*t*1.65);
+      ctx.save();
+      ctx.translate(u+w/2-24+dx*t,v+h/2-24+(48-v-h)*drop-4*Math.sin(t*Math.PI));
+      ctx.rotate(angle*t);
+      ctx.drawImage(MON_SPR.skeleton.img,u,v,w,h,-w/2,-h/2,w,h);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  if(!falls.length)skeletonFalls.delete(monsters);
+}

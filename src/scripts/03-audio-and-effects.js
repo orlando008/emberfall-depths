@@ -185,3 +185,11 @@ function burst(x, y, col, n) {
   }
 }
 
+
+// Owned by the floor's monster list, outside saved actor data.
+const skeletonFalls=new WeakMap();
+function dropSkeleton(m){
+  if(soundOptions.reduced || !vis[idx(m.x,m.y)])return;
+  if(!skeletonFalls.has(monsters))skeletonFalls.set(monsters,[]);
+  skeletonFalls.get(monsters).push({x:m.x,y:m.y,start:performance.now()});
+}
