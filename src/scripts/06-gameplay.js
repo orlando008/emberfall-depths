@@ -68,6 +68,7 @@ function kill(m) {
   if (index<0) return;
   monsters.splice(index,1); player.kills++; recordKill(m);
   if (m.boss) fallen={type:m.type,x:m.x,y:m.y,start:performance.now()};
+  if (m.type === "skeleton") dropSkeleton(m);
   // With motion on, the guardian itself breaks apart. Keep its sparks sparse.
   burst(m.x, m.y, m.boss ? realm().color : '#c8c0d8', m.boss ? 10 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
