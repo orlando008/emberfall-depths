@@ -34,7 +34,8 @@ These five phases address the [Review 2 priorities](reviews/claudeReview2.md#top
 
 ### What to preserve
 
-- Keep the contrast between the painted art and the in-game sprites. It is intentional: 80s arcade cabinets and old PC games paired sleek cover art with chunky gameplay graphics. Paint the title, portraits and scenery lavishly, and keep heroes, monsters and items as crisp pixel sprites. Do not list the difference as a flaw in reviews or blend the two styles together.
+- Keep painted art for the title, portraits and scenery, and pixel sprites for the game itself. The contrast is intentional, in the spirit of 80s arcade cabinets and old PC games with sleek covers and chunky gameplay graphics. Do not flag it as disjointed or blend the two styles.
+- The quality of the current sprites and animations is not locked in. Better pixel art and smoother animation are welcome, and so are specific notes on how to get there.
 - Keep the 25-depth campaign, nine guardians, turn-based inputs, painted scenery, pixel sprites and offline play. Preserve the [Phase 13 healing balance](docs/phase13.md) and [village rewards](docs/phase15.md) while tuning gold.
 - Load existing profiles, campaign and challenge checkpoints. Resume a run saved before each phase and after it. Keep Daily outcomes independent of frame timing, sound and cosmetic randomness.
 - Run `node --test tests/*.cjs` for each phase. Pair automated checks with the playtests below. For visual changes, repeat the review’s 1600×900 setup, a narrow phone and short landscape, with reduced motion both on and off.
