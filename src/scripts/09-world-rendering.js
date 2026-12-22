@@ -3,7 +3,10 @@
 const cover=new Image(),cavern=new Image();
 cover.src = 'assets/title-cover.png';
 cavern.src = 'assets/dungeon-background.png';
-const serif='Georgia,"Times New Roman",serif',mono='"Courier New",monospace',sans='Arial,sans-serif';
+const serif='"Ember Title",Georgia,serif',mono='"Ember Numbers","Courier New",monospace',sans='"Ember Body",Arial,sans-serif';
+// Canvas text does not wait for fonts, so request each face up front.
+if(document.fonts)for(const face of ['400 16px '+serif,'700 16px '+serif,'400 16px '+sans,'700 16px '+sans,'700 16px '+mono])
+ document.fonts.load(face,'A0').catch(()=>{});
 const gold='#ffd285',milk='#fff0ce',mutedInk='#a9b9cf',cyan='#7ef5db';
 let pointer=null,buttons=[],facing=1;
 const inside=(b,x,y)=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;

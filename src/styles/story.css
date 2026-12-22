@@ -3,10 +3,10 @@
 #menu.story .body {padding:0}
 #menu.story canvas {display:block;width:100%;height:auto;image-rendering:pixelated;border-bottom:1px solid var(--chapter)}
 #menu.story .caption {padding:19px 25px 14px}
-#menu.story small {font:bold 12px monospace;letter-spacing:1px;text-transform:uppercase;color:var(--chapter)}
+#menu.story small {font:bold 12px "Ember Numbers",monospace;letter-spacing:1px;text-transform:uppercase;color:var(--chapter)}
 #menu.story h2 {margin:7px 0 17px;font-size:clamp(23px,4vw,31px);color:#fff3d8}
 #menu.story h3 {margin:0;color:var(--chapter)}
-#menu.story p {font:19px/1.45 Georgia,serif;min-height:3em;margin:7px 0;color:#e8e6f7}
+#menu.story p {font:19px/1.45 "Ember Title",Georgia,serif;min-height:3em;margin:7px 0;color:#e8e6f7}
 #menu.story footer {justify-content:space-between;padding:12px 22px}
 #menu.story .primary {min-width:125px}
 @media(max-width:560px),(max-height:560px){

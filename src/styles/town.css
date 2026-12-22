@@ -4,7 +4,7 @@
   box-sizing:border-box;width:min(1200px,calc(100vw - 32px),calc(135dvh + 100px));max-width:none;
   max-height:calc(100dvh - 28px);padding:0;overflow:hidden;color:#ffefcc;background:#0c1425;
   border:1px solid #f7bf74;border-radius:9px;box-shadow:0 0 0 3px #251620,0 0 0 4px #9b6541,0 24px 70px #000c;
-  font:15px/1.45 Arial,sans-serif
+  font:15px/1.45 "Ember Body",Arial,sans-serif
 }
 #village[open] {display:flex;flex-direction:column}
 #village::backdrop {background:#040618eb;backdrop-filter:blur(7px)}
@@ -13,14 +13,14 @@
   display:flex;align-items:center;gap:10px
 }
 #village header,#village footer {padding:10px 16px;justify-content:space-between;background:linear-gradient(115deg,#41212b,#201e36);border-bottom:1px solid #835340}
-#village h2,#village h3 {font:bold 27px Georgia,serif;color:#ffdb91;margin:0}
+#village h2,#village h3 {font:bold 27px "Ember Title",Georgia,serif;color:#ffdb91;margin:0}
 #village h2 {margin-right:auto;letter-spacing:1px}
-#village .funds {font:bold 15px monospace;color:#ffdd9e;gap:5px}
+#village .funds {font:bold 15px "Ember Numbers",monospace;color:#ffdd9e;gap:5px}
 #village canvas {width:40px;height:40px;cursor:inherit;flex:none}
 #village .funds canvas {width:24px;height:24px;margin-left:8px}
 #village button {cursor:pointer;min-height:39px;padding:8px 12px;touch-action:manipulation;
   background:linear-gradient(#2e3c55,#17253c);border-radius:5px;border:1px solid #516989;
-  color:#ffe7b6;font:bold 14px Arial,sans-serif}
+  color:#ffe7b6;font:bold 14px "Ember Body",Arial,sans-serif}
 #village button:hover:enabled,#village button:focus-visible {outline:2px solid #ffc674;outline-offset:1px;filter:brightness(1.13)}
 #village button:disabled {cursor:default;color:#aab3c7;background:#161d2e;border-color:#3a465b}
 #village .town-body {display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29%,360px);min-height:0;overflow:auto}
@@ -31,7 +31,7 @@
   display:flex;align-items:flex-end;justify-content:center;box-shadow:none;border:0;background:none;outline:none}
 #village .land button:hover:enabled {outline:none}
 #village .land span {display:block;position:absolute;bottom:calc(100% + 18%);padding:3px 8px;border-radius:4px;border:1px solid #97775e;
-  background:#181622ee;color:#fff1d0;font:bold clamp(12px,1.13vw,16px) Georgia,serif;white-space:nowrap;
+  background:#181622ee;color:#fff1d0;font:bold clamp(12px,1.13vw,16px) "Ember Title",Georgia,serif;white-space:nowrap;
   box-shadow:0 2px #100e19}
 #village .land .south span {bottom:auto;top:calc(100% + 49%)}
 #village .land [data-rank="1"] span {border-color:#7ed9c0;color:#adffe0}
@@ -40,7 +40,7 @@
 #village .services {height:0;min-height:100%;overflow:auto;background:linear-gradient(#1c2a43,#0b1323);border-left:1px solid #a0754b;scrollbar-color:#916c49 #0b101f}
 #village .place {padding:16px;background:linear-gradient(125deg,#33436666,transparent);border-bottom:1px solid #4b5472}
 #village .place canvas {width:49px;height:49px;filter:drop-shadow(0 4px 1px #090a15)}
-#village .place small,#village h4 {display:block;font:bold 12px monospace;text-transform:uppercase;letter-spacing:1px;color:var(--hue,#f4cb8b)}
+#village .place small,#village h4 {display:block;font:bold 12px "Ember Numbers",monospace;text-transform:uppercase;letter-spacing:1px;color:var(--hue,#f4cb8b)}
 #village h3 {font-size:24px;margin-top:4px;color:var(--hue)}
 #village h4 {margin:18px 0 10px}
 #village .service-list {padding:14px 16px}
@@ -50,11 +50,11 @@
 #village .restore:enabled {background:linear-gradient(#b75229,#74271e);border-color:#eeba73}
 #village .v-row {padding:9px;margin:8px 0 5px;border:1px solid #374563;border-radius:6px;background:#0c1628ba;flex-wrap:wrap;gap:7px}
 #village .v-row div {flex:1;min-width:110px}
-#village .v-row strong {font:bold 16px Georgia,serif}
+#village .v-row strong {font:bold 16px "Ember Title",Georgia,serif}
 #village .v-row small {display:block;font-size:13px;color:#b7cbe4;margin-top:4px}
 #village .work {flex-wrap:wrap;gap:5px}
 #village .work button,#village .v-row button {font-size:13px;padding:7px}
-#village .rumor {font:italic 17px/1.5 Georgia,serif;color:#efce9e}
+#village .rumor {font:italic 17px/1.5 "Ember Title",Georgia,serif;color:#efce9e}
 #village footer {font-size:13px;color:#fdd595;background:#0c1120;border:0;border-top:1px solid #644234}
 #village footer button {flex:none}
 @media(max-width:740px) and (min-height:521px) {
