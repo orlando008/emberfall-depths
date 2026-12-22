@@ -3951,3 +3951,14 @@ test('Prism breath, HP, stun counts, separate damage rolls and a gear gain share
     }
   `);
 });
+
+test('catching a Treasure Goblin banks its loot and announces the same reward',()=>{
+  const run=game();
+  run(`hall(FLOOR);depth=4;
+    const before=player.gold,gems=Object.values(player.gems).reduce((a,b)=>a+b,0);
+    const m=spawn('treasure',5,5);kill(m);
+    assert.equal(player.gold,before+48);
+    assert.equal(Object.values(player.gems).reduce((a,b)=>a+b,0),gems+1);
+    assert.equal(jackpot.gold,48);assert.ok(player.gems[jackpot.gem]);
+    assert.deepEqual([jackpot.x,jackpot.y],[5,5]);`);
+});

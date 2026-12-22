@@ -198,7 +198,7 @@ function restoreRun(d) {
   closeMenu();
   if (player.choices.length) openMenu('level');
   else if (player.storyPage!==undefined) openMenu('story');
-  heroStep=stairReveal=fallen=null;
+  heroStep=stairReveal=fallen=jackpot=null;
   openings.clear(); computeFOV(); computeDist();
   addMsg('Run restored.','#94e8d5');
   if(player.journey==='daily')addMsg(dailySummary(),'#72f7d4');

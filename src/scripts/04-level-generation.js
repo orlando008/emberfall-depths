@@ -137,7 +137,7 @@ function genLevel() {
   map = new Uint8Array(W * H).fill(WALL); seen = new Uint8Array(W * H); vis = new Uint8Array(W * H);
   monsters = []; items = []; traps = new Set(); trapFound = new Set(); torches = new Set(); summons = 0; travel = [];
   rooms = []; openings.clear(); bossIntro = null; powerEffect = meleeEffect = null;
-  heroStep=stairReveal=fallen=null;
+  heroStep=stairReveal=fallen=jackpot=null;
   parts=[]; floats=[]; shake=0; gearNotice=null;
   if (player.journey==='rush')return generateArena();
   // Every daily floor starts at its own seed, regardless of earlier choices.
