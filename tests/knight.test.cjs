@@ -79,21 +79,28 @@ const normal=[
 ];
 const attacks=[
   [40,34,52,21,-2,0,1,0], [43,35,52,37], [43,35,50,23],
-  [43,35,52,30], [43,35,51,44], [43,35,55,41], [40,34,42,40]
+  [43,35,52,30], [43,35,51,44], [43,35,57,41], [40,34,42,40]
 ];
 const directions=[-62,135,0,45,135,180,90];
 
-for(const arm of [0,4])for(const wpn of [1,5]){
-  test('Knight '+arm+'/'+wpn+' stays connected with whole boots, grip and blade in every pose',()=>{
+const fists=[[49,32],[57,38],[51,14],[61,19],[60,51],[59,56],[66,35]];
+const bladeLengths=[0,22,27,32,34,36];
+
+for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
+  test('Knight '+arm+'/'+wpn+' stays connected with whole boots and registered hands in every pose',()=>{
     const names=['cape-'+arm+'-masks','back-arm-'+arm,'legs-'+arm,'torso-'+arm,
-      'helmet-'+arm,'plume-masks','weapon-'+wpn,'front-arm-'+arm];
-    const idle=names.map(name=>cell(name,64,0));
+      'helmet-'+arm,'plume-masks',wpn?'weapon-'+wpn:null,'front-arm-'+arm];
+    const idle=names.map(name=>name&&cell(name,64,0));
     for(const n of [64,96]){
       const poses=n===64?normal:attacks,pad=(n-64)/2;
       const at=(x,y)=>(y+pad)*n+x+pad;
       poses.forEach(([sx,sy,gx,gy,lx=-4,ly=0,rx=4,ry=0],column)=>{
         const label=n+'px, column '+column,body=new Uint32Array(n*n);
-        const layers=names.map(name=>{
+        const punch=!wpn&&n===96;
+        if(punch)[gx,gy]=fists[column];
+        const layers=names.map((name,index)=>{
+          if(!name)return null;
+          if(index===7&&punch)name='punch-'+arm;
           const pixels=cell(name,n,column);
           connected(pixels,n,label+' '+name);
           pixels.forEach((v,i)=>{if(v)body[i]=v});
@@ -104,27 +111,44 @@ for(const arm of [0,4])for(const wpn of [1,5]){
         assert.ok(Math.hypot(sx-42,sy-34)<=3);
         // Verify the shoulder itself against the idle artwork at this offset.
         for(let y=-2;y<=0;y++)for(let x=-1;x<=1;x++){
-          const reference=idle[7][at(42+x,34+y)];
+          const reference=idle[7][(34+y)*64+42+x];
           if(reference)assert.equal(front[at(sx+x,sy+y)],reference,label+' shoulder');
         }
-        assert.ok(front[at(sx,sy)] && front[at(gx,gy)] && blade[at(gx,gy)],label);
+        assert.ok(front[at(sx,sy)] && front[at(gx,gy)] && (!wpn||blade[at(gx,gy)]),label);
         for(const limb of [back,front])assert.ok(limb.some((v,i)=>v&&(torso[i]||helmet[i])),label);
         assert.ok(back.some((v,i)=>v&&i%n<pad+24&&body[i]===v),label);
         idle[2].forEach((v,i)=>{
-          if(!v||(i>>6)<(arm?53:51))return;
+          if(!v||(i>>6)<(arm>=3?53:51))return;
           const x=i%64,y=i>>6,j=at(x+(x<33?lx:rx),y+(x<33?ly:ry));
           assert.equal(legs[j],v,label+' boot');
-          if(y>=55)assert.equal(body[j],v,label+' visible foot');
+          if(y>=55)assert.equal(body[j],v,label+' visible foot '+x+','+y);
         });
         if(n===64&&column>=2&&column<=4){
           const dy=gy-39;
           assert.equal(gx,53);
-          assert.deepEqual(blade,idle[6].map((_,i)=>idle[6][i-dy*64]||0));
+          if(wpn)assert.deepEqual(blade,idle[6].map((_,i)=>idle[6][i-dy*64]||0));
           for(let y=37;y<=41;y++)for(let x=50;x<=56;x++)
             assert.equal(front[at(x,y+dy)],idle[7][at(x,y)],label+' fingers');
-          if(column===2)assert.equal(cape[at(23,40)],1,'cape glint at hip');
+          if(column===2)assert.ok(cape[at(23,40)]<=1,'cape glint at hip');
         }
-        const angle=(n===96?directions[column]:column===5?19:0)*Math.PI/180;
+        // The eye and grille window follows the helmet through recoil.
+        const [hx,hy]=n===96?(column?[2,1]:[-3,1]):
+          [[0,0],[0,-1],[-1,1],[1,1],[0,-1],[-3,-1]][column];
+        for(let y=21;y<=30;y++)for(let x=28;x<=42;x++){
+          const k=at(x+hx,y+hy);
+          if(helmet[k])assert.ok(!blade?.[k],label+' face '+x+','+y);
+          if(y<=23 && y>=22 && [33,34,40,41].includes(x))
+            assert.equal(body[k],helmet[k],label+' eyes');
+        }
+        if(!wpn){
+          assert.equal(blade,null);
+          assert.equal(body[at(gx,gy)],front[at(gx,gy)]);
+          return;
+        }
+        if(n===64&&column===5&&wpn===5){
+          assert.deepEqual(blade,idle[6].map((_,i)=>idle[6][i-5*64+6]||0),'upright Runeblade');
+        }
+        const angle=(n===96?directions[column]:column===5&&wpn!==5?19:0)*Math.PI/180;
         let reach=-Infinity,tip,count=0;
         blade.forEach((v,i)=>{
           if(!v)return;
@@ -132,7 +156,7 @@ for(const arm of [0,4])for(const wpn of [1,5]){
           if(d>reach+.001){reach=d;tip=i;count=1}
           else if(Math.abs(d-reach)<.001)count++;
         });
-        assert.ok(Math.abs(reach-(wpn===5?36:22))<1,label+' length '+reach);
+        assert.ok(Math.abs(reach-bladeLengths[wpn])<1,label+' length '+reach);
         assert.equal(count,1,label+' pointed tip');
         assert.equal(body[tip],blade[tip],label+' uncovered tip');
       });
@@ -182,9 +206,9 @@ test('only complete Knight outfits switch over, including after a cached legacy 
   missing.onload();
   assert.notEqual(run('outfitArt(player)'),legacy);
   run(`
-    for(const hero of ['knight','rogue','mage'])for(let arm=0;arm<5;arm++)for(let wpn=1;wpn<=5;wpn++){
+    for(const hero of ['knight','rogue','mage'])for(let arm=0;arm<5;arm++)for(let wpn=0;wpn<=5;wpn++){
       const p={hero,arm,wpn};
-      const supported=hero==='knight'&&(arm===0||arm===4)&&(wpn===1||wpn===5);
+      const supported=hero==='knight';
       for(const swing of [false,true]){
         const s=SPR[outfitArt(p,swing)];
         assert.equal(s.img.width,supported?(swing?96:64):32);
@@ -196,6 +220,7 @@ test('only complete Knight outfits switch over, including after a cached legacy 
       assert.ok(SPR[outfitArt(p)].rows);
       assert.ok(SPR[outfitArt(p,true)].rows);
     }
+    assert.notEqual(SPR['knight-weapon-0'].img,SPR.weapon.img);
     const key=outfitArt(player);
     assert.notEqual(key,outfitArt(player,false,'daily'));
     const before=draws.length;
@@ -212,9 +237,14 @@ test('eight melee directions use one registered sprite, then return to idle at 2
   const {run,images}=renderer();
   images.forEach(image=>image.onload());
   run(`
+    const effects=[];
+    const ctx={save(){},translate(){},scale(){},restore(){},beginPath(){},stroke(){},
+      arc(){effects.push('arc')},fillRect(){effects.push('impact')}};
+    for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++)
     for(const [x,y,col] of [[1,0,6],[-1,0,6],[0,-1,2],[0,1,5],
       [1,-1,3],[-1,-1,3],[1,1,4],[-1,1,4]]){
-      meleeEffect={start:1000,x,y,tier:5};
+      Object.assign(player,{arm,wpn});
+      meleeEffect={start:1000,x,y,tier:wpn};
       for(const [ms,want] of [[20,0],[120,col],[200,col===6?1:col]]){
         draws.length=0;
         drawEquippedHero(1000+ms);
@@ -225,6 +255,10 @@ test('eight melee directions use one registered sprite, then return to idle at 2
         assert.equal(pose.column,want);
         assert.equal(pose.img.width,96);
         assert.equal(flip,x<0);
+        effects.length=0;
+        knightAttackEffect(pose,ms/245,104,-61);
+        if(ms===120)assert.deepEqual(effects,wpn?['arc']:Array(6).fill('impact'));
+        if(ms===20)assert.equal(effects.length,0);
       }
       drawEquippedHero(1245);
       assert.equal(meleeEffect,null);

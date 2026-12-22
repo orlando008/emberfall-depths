@@ -83,7 +83,7 @@ function pixelGrid(n) {
   return {stamp,build:()=>sprite(grid.map(r=>r.join('')),{},n)};
 }
 for (const [hero,tiers] of Object.entries(weaponPixels)) {
-  SPR[hero+'-weapon-0']=SPR.weapon;
+  SPR[hero+'-weapon-0']??=SPR.weapon;
   tiers.forEach((weapon,tier)=>{
     if (!weapon) return;
     const grid=pixelGrid(24);
@@ -209,7 +209,7 @@ function drawEquippedHero(now) {
     return;
   }
   drawSprite(pose,player,1.44,0,facing<0);
-  if (!swinging) return;
+  if (!swinging || !meleeEffect.tier) return;
 
   const {x,y,tier}=meleeEffect;
   const weapon=weaponPixels[player.hero][tier];

@@ -70,7 +70,7 @@ function drawSprite(spr,e,sc,bob,flip=false,attackTime=0){
  const top=Math.round(-.5*s-bob-Math.max(0,s-T)*.27),left=Math.round(-s*.5);
  // Keep the same body origin and ground shadow for the padded attack art.
  const pad=spr.attack?s/4:0,span=s+2*pad;
- if(spr.attack)knightSlash(spr,attackTime,s,top);
+ if(spr.attack)knightAttackEffect(spr,attackTime,s,top);
  ctx.drawImage(spr.img,left-pad,top-pad,span,span);
  if(e.flash>0&&!soundOptions.reduced){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left-pad,top-pad,span,span)}
  ctx.restore();

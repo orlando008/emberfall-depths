@@ -121,9 +121,9 @@ function kill(m) {
 }
 function attack(a, d, weakened=false) {
   const isP = a === player;
-  if (isP && player.wpn) {
+  if (isP && (player.wpn || heroArt(player)==='knight')) {
     meleeEffect={start:performance.now(),x:d.x-player.x,y:d.y-player.y,tier:player.wpn};
-    sfx(EQUIPMENT[player.hero].swing);
+    if(player.wpn)sfx(EQUIPMENT[player.hero].swing);
   }
   a.bx = Math.sign(d.x - a.x); a.by = Math.sign(d.y - a.y); a.bt = 1;
   const bonus=gearBonuses();

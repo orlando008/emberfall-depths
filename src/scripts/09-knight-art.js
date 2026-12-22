@@ -3,42 +3,55 @@
 // Both atlases must be usable before an outfit can change over. A failed load
 // leaves the affected combinations on the original renderer, including attacks.
 const knightSheets=new Map();
-function knightLayers(arm,wpn) {
-  return ['cape-'+arm+'-masks','back-arm-'+arm,'legs-'+arm,'torso-'+arm,
-          'helmet-'+arm,'plume-masks','weapon-'+wpn,'front-arm-'+arm];
+function knightLayers(arm,wpn,attack) {
+  const layers=['cape-'+arm+'-masks','back-arm-'+arm,'legs-'+arm,'torso-'+arm,
+                'helmet-'+arm,'plume-masks'];
+  if(wpn)layers.push('weapon-'+wpn);
+  layers.push((attack && !wpn?'punch-':'front-arm-')+arm);
+  return layers.map(name=>(attack?'attack/':'')+name);
 }
 const knightKits=new Map();
-for(const arm of [0,4])for(const wpn of [1,5]){
-  const layers=knightLayers(arm,wpn);
-  knightKits.set(arm+'-'+wpn,layers);
-  for(const name of layers)for(const folder of ['','attack/']){
-    const path=folder+name;
+for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
+  const kit=[knightLayers(arm,wpn,false),knightLayers(arm,wpn,true)];
+  knightKits.set(arm+'-'+wpn,kit);
+  for(const [index,layers] of kit.entries())for(const path of layers){
     if(knightSheets.has(path))continue;
-    const image=new Image(),size=folder?96:64;
+    const image=new Image(),size=index?96:64;
     knightSheets.set(path,null);
     image.onload=()=>{
-      if(image.naturalWidth===size*(folder?7:6) &&
-         image.naturalHeight===size*(name.endsWith('-masks')?4:1))knightSheets.set(path,image);
+      if(image.naturalWidth===size*(index?7:6) &&
+         image.naturalHeight===size*(path.endsWith('-masks')?4:1)){
+        knightSheets.set(path,image);
+        if(path==='attack/punch-3'){
+          // The empty equipment slot used to show a sword. Use the intact
+          // punch layer at full extension for the Fists inventory icon.
+          const img=cnv(36);
+          img.getContext('2d').drawImage(image,6*96+53,33,36,36,0,0,36,36);
+          SPR['knight-weapon-0']={img};
+        }
+      }
     };
     image.src='assets/heroes/knight/'+path+'.png';
   }
 }
 
 function knightOutfit(p,skin,frame,attackColumn) {
-  const layers=knightKits.get(p.arm+'-'+p.wpn);
-  if(!layers || !layers.every(name=>knightSheets.get(name)&&knightSheets.get('attack/'+name)))return;
+  const kit=knightKits.get(p.arm+'-'+p.wpn);
+  if(!kit)return;
   const attack=attackColumn!=null && !soundOptions.reduced;
   const column=attack?attackColumn:soundOptions.reduced?0:
     frame===4?5:frame===3?1:Math.abs(frame)===2?4:frame===1?2:frame===-1?3:0;
   const key=['roundhelm',p.arm,p.wpn,skin,attack?'attack':'normal',column].join('-');
   if(SPR[key])return key;
+  if(!kit.every(paths=>paths.every(path=>knightSheets.get(path))))return;
+  const layers=kit[Number(attack)];
   const size=attack?96:64,x=size*column;
   const img=cnv(size),g=img.getContext('2d'),flash=cnv(size),mask=flash.getContext('2d');
   const colors=REGALIA[skin].colors;
   const tones=colors?['#110f1d',paint[colors[2]],paint[colors[1]],paint[colors[0]]]:
                      ['#110f1d','#721b35','#c62540','#ff5050'];
   for(const name of layers){
-    const sheet=knightSheets.get((attack?'attack/':'')+name);
+    const sheet=knightSheets.get(name);
     if(!name.endsWith('-masks')){
       g.drawImage(sheet,x,0,size,size,0,0,size,size);
       continue;
@@ -73,22 +86,41 @@ function knightStrike({x,y},t) {
   return t<.68?6:1;
 }
 
+// Impact centers sit just past the knuckles. Column 1 is retraction.
+const punchImpact=[null,null,[51,6],[67,13],[66,57],[59,64],[74,35]];
+function drawPunchImpact(column,t) {
+  const point=punchImpact[column];
+  if(!point || t>.72)return;
+  const [x,y]=point;
+  ctx.globalAlpha=Math.min(1,(.72-t)*5);
+  ctx.fillStyle='#ffca69';
+  for(const dx of [-1,1])for(const dy of [-1,1])ctx.fillRect(x+dx*3-1,y+dy*3-1,2,2);
+  ctx.fillStyle='#fff6cd';
+  ctx.fillRect(x-1,y-4,2,8);
+  ctx.fillRect(x-4,y-1,8,2);
+}
+const knightArcRadius=[0,17,21,26,27,29];
 const knightSlashAnchors=[null,[52,37,45],[50,23,-90],[52,30,-45],
-                          [51,44,45],[55,41,90],[42,40,0]];
-function knightSlash(sprite,t,size,top) {
+                          [51,44,45],[57,41,90],[42,40,0]];
+function knightAttackEffect(sprite,t,size,top) {
   if(t<.32)return;
   // Coordinates in the original 64px body space. Trail the blade from
   // its actual grip so the lunge, reflection and arc share one transform.
-  const [x,y,degrees]=knightSlashAnchors[sprite.column];
-  const angle=degrees*Math.PI/180;
   ctx.save();
   ctx.translate(-Math.floor(size/2),top);
   ctx.scale(size/64,size/64);
+  if(!sprite.tier){
+    drawPunchImpact(sprite.column,t);
+    ctx.restore();
+    return;
+  }
+  const [x,y,degrees]=knightSlashAnchors[sprite.column];
+  const angle=degrees*Math.PI/180;
   ctx.globalAlpha=Math.min(1,(1-t)*5);
   ctx.strokeStyle='#fff1bccc';
   ctx.lineWidth=2;
   ctx.beginPath();
-  ctx.arc(x,y,sprite.tier===5?29:17,angle-1.2+(t-.32)*.95,angle);
+  ctx.arc(x,y,knightArcRadius[sprite.tier],angle-1.2+(t-.32)*.95,angle);
   ctx.stroke();
   ctx.restore();
 }
