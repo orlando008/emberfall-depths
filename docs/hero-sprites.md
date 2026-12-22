@@ -2,11 +2,11 @@
 
 [Knight reference](art-source/knight-roundhelm.png) · [Sunwing reference for a future Paladin](art-source/paladin-sunwing.png)
 
-These are independent pose strips in `assets/heroes/knight/`. There is no runtime integration in this stage. Sunwing is concept art only.
+These are independent pose strips in `assets/heroes/knight/`. The renderer uses them for the four supported base Knight outfits. Sunwing is concept art only.
 
 ## Idle registration
 
-Each cell is 64 × 64. Pixel (0, 0) is top left. Coordinates are zero-based and increase right and down. Draw at the cell origin without trimming transparent margins. Directions below are screen directions before mirroring.
+Each normal cell is 64 × 64. Pixel (0, 0) is top left. Coordinates are zero-based and increase right and down. Draw at the cell origin without trimming transparent margins. Directions below are screen directions before mirroring.
 
 | Landmark | Pixel (x, y) |
 | --- | --- |
@@ -37,55 +37,56 @@ Replace A with armor ID 0 (Worn Tunic) or 4 (Mythril Plate). Replace W with weap
 | 7 | `weapon-W.png` | Complete sword through pommel |
 | 8 | `front-arm-A.png` | Shoulder through fingers wrapping the grip |
 
-Keep the front arm and sword registered through motion. In idle the hand covers the handle at x = 52–54, y = 37–41. Use the entire legacy outfit for any unsupported combination or specialization when integrating this art.
+Keep the front arm and sword registered through motion. In idle the hand covers the handle at x = 52–54, y = 37–41. Use the entire legacy outfit for any unsupported combination or specialization.
+
+## Pose registration
+
+All 15 files have matching wide strips with the same names under `attack/`. Body coordinates in both tables are relative to the same 64 × 64 origin. Add exactly **(16, 16)** to each coordinate in the attack sheets. Directions refer to the unmirrored sprite. Positive angles are clockwise from an upright sword and are baked into the art.
+
+Ordinary strips are 384 × 64. Use x = 64 × column. The old logical hit pose moves into the space vacated by the attack columns.
+
+| Column | Pose | Front shoulder | Elbow | Grip | Angle | Left sole | Right sole |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | Idle | 42,34 | 45,40 | 53,39 | 0° | 25,58 | 41,58 |
+| 1 | Breathing | 42,33 | 45,39 | 53,38 | 0° | 25,58 | 41,58 |
+| 2 | Step left | 41,35 | 45,41 | 53,40 | 0° | 27,56 | 41,58 |
+| 3 | Step right | 43,35 | 46,41 | 53,39 | 0° | 21,58 | 46,56 |
+| 4 | Passing | 42,33 | 45,39 | 53,38 | 0° | 25,58 | 40,55 |
+| 5 | Hit | 40,35 | 39,44 | 47,44 | 19° | 24,58 | 43,55 |
+
+Attack strips are 672 × 96. Use x = 96 × column. The wind-up soles are (23,58) and (42,58). All strike variants plant them at (21,58) and (45,58). Column 1 is the original logical swing pose, with the hand reaching right and the blade traveling down at 45° to the horizontal. Column 6 adds the horizontal contact before that follow-through.
+
+| Column | Pose | Front shoulder | Elbow | Grip | Angle |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Wind-up | 40,34 | 50,31 | 52,21 | −62° |
+| 1 | Side follow-through | 43,35 | 46,42 | 52,37 | 135° |
+| 2 | North | 43,35 | 48,30 | 50,23 | 0° |
+| 3 | Northeast | 43,35 | 49,36 | 52,30 | 45° |
+| 4 | Southeast | 43,35 | 44,43 | 51,44 | 135° |
+| 5 | South | 43,35 | 48,43 | 55,41 | 180° |
+| 6 | East contact | 40,34 | 36,42 | 42,40 | 90° |
 
 ## Regalia masks
 
-Each 512 × 256 mask sheet holds four disjoint white alpha masks. Crop each 64 × 64 cell from the selected pose column into a transparent scratch canvas and tint with `source-in`. Composite the results at (0, 0) in the corresponding layer. Keep the outline fixed. The other three slots take regalia shades. No pixel reads are needed.
+Cape and plume files have four rows of disjoint alpha masks. Use the pose column and row times cell size to select the source rectangle. The renderer tints each row in a scratch canvas with `source-in` and composites the rows onto the outfit. No pixel reads are needed when playing from disk.
 
-| Source y | Role | Original |
-| --- | --- | --- |
-| 0 | Outline | #110f1d |
-| 64 | Dark | #721b35 |
-| 128 | Mid | #c62540 |
-| 192 | Light | #ff5050 |
+| Normal y | Attack y | Channel | Original |
+| --- | --- | --- | --- |
+| 0 | 0 | Outline | #110f1d |
+| 64 | 96 | Dark | #721b35 |
+| 128 | 192 | Mid | #c62540 |
+| 192 | 288 | Light | #ff5050 |
 
-## Idle art checks
+## Runtime
 
-Decoded the PNGs, rebuilt each masked part and composited the eight layers for each pairing. All 15 parts and four assemblies have binary alpha, one four-connected foreground component, no enclosed transparent holes and clear cell edges. The grip, eyes, soles and single-pixel sword tips were checked on both tiers. Bounds include the outline.
+- `outfitArt` selects a complete outfit. All eight normal and eight corresponding attack strips must be loaded at their expected dimensions. Missing art, unfinished tiers and all other classes and specializations keep the legacy renderer, including its weapon animation.
+- `09-knight-art.js` caches the assembled image and white flash mask by armor, weapon, regalia, sheet and column. Fractional scaling shares the skeleton's nearest-neighbor 4× enlargement and filtered reduction. Scaled frames are cached for the current display size.
+- `drawSprite` keeps the original 1.44-tile body size and shadow. It expands only the canvas bounds by a quarter of that size on every side for attacks. The lunging position and horizontal flip also apply to the slash.
+- The existing 245 ms melee timer controls the pose. The first 32% is wind-up. Horizontal strikes switch from contact to follow-through at 68%. Western strikes mirror the entire stack. North and south respect facing. Only the slash is drawn over the course of the attack, since the Knight already carries the blade. Reduced motion holds idle.
+- The existing painted HUD portrait stays in place. Its sprite fallback, Hall, equipment, skills, village, story, save previews and results use the same outfit entry point.
 
-| Armor | Weapon | Inclusive x | Inclusive y | Opaque colors |
-| --- | --- | --- | --- | --- |
-| 0 | 1 | 5–58 | 5–59 | 17 |
-| 0 | 5 | 5–60 | 3–59 | 20 |
-| 4 | 1 | 5–58 | 5–59 | 20 |
-| 4 | 5 | 5–60 | 3–59 | 20 |
+## Regression checks
 
-## Pose columns
+Run `node --test tests/*.cjs` from the repository root. The Knight suite decodes the exported PNGs using Node built-ins. It checks four gear combinations across eight core poses and five additional strike variants per combination, for 52 assemblies. It checks four-neighbor connectivity, clear edges, boot pixels, shoulder registration, the grip and the pointed blade. Maximum shoulder displacement is √5 pixels. Walking reuses the exact upright blade and finger pixels. The small opening at the hip uses the untinted shadow channel.
 
-All 15 sheets use the same eight columns in the order below. Read a 64 × 64 rectangle at x = 64 × column, y = 0 for a normal 512 × 64 strip. For cape and plume, select the same x at each of the four source y positions listed above. Mirror the entire registered stack about the cell center to face left.
-
-Coordinates are absolute within a cell. Angles are clockwise from upright. They describe the baked-in direction of the weapon and hand. Do not apply the rotation a second time.
-
-| Column | Pose | Front shoulder | Elbow | Grip | Angle | Left sole | Right sole | Rusty tip | Rune tip |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | Idle | 42,34 | 45,40 | 53,39 | 0° | 25,58 | 41,58 | 53,17 | 53,3 |
-| 1 | Breathing idle | 42,33 | 45,39 | 53,38 | 0° | 25,58 | 41,58 | 53,16 | 53,2 |
-| 2 | Step left | 41,35 | 45,41 | 53,40 | 4° | 27,56 | 41,58 | 55,18 | 55,4 |
-| 3 | Step right | 43,35 | 46,41 | 53,39 | −2° | 21,58 | 46,56 | 53,17 | 51,3 |
-| 4 | Passing step | 42,33 | 45,39 | 53,38 | 3° | 25,58 | 40,55 | 55,16 | 55,2 |
-| 5 | Attack wind-up | 40,34 | 50,31 | 52,21 | −62° | 23,58 | 42,58 | 32,11 | 20,4 |
-| 6 | Attack swing | 17,36 | 20,43 | 27,36 | 109° | 17,58 | 38,58 | 48,43 | 61,48 |
-| 7 | Hit | 39,35 | 39,44 | 47,44 | 19° | 24,58 | 43,55 | 55,23 | 59,10 |
-
-The preview alternates columns 2, 4, 3, 4 while walking and uses 5 and 6 for the strike. The raised blade crosses above the eyes. The swing brings the hand across the chest, leaving room for the full blade. These poses include a complete weapon even during the attack. Runtime timing, slash effects, reduced motion and fallback are still pending.
-
-## Pose verification
-
-Decoded the exported sheets and recomposed the color masks. Tested both armor IDs against both weapons in each of eight columns.
-
-- 120 of 120 individual parts passed four-neighbor connectivity, enclosed-hole, binary-alpha and cell-edge checks, counting each reconstructed cloth layer as one part.
-- 32 of 32 assembled silhouettes were four-connected with at least two rows or columns of transparent padding on every side. The raised Runeblade starts on row 3. Its swing ends at x = 61.
-- Both arms connect to the body. Every blade retained its original pixels through the grip transform, including the runes. Each sword has one foremost tip pixel. The fingers cover the full 3 × 5 grip area in its rotated position.
-- Compared both boot shapes against the registered idle boots at the new sole positions. Both feet and both eyes remain visible. Each assembled frame uses 17–20 opaque colors.
-- Column 0 preserves all original layer silhouettes and anchors. Shading changes are confined to the armor, helmet, cloth and leather. The two original idle weapons are pixel-identical.
+Renderer fixtures cover incomplete sheets, legacy classes and paths, regalia cache keys, scaling, all eight directions, attack expiry, hit and reduced motion. The browser proof uses a local file launch with matching dungeon layouts and the same gear on the original and updated builds.
