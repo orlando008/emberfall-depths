@@ -83,7 +83,7 @@ function pixelGrid(n) {
   return {stamp,build:()=>sprite(grid.map(r=>r.join('')),{},n)};
 }
 for (const [hero,tiers] of Object.entries(weaponPixels)) {
-  SPR[hero+'-weapon-0']=SPR.weapon;
+  SPR[hero+'-weapon-0']??=SPR.weapon;
   tiers.forEach((weapon,tier)=>{
     if (!weapon) return;
     const grid=pixelGrid(24);
@@ -116,8 +116,12 @@ function heroFrame(now,progress) {
   if(progress==null)return now%2800<900 ? 3 : 0;
   return [1,2,1,-1,-2,-1][clamp(Math.floor(progress*6),0,5)];
 }
-function outfitArt(p,swing=false,skin=profile.trials.skin,frame=0) {
+function outfitArt(p,swing=false,skin=profile.trials.skin,frame=0,attackColumn=0) {
   const id=heroArt(p), tier=p.arm;
+  if(p.hero==='knight' && typeof knightOutfit==='function'){
+    const equipped=knightOutfit(p,skin,frame,swing?attackColumn:null);
+    if(equipped)return equipped;
+  }
   const key=['outfit',id,tier,p.wpn,Number(swing),skin,frame].join('-');
   if (SPR[key]) return key;
   const {stamp:place,build}=pixelGrid(32);
@@ -195,9 +199,17 @@ function drawEquippedHero(now) {
   const progress=heroStep && (now-heroStep.start)/heroStep.duration;
   const swinging=!!meleeEffect;
   const frame=swinging ? 0 : heroFrame(now,progress);
-  const pose=SPR[outfitArt(player,swinging,profile.trials.skin,frame)];
+  const column=swinging && typeof knightStrike==='function'?knightStrike(meleeEffect,t):0;
+  const pose=SPR[outfitArt(player,swinging,profile.trials.skin,frame,column)];
+  if(pose.knight){
+    const hit=!swinging && player.flash>0 && !soundOptions.reduced;
+    const body=hit?SPR[outfitArt(player,false,profile.trials.skin,4)]:pose;
+    const flip=(meleeEffect?.x || facing)<0;
+    drawSprite(scaleKnight(body,Math.round(T*1.44)),player,1.44,0,flip,t);
+    return;
+  }
   drawSprite(pose,player,1.44,0,facing<0);
-  if (!swinging) return;
+  if (!swinging || !meleeEffect.tier) return;
 
   const {x,y,tier}=meleeEffect;
   const weapon=weaponPixels[player.hero][tier];

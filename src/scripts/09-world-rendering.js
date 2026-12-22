@@ -61,15 +61,18 @@ function sconce(x,y,t){
  for(let i=0;i<3;i++){let j=(t*.075+i*.33)%1;rect(Math.round(Math.sin(t*.6+i)*4),Math.round(2-j*12),1,1,'#ffe561')}
  ctx.restore()
 }
-function drawSprite(spr,e,sc,bob,flip=false){
+function drawSprite(spr,e,sc,bob,flip=false,attackTime=0){
  const s=Math.round(T*sc),x=Math.round((e.rx+.5+(e.bt&&!soundOptions.reduced?e.bx*e.bt*.29:0))*T-camX),
  y=Math.round((e.ry+.5+(e.bt&&!soundOptions.reduced?e.by*e.bt*.29:0))*T-camY);
  ctx.save();ctx.translate(x,y);
  ctx.fillStyle='#080517a6';ctx.beginPath();ctx.ellipse(0,T*.36,s*.29,T*.105,0,0,Math.PI*2);ctx.fill();
  if(flip)ctx.scale(-1,1);
  const top=Math.round(-.5*s-bob-Math.max(0,s-T)*.27),left=Math.round(-s*.5);
- ctx.drawImage(spr.img,left,top,s,s);
- if(e.flash>0&&!soundOptions.reduced){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left,top,s,s)}
+ // Keep the same body origin and ground shadow for the padded attack art.
+ const pad=spr.attack?s/4:0,span=s+2*pad;
+ if(spr.attack)knightAttackEffect(spr,attackTime,s,top);
+ ctx.drawImage(spr.img,left-pad,top-pad,span,span);
+ if(e.flash>0&&!soundOptions.reduced){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left-pad,top-pad,span,span)}
  ctx.restore();
 }
 // Uncover the destination in descending steps behind actors and hazards.

@@ -254,17 +254,21 @@ function skeletonPose(m,size){
     skeletonSize=pixels;
   }
   if(!scaledBones.has(pose)){
-    const scale=source=>{
-      const large=cnv(192),g=large.getContext('2d');
-      g.imageSmoothingEnabled=false;
-      g.drawImage(source,0,0,192,192);
-      const result=cnv(pixels),dest=result.getContext('2d');
-      dest.imageSmoothingQuality='high';
-      dest.drawImage(large,0,0,pixels,pixels);
-      return result;
-    };
-    const {img,flash}=skeletonFrames[pose];
-    scaledBones.set(pose,{img:scale(img),flash:scale(flash)});
+    scaledBones.set(pose,scalePixelPose(skeletonFrames[pose],pixels));
   }
   return scaledBones.get(pose);
+}
+
+function scalePixelPose(pose,pixels) {
+  const scale=source=>{
+    const n=source.width*4;
+    const large=cnv(n),g=large.getContext('2d');
+    g.imageSmoothingEnabled=false;
+    g.drawImage(source,0,0,n,n);
+    const result=cnv(pixels),dest=result.getContext('2d');
+    dest.imageSmoothingQuality='high';
+    dest.drawImage(large,0,0,pixels,pixels);
+    return result;
+  };
+  return {...pose,img:scale(pose.img),flash:scale(pose.flash)};
 }
