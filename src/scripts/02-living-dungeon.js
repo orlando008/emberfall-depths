@@ -321,11 +321,13 @@ function flee(m) {
     m.escape=7;
     travel=[];sfx('gold');
     addMsg('Treasure Goblin! Catch it before it vanishes.','#ffdc73');
+    floatT(m.x,m.y,'Catch it!','#ffdc73','status');
   }
   if (!--m.escape) {
     monsters.splice(monsters.indexOf(m),1);
     burst(m.x,m.y,'#ffd269',12);
     addMsg('The Treasure Goblin slipped away.','#ffdf94');
+    floatT(m.x,m.y,'Got away!','#ffdf94','status');
     return;
   }
   // Pause to juggle the bag every other turn so melee heroes can catch up.
@@ -351,8 +353,9 @@ function specialReward(m) {
     const gem=pick(Object.keys(GEMS));
     player.gems[gem]++;
     player.gold+=12*depth;
-    sfx('gold');
-    addMsg('Caught! +'+12*depth+' gold and a '+GEMS[gem].name+'.','#ffdc73');
+    jackpot={x:m.x,y:m.y,gold:12*depth,gem,start:performance.now()};
+    shake=6;sfx('jackpot');
+    addMsg('Caught! +'+12*depth+' gold and '+(gem==='emerald'?'an ':'a ')+GEMS[gem].name+'.','#ffdc73');
   } else if (m.type==='sentinel') {
     player.potions++;
     addMsg('Sentinel defeated! +1 healing potion.','#8cf1c3');

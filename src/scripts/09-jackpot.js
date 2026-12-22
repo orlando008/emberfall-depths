@@ -1,0 +1,91 @@
+'use strict';
+// ================= Treasure Goblin payoff =================
+// The loot is already banked when this starts. Drawing it never delays a
+// turn, uses the combat dice or reaches a save.
+const JACKPOT_TIME=2700, COINS=30;
+const jackpotAge=now=>jackpot ? (now-jackpot.start)/1000 : 0;
+const easeOut=t=>1-(1-t)**3;
+
+// A fixed scatter gives each coin its own arc without random numbers.
+const coinPath=i=>{
+  const r=(i*61%97)/97,angle=i*2.399963;
+  return {dx:Math.cos(angle)*(.35+1.15*r),dy:Math.sin(angle)*(.25+.8*r),
+    high:.9+1.1*((i*37%89)/89),delay:.05+.16*r,leave:.95+i*.022};
+};
+function coinShower(age,x,y,heroX,heroY) {
+  for (let i=0;i<COINS;i++) {
+    const c=coinPath(i),t=age-c.delay;
+    if (t<=0) continue;
+    const fly=clamp(t/.5,0,1),bounce=clamp((t-.5)/.22,0,1);
+    let u=x+c.dx*T*fly,v=y+(c.dy*fly-4*c.high*fly*(1-fly)-.6*bounce*(1-bounce))*T;
+    const home=clamp((age-c.leave)/.3,0,1);
+    if (home===1) continue;
+    u+=(heroX-u)*home*home;v+=(heroY-v)*home*home;
+    // Narrow the coin as it spins, then let it settle face up.
+    const spin=fly<1 || home ? Math.max(.25,Math.abs(Math.cos(age*15+i))) : 1;
+    const s=T*.34;
+    ctx.drawImage(SPR.coin.img,Math.round(u-s*spin/2),Math.round(v-s/2),Math.ceil(s*spin),Math.ceil(s));
+  }
+}
+function drawJackpot(now) {
+  if (!jackpot) return;
+  // A level-up can open on the same kill. Save the show until it closes.
+  if (menu) {jackpot.start=now;return;}
+  const age=jackpotAge(now);
+  if (age*1000>=JACKPOT_TIME) {jackpot=null;return;}
+  const x=(jackpot.x+.5)*T-camX,y=(jackpot.y+.5)*T-camY;
+  const heroX=(player.rx+.5)*T-camX,heroY=(player.ry+.4)*T-camY;
+  const still=soundOptions.reduced,color=GEMS[jackpot.gem].color;
+  ctx.save();
+  if (!still) {
+    // The goblin swells white and pops.
+    if (age<.2) {
+      const p=age/.2,s=T*(1.1+.75*p);
+      ctx.globalAlpha=1-p*p;
+      ctx.drawImage(MON_SPR.treasure.flash,x-s/2,y-s*.6,s,s);
+      ctx.globalAlpha=1;
+    }
+    glow(x,y,T*(1+2.2*easeOut(clamp(age/.35,0,1))),'#ffc84a',.8*clamp(1-age/1.3,0,1));
+    coinShower(age,x,y,heroX,heroY);
+    const catching=clamp((age-1.2)/.2,0,1)*clamp((2-age)/.3,0,1);
+    if (catching) glow(heroX,heroY,T*1.15,'#ffd668',.5*catching);
+  }
+  // The gem rises over the pile, holds, then drops into the pack.
+  const rise=still?1:easeOut(clamp((age-.1)/.45,0,1)),home=still?0:clamp((age-2.05)/.3,0,1);
+  if (rise && home<1) {
+    const gx=x+(heroX-x)*home*home,top=y-T*1.15*rise,gy=top+(heroY-top)*home*home;
+    const size=T*.95*rise*(1-.6*home);
+    ctx.globalAlpha=still?clamp((JACKPOT_TIME/1000-age)/.4,0,1):1;
+    glow(gx,gy,T*1.25*rise,color,.75);
+    if (!still && !home) {
+      ctx.save();ctx.translate(gx,gy);ctx.rotate(age*.8);ctx.fillStyle='#fff3bf';ctx.globalAlpha=.4*rise;
+      for (let i=0;i<8;i++) {
+        ctx.rotate(Math.PI/4);
+        ctx.beginPath();ctx.moveTo(T*.4,-T*.03);ctx.lineTo(T*(i%2?.95:1.2)*rise,-T*.09);
+        ctx.lineTo(T*(i%2?.95:1.2)*rise,T*.09);ctx.lineTo(T*.4,T*.03);ctx.fill();
+      }
+      ctx.restore();
+    }
+    icon(jackpot.gem,gx,gy,size);
+  }
+  ctx.restore();
+}
+// Drawn over the HUD and kept on screen, so the reward reads at a glance.
+function drawJackpotCaption(now,view) {
+  if (!jackpot || menu || state!=='play') return;
+  const age=jackpotAge(now),pop=soundOptions.reduced?1:clamp(age/.18,0,1);
+  const scale=pop<1 ? .5+.65*pop : 1+.15*clamp(1-(age-.18)/.14,0,1)*(soundOptions.reduced?0:1);
+  const w=Math.min(270,VW-20),h=62;
+  const x=clamp((jackpot.x+.5)*T-camX,w/2+10,VW-w/2-10);
+  const y=clamp((jackpot.y-1.5)*T-camY-h/2,h/2+8,view.sy-h);
+  ctx.save();
+  ctx.globalAlpha=Math.min(pop,clamp((JACKPOT_TIME/1000-age)/.35,0,1));
+  ctx.translate(Math.round(x),Math.round(y));ctx.scale(scale,scale);
+  panel(-w/2,-h/2,w,h,true);
+  type('Jackpot!',0,-11,gold,26,'center',serif,true,w-20);
+  type('+'+jackpot.gold+' gold  ·  '+GEMS[jackpot.gem].name,0,16,milk,16,'center',sans,true,w-20);
+  ctx.restore();
+  // Keep site names and damage numbers clear of the callout and the gem.
+  view.blocked.push({x:x-w/2,y:y-h/2,w,h},
+    {x:(jackpot.x-.2)*T-camX,y:(jackpot.y-1.35)*T-camY,w:T*1.4,h:T*1.4});
+}

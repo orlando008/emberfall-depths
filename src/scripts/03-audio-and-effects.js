@@ -65,6 +65,12 @@ function playCue(engine,type,t,hero) {
     case 'kill':
       note(232,.35,.13,0,51,'triangle'); dust(490,.33,.19); break;
     case 'gold': chime([1175,1760],.055,.078,.29); break;
+    case 'jackpot':
+      dust(900,.2,.3); chime([523,659,784,1046,1318,1568],.075,.12,.9);
+      // Coins ring as they land, then again as they reach the hero.
+      for(let i=0;i<9;i++) note(1760+(i*37%5)*147,.13,.05,.5+i*.055);
+      for(let i=0;i<10;i++) note(1175+i*88,.12,.055,1.2+i*.065);
+      break;
     case 'pick': chime([587,880],.062,.105); break;
     case 'gear':
       dust(3200,.09,.18); chime([440,659,880],.054,.095); break;
@@ -138,7 +144,7 @@ function sfx(type) {
 // Animation is transient. The map holds the persistent opened/closed state.
 let powerEffect=null, meleeEffect=null;
 // Presentation only. No callbacks, charges or pending moves live in a save.
-let heroStep=null, stairReveal=null, fallen=null;
+let heroStep=null, stairReveal=null, fallen=null, jackpot=null;
 const openings = new Map();
 function addMsg(text, color) { log.push({ text, color: color || '#ccc', time: performance.now() }); if (log.length > 60) log.shift(); }
 function floatT(x,y,txt,col,kind='hit') {

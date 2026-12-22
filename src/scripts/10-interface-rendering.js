@@ -233,7 +233,7 @@ function drawHUD(now,view){
       monsters.find(m=>m.type==='sentinel' && vis[idx(m.x,m.y)]) ||
       monsters.find(m=>m.elite && vis[idx(m.x,m.y)] && targetRange(m)<=4);
    if(target)encounterHUD(view,target);
-   else {
+   else if(!jackpot){
      const notice=featBanner(now,view);
      if(notice)view.blocked.push(notice);
      else drawGearNotice(now,small,mx);
