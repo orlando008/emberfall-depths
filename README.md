@@ -1,6 +1,8 @@
 # Emberfall Depths
 
-A small, dependency-free browser dungeon crawler. Open `index.html` in a browser to play. [Phase 24](docs/phase24.md) adds portable backups for all three profiles. You can check both saved runs before restoring a profile. The [Review 3 fixes](docs/review3-fixes.md) add gear for the lower regions, a quieter ending and guardian deaths. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
+**[Play Emberfall Depths in your browser](https://orlando008.github.io/emberfall-depths/)**
+
+A small, dependency-free browser dungeon crawler. You can also download it and open `index.html` to play offline. [Phase 24](docs/phase24.md) adds portable backups for all three profiles. You can check both saved runs before restoring a profile. The [Review 3 fixes](docs/review3-fixes.md) add gear for the lower regions, a quieter ending and guardian deaths. [Roadmap 4.0](ROADMAP.md) covers the campaign changes inspired by [Review 2](reviews/claudeReview2.md).
 
 [View the art gallery](docs/art100x.md) for the illustrated Hall of Heroes, phone layout and guardian arenas.
 
@@ -345,7 +347,7 @@ Your backpack, gold and level-up choices carry between floors. A new run starts 
 
 ## Releases
 
-Set `VERSION` in `src/scripts/10-release.js` for each public build. `assets/icons/` holds the favicon and home screen icons, and `assets/social-preview.jpg` is the picture shown when someone shares a link. The `og:image` tag in `index.html` points to that file on the `main` branch.
+Set `VERSION` in `src/scripts/10-release.js` for each public build. `assets/icons/` holds the favicon and home screen icons, and `assets/social-preview.jpg` is the picture shown when someone shares a link. GitHub Pages serves the `main` branch at https://orlando008.github.io/emberfall-depths/, so merging to `main` updates the live game. The canonical and `og:` tags in `index.html` use that address. Saves belong to the browser and address where they were made. Use the profile backup to move a downloaded game’s saves to the web version.
 
 ## Script map
 
