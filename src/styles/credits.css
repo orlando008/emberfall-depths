@@ -1,0 +1,33 @@
+#credits {
+  box-sizing:border-box;width:min(440px,calc(100vw - 26px));max-width:none;
+  max-height:calc(100dvh - 26px);padding:0;overflow:auto;
+  background:linear-gradient(#1b253e,#0b1222);color:#ffe8c5;
+  border-radius:6px;border:1px solid #e9b569;box-shadow:0 0 0 3px #2b1d26,0 0 0 4px #ac804c,0 18px 70px #000a;
+  font:15px/1.45 "Ember Body",Arial,sans-serif;scrollbar-color:#98784c #0a1226
+}
+#credits::backdrop {background:#010310c9;backdrop-filter:blur(4px)}
+#credits header {
+  position:sticky;top:0;display:flex;align-items:center;padding:10px 16px;
+  background:linear-gradient(115deg,#442937,#201d31);border-bottom:1px solid #77543d
+}
+#credits h2 {margin:0 auto 0 0;font:bold 23px "Ember Title",Georgia,serif;color:#ffd692}
+#credits button {
+  border:1px solid #6c7496;background:#1d2942;color:#fff0d1;font-size:20px;
+  width:40px;height:40px;cursor:pointer;border-radius:4px
+}
+#credits button:focus-visible,#credits button:hover {outline:2px solid #ffc977}
+#credits .roll {padding:18px 20px 24px;text-align:center}
+#credits .crest canvas {width:72px;height:72px;cursor:default;margin:auto}
+#credits .name {margin:8px 0 0;font:bold 27px "Ember Title",Georgia,serif;color:#ffd692}
+#credits h3 {margin:20px 0 4px;font:bold 12px "Ember Numbers",monospace;text-transform:uppercase;letter-spacing:1.4px;color:#ffcf82}
+#credits p {margin:3px 0}
+#credits a {color:#78ede0}
+.version {font:bold 13px "Ember Numbers",monospace;color:#a9b9cf}
+#settings .about {display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 20px 14px;background:#090f1e}
+#settings .about button {flex:1}
+#settings .about .version {flex-basis:100%;text-align:center}
+@media (max-height:480px) and (min-width:560px) {
+  #settings .about {padding:0 14px 6px;flex-wrap:nowrap}
+  #settings .about .version {flex:1}
+  #settings .about button,#settings footer button {min-height:32px;padding:3px 11px}
+}

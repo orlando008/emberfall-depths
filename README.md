@@ -8,6 +8,8 @@ A small, dependency-free browser dungeon crawler. Open `index.html` in a browser
 
 Tap the speaker on the title screen, action bar or results panel, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
 
+Press **Alt+Enter** or tap the corner brackets on the title screen for fullscreen. The sound panel also has the fullscreen button, credits and version number. Fullscreen needs browser support, so the button is hidden where it is unavailable.
+
 Music and effects have separate volume controls. Open **Follow the game** to preview music by scene. Close the panel to return to the current scene. Tap **Knight**, **Rogue** or **Mage** to hear a hit and pickup. Use **Test warning** to check the attack signal over any track.
 
 Levels and reduced motion preferences are stored in this browser, separately from the hero profile. Reduced motion removes camera shake, attack lunges, moving cinders, power trails and hit flashes. Danger tiles and damage numbers remain visible. With reduced motion on, damage numbers fade in place. Heroes move straight to their destinations, guardians hold a static warning pose, and stairs and repairs show the finished scene immediately.
@@ -340,6 +342,10 @@ Your backpack, gold and level-up choices carry between floors. A new run starts 
 - `src/scripts/` contains the game code, split by responsibility. The numbered filenames document load order; these are classic scripts so existing shared top-level state remains available between files.
 - `assets/` contains the original title and dungeon backgrounds. `assets/realms/` holds the portrait cover, hero portraits, regional scenery and guardian sprites. `assets/fonts/` holds the font licenses.
 - `src/styles/fonts.css` embeds Almendra (titles and story), Cabin (interface) and Jersey 10 (numbers), so they work offline.
+
+## Releases
+
+Set `VERSION` in `src/scripts/10-release.js` for each public build. `assets/icons/` holds the favicon and home screen icons, and `assets/social-preview.jpg` is the picture shown when someone shares a link. The `og:image` tag in `index.html` points to that file on the `main` branch.
 
 ## Script map
 

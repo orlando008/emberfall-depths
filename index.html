@@ -3,6 +3,21 @@
 <head>
 <meta charset="utf-8">
 <title>Emberfall Depths</title>
+<meta name="description" content="Explore 25 torch-lit floors, outsmart nine guardians and bring the dawn home in a turn-based pixel-art dungeon crawler. Free in your browser.">
+<meta name="theme-color" content="#07060b">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<!-- Link previews need a full image address. Update it if the game gets its own domain. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Emberfall Depths">
+<meta property="og:title" content="Emberfall Depths">
+<meta property="og:description" content="Explore 25 torch-lit floors, outsmart nine guardians and bring the dawn home in a turn-based pixel-art dungeon crawler. Free in your browser.">
+<meta property="og:image" content="https://raw.githubusercontent.com/orlando008/emberfall-depths/main/assets/social-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A knight in a red cape looks across lava falls at a glowing castle beneath the Emberfall Depths logo.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A browser dungeon crawler roguelike with pixel-art sprites. The player explores 25 procedurally generated torch-lit dungeon floors, fights rats, goblins, skeletons the Lich and the Eclipse King in turn-based combat, collects potions, scrolls, weapons and armor, and claims an amulet. Top-down retro look similar to Rogue, Nethack or Shattered Pixel Dungeon.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="src/styles/fonts.css">
@@ -16,9 +31,10 @@
 <link rel="stylesheet" href="src/styles/story.css">
 <link rel="stylesheet" href="src/styles/challenges.css">
 <link rel="stylesheet" href="src/styles/settings.css">
+<link rel="stylesheet" href="src/styles/credits.css">
 </head>
 <body>
-<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero or resume a run. V to visit Emberfall between runs. P to save and exit. F for class power. T for skill tree. R for specialization power. O for audio and motion options. M to mute. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
+<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero or resume a run. V to visit Emberfall between runs. P to save and exit. F for class power. T for skill tree. R for specialization power. O for audio and motion options. M to mute. Alt+Enter for fullscreen. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
 <dialog id="hall" aria-label="Hall of Heroes"></dialog>
 <dialog id="village" aria-labelledby="villageTitle">
   <header>
@@ -62,6 +78,31 @@
     <button id="quiet" aria-pressed="false">Mute all</button>
     <button id="testEffects">Test warning</button>
   </footer>
+  <div class="about">
+    <button id="fullscreen">Fullscreen</button>
+    <button id="openCredits">Credits</button>
+    <span class="version"></span>
+  </div>
+</dialog>
+<dialog id="credits" aria-labelledby="creditsTitle">
+  <header>
+    <h2 id="creditsTitle">Credits</h2>
+    <button id="closeCredits" aria-label="Close credits">×</button>
+  </header>
+  <div class="roll">
+    <div class="crest"></div>
+    <p class="name">Emberfall Depths</p>
+    <span class="version"></span>
+    <h3>A game by</h3>
+    <p><a href="https://github.com/orlando008" target="_blank" rel="noopener">orlando008</a></p>
+    <h3>Typefaces</h3>
+    <p>Almendra by Ana Sanfelippo</p>
+    <p>Cabin by The Cabin Project Authors</p>
+    <p>Jersey 10 by The Soft Type Project Authors</p>
+    <p>Used under the SIL Open Font License 1.1</p>
+    <h3>Thank you</h3>
+    <p>For carrying the light down, and back up again.</p>
+  </div>
 </dialog>
 <script src="src/scripts/00-setup.js"></script>
 <script src="src/scripts/01-pixel-art.js"></script>
@@ -117,6 +158,7 @@
 <script src="src/scripts/10-hall.js"></script>
 <script src="src/scripts/10-backups.js"></script>
 <script src="src/scripts/10-settings.js"></script>
+<script src="src/scripts/10-release.js"></script>
 <script src="src/scripts/11-game-loop.js"></script>
 </body>
 </html>
