@@ -121,7 +121,7 @@ function kill(m) {
 }
 function attack(a, d, weakened=false) {
   const isP = a === player;
-  if (isP && (player.wpn || heroArt(player)==='knight')) {
+  if (isP && (player.wpn || player.hero==='knight')) {
     meleeEffect={start:performance.now(),x:d.x-player.x,y:d.y-player.y,tier:player.wpn};
     if(player.wpn)sfx(EQUIPMENT[player.hero].swing);
   }

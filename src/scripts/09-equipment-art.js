@@ -118,7 +118,7 @@ function heroFrame(now,progress) {
 }
 function outfitArt(p,swing=false,skin=profile.trials.skin,frame=0,attackColumn=0) {
   const id=heroArt(p), tier=p.arm;
-  if(id==='knight' && typeof knightOutfit==='function'){
+  if(p.hero==='knight' && typeof knightOutfit==='function'){
     const equipped=knightOutfit(p,skin,frame,swing?attackColumn:null);
     if(equipped)return equipped;
   }

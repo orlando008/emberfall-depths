@@ -1462,23 +1462,26 @@ test('weapon attacks are single melee strikes with class-specific feedback and n
   `);
 });
 
-test('unarmed Knights start a punch with unchanged melee damage and turn count',()=>{
-  game()(`
-    hall(FLOOR);
-    player.wpn=0;
-    const foe=spawn('orc',4,5);
-    const random=Math.random;
-    Math.random=()=>.4;
-    assert.ok(playerMove(1,0));
-    Math.random=random;
-    assert.equal(meleeEffect.tier,0);
-    assert.equal(meleeEffect.x,1);
-    assert.equal(foe.hp,foe.maxhp-Math.max(1,pAtk()-foe.def));
-    assert.equal(turn,0);
-    endTurn();
-    assert.equal(turn,1);
-  `);
-});
+for(const path of [null,'paladin','berserker']){
+  test((path||'knight')+' starts a punch with unchanged melee damage and turn count',()=>{
+    game()(`
+      hall(FLOOR);
+      player.path=${JSON.stringify(path)};
+      player.wpn=0;
+      const foe=spawn('orc',4,5);
+      const random=Math.random;
+      Math.random=()=>.4;
+      assert.ok(playerMove(1,0));
+      Math.random=random;
+      assert.equal(meleeEffect.tier,0);
+      assert.equal(meleeEffect.x,1);
+      assert.equal(foe.hp,foe.maxhp-Math.max(1,pAtk()-foe.def));
+      assert.equal(turn,0);
+      endTurn();
+      assert.equal(turn,1);
+    `);
+  });
+}
 
 test('all 49 equipment, gem and forge icons and 225 equipped hero sprites have distinct, unclipped pixel designs', () => {
   const run=game();

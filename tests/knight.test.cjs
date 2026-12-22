@@ -40,7 +40,10 @@ function sheet(name) {
   return result;
 }
 
+const cells=new Map();
 function cell(name,size,col) {
+  const key=[name,size,col].join('/');
+  if(cells.has(key))return cells.get(key);
   const {width,height,data}=sheet((size===96?'attack/':'')+name);
   assert.equal(width,size*(size===96?7:6));
   assert.equal(height,size*(name.endsWith('-masks')?4:1));
@@ -53,6 +56,7 @@ function cell(name,size,col) {
     assert.equal(pixels[j],0,'mask planes overlap');
     pixels[j]=height===size?rgba:1+Math.floor(y/size);
   }
+  cells.set(key,pixels);
   return pixels;
 }
 
@@ -86,11 +90,14 @@ const directions=[-62,135,0,45,135,180,90];
 const fists=[[49,32],[57,38],[51,14],[61,19],[60,51],[59,56],[66,35]];
 const bladeLengths=[0,22,27,32,34,36];
 
-for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
-  test('Knight '+arm+'/'+wpn+' stays connected with whole boots and registered hands in every pose',()=>{
-    const names=['cape-'+arm+'-masks','back-arm-'+arm,'legs-'+arm,'torso-'+arm,
-      'helmet-'+arm,'plume-masks',wpn?'weapon-'+wpn:null,'front-arm-'+arm];
-    const idle=names.map(name=>name&&cell(name,64,0));
+// Assemble the actual runtime order, including the variable number of path layers.
+const {run:layout}=renderer();
+const paths=['knight','paladin','berserker'];
+for(const path of paths)for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
+  test(path+' '+arm+'/'+wpn+' stays connected with whole boots and registered hands in every pose',()=>{
+    const [ordinary,wide]=layout("knightKits.get('"+path+"').outfits.get('"+arm+"-"+wpn+"')");
+    const idleLegs=cell('legs-'+arm,64,0),idleArm=cell('front-arm-'+arm,64,0);
+    const idleBlade=wpn?cell('weapon-'+wpn,64,0):null;
     for(const n of [64,96]){
       const poses=n===64?normal:attacks,pad=(n-64)/2;
       const at=(x,y)=>(y+pad)*n+x+pad;
@@ -98,26 +105,43 @@ for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
         const label=n+'px, column '+column,body=new Uint32Array(n*n);
         const punch=!wpn&&n===96;
         if(punch)[gx,gy]=fists[column];
-        const layers=names.map((name,index)=>{
-          if(!name)return null;
-          if(index===7&&punch)name='punch-'+arm;
-          const pixels=cell(name,n,column);
-          connected(pixels,n,label+' '+name);
+        const names=n===64?ordinary:wide;
+        const layers=new Map();
+        for(const name of names){
+          const id=name.replace(/^attack\//,'');
+          const pixels=cell(id,n,column);
+          connected(pixels,n,label+' '+id);
           pixels.forEach((v,i)=>{if(v)body[i]=v});
-          return pixels;
-        });
+          layers.set(id,pixels);
+        }
         connected(body,n,label);
-        const [cape,back,legs,torso,helmet,,blade,front]=layers;
+        const base=path==='knight';
+        const cape=layers.get(base?'cape-'+arm+'-masks':path+'-cape-masks');
+        const back=layers.get('back-arm-'+arm),legs=layers.get('legs-'+arm);
+        const torso=layers.get('torso-'+arm),helmet=layers.get(base?'helmet-'+arm:path+'-helmet');
+        const blade=layers.get('weapon-'+wpn)??null;
+        const front=layers.get((punch?'punch-':'front-arm-')+arm);
+        assert.ok(cape && legs && helmet && torso && front && back);
+        assert.equal([...layers.values()].at(-1),front);
+        if(path==='berserker'){
+          const ids=[...layers.keys()];
+          assert.ok(ids.indexOf('berserker-mantle')>ids.indexOf('torso-'+arm));
+          assert.ok(ids.indexOf('berserker-mantle')<ids.indexOf('berserker-helmet'));
+        }
+        if(path==='paladin'){
+          assert.ok(layers.has('paladin-sun'));
+          assert.equal(layers.has('paladin-tabard'),arm===0);
+        }
         assert.ok(Math.hypot(sx-42,sy-34)<=3);
         // Verify the shoulder itself against the idle artwork at this offset.
         for(let y=-2;y<=0;y++)for(let x=-1;x<=1;x++){
-          const reference=idle[7][(34+y)*64+42+x];
+          const reference=idleArm[(34+y)*64+42+x];
           if(reference)assert.equal(front[at(sx+x,sy+y)],reference,label+' shoulder');
         }
         assert.ok(front[at(sx,sy)] && front[at(gx,gy)] && (!wpn||blade[at(gx,gy)]),label);
         for(const limb of [back,front])assert.ok(limb.some((v,i)=>v&&(torso[i]||helmet[i])),label);
         assert.ok(back.some((v,i)=>v&&i%n<pad+24&&body[i]===v),label);
-        idle[2].forEach((v,i)=>{
+        idleLegs.forEach((v,i)=>{
           if(!v||(i>>6)<(arm>=3?53:51))return;
           const x=i%64,y=i>>6,j=at(x+(x<33?lx:rx),y+(x<33?ly:ry));
           assert.equal(legs[j],v,label+' boot');
@@ -126,10 +150,10 @@ for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
         if(n===64&&column>=2&&column<=4){
           const dy=gy-39;
           assert.equal(gx,53);
-          if(wpn)assert.deepEqual(blade,idle[6].map((_,i)=>idle[6][i-dy*64]||0));
+          if(wpn)assert.deepEqual(blade,idleBlade.map((_,i)=>idleBlade[i-dy*64]||0));
           for(let y=37;y<=41;y++)for(let x=50;x<=56;x++)
-            assert.equal(front[at(x,y+dy)],idle[7][at(x,y)],label+' fingers');
-          if(column===2)assert.ok(cape[at(23,40)]<=1,'cape glint at hip');
+            assert.equal(front[at(x,y+dy)],idleArm[at(x,y)],label+' fingers');
+          if(column===2&&path==='knight')assert.ok(cape[at(23,40)]<=1,'cape glint at hip');
         }
         // The eye and grille window follows the helmet through recoil.
         const [hx,hy]=n===96?(column?[2,1]:[-3,1]):
@@ -137,8 +161,12 @@ for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
         for(let y=21;y<=30;y++)for(let x=28;x<=42;x++){
           const k=at(x+hx,y+hy);
           if(helmet[k])assert.ok(!blade?.[k],label+' face '+x+','+y);
-          if(y<=23 && y>=22 && [33,34,40,41].includes(x))
+          if(y<=23 && y>=22 && [33,34,40,41].includes(x)){
+            const eye=path==='berserker'?[0xffb346ff,0xff5f1dff]:[0x93fff0ff,0x0ae6cfff];
+            assert.ok(eye.includes(helmet[k]),label+' eye color');
+            assert.ok(!front[k] && !blade?.[k],label+' covered eye');
             assert.equal(body[k],helmet[k],label+' eyes');
+          }
         }
         if(!wpn){
           assert.equal(blade,null);
@@ -146,7 +174,7 @@ for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
           return;
         }
         if(n===64&&column===5&&wpn===5){
-          assert.deepEqual(blade,idle[6].map((_,i)=>idle[6][i-5*64+6]||0),'upright Runeblade');
+          assert.deepEqual(blade,idleBlade.map((_,i)=>idleBlade[i-5*64+6]||0),'upright Runeblade');
         }
         const angle=(n===96?directions[column]:column===5&&wpn!==5?19:0)*Math.PI/180;
         let reach=-Infinity,tip,count=0;
@@ -168,6 +196,7 @@ function renderer(){
   const images=[],draws=[];
   class Image {
     set src(path){
+      this.path=path;
       const data=readFileSync(join(root,path));
       this.naturalWidth=data.readUInt32BE(16);
       this.naturalHeight=data.readUInt32BE(20);
@@ -197,7 +226,8 @@ test('only complete Knight outfits switch over, including after a cached legacy 
   const {run,images}=renderer();
   const legacy=run('outfitArt(player)');
   assert.ok(run('SPR[outfitArt(player)].rows'));
-  const missing=images.pop(),width=missing.naturalWidth;
+  const missing=images.splice(images.findIndex(i=>i.path.endsWith('/attack/helmet-4.png')),1)[0];
+  const width=missing.naturalWidth;
   images.forEach(image=>image.onload());
   missing.naturalWidth=1;
   missing.onload();
@@ -217,8 +247,10 @@ test('only complete Knight outfits switch over, including after a cached legacy 
     }
     for(const path of ['paladin','berserker']){
       const p={...player,path};
-      assert.ok(SPR[outfitArt(p)].rows);
-      assert.ok(SPR[outfitArt(p,true)].rows);
+      assert.ok(SPR[outfitArt(p)].knight);
+      assert.equal(SPR[outfitArt(p,true)].img.width,96);
+      assert.notEqual(outfitArt(p),outfitArt(player));
+      assert.notEqual(outfitArt(p),outfitArt(p,false,'daily'));
     }
     assert.notEqual(SPR['knight-weapon-0'].img,SPR.weapon.img);
     const key=outfitArt(player);
@@ -240,10 +272,11 @@ test('eight melee directions use one registered sprite, then return to idle at 2
     const effects=[];
     const ctx={save(){},translate(){},scale(){},restore(){},beginPath(){},stroke(){},
       arc(){effects.push('arc')},fillRect(){effects.push('impact')}};
+    for(const path of [null,'paladin','berserker'])
     for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++)
     for(const [x,y,col] of [[1,0,6],[-1,0,6],[0,-1,2],[0,1,5],
       [1,-1,3],[-1,-1,3],[1,1,4],[-1,1,4]]){
-      Object.assign(player,{arm,wpn});
+      Object.assign(player,{arm,wpn,path});
       meleeEffect={start:1000,x,y,tier:wpn};
       for(const [ms,want] of [[20,0],[120,col],[200,col===6?1:col]]){
         draws.length=0;
@@ -275,4 +308,53 @@ test('eight melee directions use one registered sprite, then return to idle at 2
     assert.equal(draws.at(-1)[0].column,0);
     assert.equal(draws.at(-1)[0].img.width,64);
   `);
+});
+
+test('each missing path sheet falls back as a whole without affecting other heroes',()=>{
+  const pieces=paths.slice(1).flatMap(id=>[...layout("knightKits.get('"+id+"').pieces")]);
+  assert.equal(pieces.length,18);
+  for(const name of pieces){
+    const {run,images}=renderer();
+    const missing=images.find(i=>i.path.endsWith('/knight/'+name+'.png'));
+    assert.ok(missing,name);
+    for(const image of images)if(image!==missing)image.onload();
+    const id=name.includes('paladin-')?'paladin':'berserker';
+    run(`
+      const path='${id}',other=path==='paladin'?'berserker':'paladin';
+      assert.ok(SPR[outfitArt(player)].knight);
+      assert.ok(SPR[outfitArt({...player,path:other})].knight);
+      for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++)
+        for(const swing of [false,true]){
+          const key=outfitArt({...player,path,arm,wpn},swing);
+          assert.ok(key.startsWith('outfit-'+path+'-') && SPR[key].rows);
+        }
+    `);
+    missing.onload();
+    run(`
+      const base=outfitArt(player);
+      player.path=path;
+      const chosen=outfitArt(player);
+      assert.ok(SPR[chosen].knight);
+      assert.notEqual(chosen,base);
+      player.path=other;
+      assert.notEqual(outfitArt(player),chosen);
+      player.path=path;
+      assert.equal(outfitArt(player),chosen);
+    `);
+  }
+});
+
+test('path cloth, plumes and front fur change shape independently of body translation',()=>{
+  for(const name of ['paladin-crest-masks','paladin-cape-masks',
+    'berserker-mane-masks','berserker-cape-masks','berserker-mantle']){
+    function shape(n,column){
+      const points=[];
+      cell(name,n,column).forEach((v,i)=>{if(v)points.push([i%n,Math.floor(i/n)])});
+      const [x,y]=points[0];
+      return points.map(([u,v])=>[u-x,v-y]);
+    }
+    const idle=shape(64,0);
+    for(const col of [2,3,4])assert.notDeepEqual(shape(64,col),idle,name);
+    for(const col of [0,1,6])assert.notDeepEqual(shape(96,col),idle,name);
+  }
 });
