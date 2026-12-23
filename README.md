@@ -12,7 +12,7 @@ Tap the speaker on the title screen, action bar or results panel, use the music 
 
 ## Controllers and custom keys
 
-Xbox, PlayStation, Switch and most other controllers work once you press a button. Move with the stick or d-pad, including diagonals. The bottom button takes stairs and selects, and the right button waits and goes back. On-screen labels switch to match whichever device you used last. Open **O → Controls** for the full layout.
+Xbox, PlayStation, Switch and most other controllers work once you press a button. Move with the stick or d-pad, including diagonals. The bottom button takes stairs and selects, and the right button waits and goes back. On-screen labels switch to match whichever device you used last. Open **O → Controls** for the full layout, or to choose the button names yourself if they do not match your controller.
 
 Change any key on the same screen. Picking a key that is in use swaps the two. Arrows, the numpad, Enter and Esc always work. Custom keys are saved in your browser for all profiles.
 

@@ -56,3 +56,16 @@ test('labels follow the last device and controller family',()=>{
     assert.equal(styleOfPad('Xbox Wireless Controller (Vendor: 045e)'),'xbox');
   `);
 });
+
+test('button names can be chosen, survive a reload and outlast a key reset',()=>{
+  const {run,store}=controls();
+  run(`usingPad=true;assert.equal(hint('Enter'),'A');
+    choosePadNames('sony');assert.equal(hint('Enter'),'Cross');assert.equal(hint('KeyI'),'Create');
+    choosePadNames('nonsense');assert.equal(padChoice,'sony');
+    rebind('KeyF','KeyX');resetBindings();`);
+  controls(store.get('emberfall_controls_v1')).run(`usingPad=true;
+    assert.equal(hint('Enter'),'Cross');assert.equal(commandOf('KeyF'),'KeyF');
+    padStyle=styleOfPad('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)');
+    assert.equal(hint('KeyI'),'Share');choosePadNames('auto');assert.equal(hint('KeyI'),'Share');`);
+  controls('{"padNames":"toString"}').run(`assert.equal(padChoice,'auto');`);
+});

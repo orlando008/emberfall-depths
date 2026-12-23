@@ -192,7 +192,9 @@ function pollGamepad(now) {
 const controlsPanel=document.getElementById('controls');
 const keyList=controlsPanel.querySelector('.keys'), padList=controlsPanel.querySelector('.pads');
 const keyStatus=controlsPanel.querySelector('[role=status]');
+const padNames=document.getElementById('padNames');
 let listening=null;
+padNames.onchange=()=>{ choosePadNames(padNames.value);showControls(); };
 
 function showControls(message='') {
   const focused=controlsPanel.contains(document.activeElement) && document.activeElement.dataset.command;
@@ -218,7 +220,10 @@ function showControls(message='') {
     return row;
   }));
   const pad=[...(navigator.getGamepads?.() || [])].find(p=>p?.connected);
-  controlsPanel.querySelector('.connected').textContent=pad?'Connected':'Press any button to connect';
+  controlsPanel.querySelector('.connected').textContent=!pad ? 'Press any button to connect' :
+    pad.mapping==='standard' ? 'Connected' :
+    'Connected with an unusual button layout. If buttons are mixed up, try Chrome or Edge.';
+  padNames.value=padChoice;
   keyStatus.textContent=message;
 }
 function openControls() {

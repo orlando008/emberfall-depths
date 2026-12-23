@@ -30,7 +30,7 @@ function readBindings() {
 }
 let bindings=readBindings();
 function saveBindings() {
-  try { localStorage.setItem(CONTROLS_KEY,JSON.stringify(bindings)); } catch {}
+  try { localStorage.setItem(CONTROLS_KEY,JSON.stringify({...bindings,padNames:padChoice})); } catch {}
 }
 // A key in use swaps with the old one, so every command always has a key.
 function rebind(command,code) {
@@ -60,10 +60,32 @@ const PAD_NAMES={
   sony:['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Create','Options'],
   nintendo:['B','A','Y','X','L','R','ZL','ZR','−','+']
 };
+// The PS4 controller has Share where the PS5 one has Create.
+PAD_NAMES.sony4=PAD_NAMES.sony.map((name,i)=>i===8?'Share':name);
 let usingPad=false, padStyle='xbox';
-const styleOfPad=id=>/054c|dualsense|dualshock|playstation|^wireless controller/i.test(id)?'sony':
+const styleOfPad=id=>/05c4|09cc|dualshock/i.test(id)?'sony4':
+  /054c|dualsense|playstation|^wireless controller/i.test(id)?'sony':
   /057e|joy-con|nintendo|switch pro/i.test(id)?'nintendo':'xbox';
-const padName=index=>PAD_NAMES[padStyle][index];
+// Drivers can disguise a controller as an Xbox one, so the names can be chosen.
+const PAD_CHOICES=['auto','xbox','sony','nintendo'];
+function readPadChoice() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(CONTROLS_KEY))?.padNames;
+    if (PAD_CHOICES.includes(saved)) return saved;
+  } catch {}
+  return 'auto';
+}
+let padChoice=readPadChoice();
+function choosePadNames(choice) {
+  if (!PAD_CHOICES.includes(choice)) return;
+  padChoice=choice;
+  saveBindings();
+}
+function padName(index) {
+  // Keep the PS4 name if that is the controller in use.
+  const style=padChoice==='auto' || (padChoice==='sony' && padStyle==='sony4') ? padStyle : padChoice;
+  return PAD_NAMES[style][index];
+}
 // The label for a command on whichever device was used last.
 function hint(command) {
   if (usingPad) {
