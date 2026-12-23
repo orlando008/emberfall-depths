@@ -193,7 +193,7 @@ for(const path of paths)for(let arm=0;arm<=4;arm++)for(let wpn=0;wpn<=5;wpn++){
 }
 
 function renderer(){
-  const images=[],draws=[];
+  const images=[],draws=[],fills=[];
   class Image {
     set src(path){
       this.path=path;
@@ -204,8 +204,8 @@ function renderer(){
     }
   }
   const context=vm.createContext({
-    Image,assert,draws,document:{createElement(){
-      const pen={drawImage(...args){draws.push(args)},fillRect(){}};
+    Image,assert,draws,fills,document:{createElement(){
+      const pen={drawImage(...args){draws.push(args)},fillRect(){fills.push(this.fillStyle)}};
       return {getContext:()=>pen};
     }}
   });
@@ -357,4 +357,46 @@ test('path cloth, plumes and front fur change shape independently of body transl
     for(const col of [2,3,4])assert.notDeepEqual(shape(64,col),idle,name);
     for(const col of [0,1,6])assert.notDeepEqual(shape(96,col),idle,name);
   }
+});
+
+test('Paladin regalia covers the main cloth, keeps the gold hem and preserves Original',()=>{
+  for(const size of [64,96])for(const piece of ['cape','crest']){
+    const name=(size===96?'attack/':'')+'paladin-'+piece+'-masks';
+    const {data,width}=sheet(name);
+    for(let col=0;col<width/size;col++){
+      let white=0,gold=0,main=0,light=0;
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        for(let row=0;row<4;row++){
+          const pixel=data.readUInt32BE(4*((row*size+y)*width+col*size+x));
+          if(!pixel)continue;
+          if(!row){
+            if(pixel===0xfffcf8ff)white++;
+            else if(pixel===0xf9b33cff || pixel===0xffe58bff)gold++;
+            else assert.equal(pixel,0x110f1dff);
+          }else{
+            assert.ok([0x7286aaff,0xa1b6d2ff,0xdeeaffff,0xfffcf8ff].includes(pixel));
+            if(row===2)main++;
+            if(row===3)light++;
+          }
+        }
+      }
+      assert.ok(white<=3 && main>light && light>0,name+' '+col);
+      assert.equal(gold>0,piece==='cape');
+    }
+  }
+  const {run,images}=renderer();
+  images.forEach(image=>image.onload());
+  run(`
+    player.path='paladin';
+    const drawPlanes=skin=>{
+      draws.length=fills.length=0;
+      outfitArt(player,false,skin);
+      const colors=skin==='classic'?[]:[paint.t,paint.e,paint.E];
+      assert.deepEqual([...fills],[...colors,...colors,'#fff']);
+      return draws.filter(([image])=>image.path?.includes('paladin-'));
+    };
+    const original=drawPlanes('classic'),tinted=drawPlanes('daily');
+    assert.deepEqual(original,tinted);
+    assert.ok(original.some(([image])=>image.path.endsWith('paladin-sun.png')));
+  `);
 });

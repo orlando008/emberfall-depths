@@ -115,7 +115,7 @@ Cape and plume files have four rows of disjoint alpha masks. Use the pose column
 | 128 | 192 | Mid | #c62540 |
 | 192 | 288 | Light | #ff5050 |
 
-For both paths row zero contains fixed-color pixels. Draw it directly to preserve outlines, the gold hem, white feather highlights and natural fur. Tint rows 1–3 with the dark, mid and light regalia colors. The Paladin starts with blue-gray shadows and white cloth (#7286aa, #a1b6d2, #deeaff). The Berserker uses the Knight’s crimson shades. Helmets, horns, eyes, front fur and the sunburst are independent of regalia.
+For both paths row zero contains fixed-color pixels. Draw it directly to preserve outlines, the gold hem, white feather highlights and natural fur. Tint rows 1–3 with the dark, mid and light regalia colors. The Paladin’s cape and crest store their original blue-gray and white pixels in those rows. Draw all four rows unchanged for Original. Colored looks use row 2 for broad cloth surfaces and row 3 for narrow highlights. Only three small white glints per piece can remain fixed in row zero. The Berserker uses the Knight’s crimson shades. Helmets, horns, eyes, front fur and the sunburst are independent of regalia.
 
 ## Runtime
 

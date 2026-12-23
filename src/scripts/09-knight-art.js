@@ -72,7 +72,6 @@ function knightOutfit(p,skin,frame,attackColumn) {
   const img=cnv(size),g=img.getContext('2d'),flash=cnv(size),mask=flash.getContext('2d');
   const colors=REGALIA[skin].colors;
   const tones=colors?['#110f1d',paint[colors[2]],paint[colors[1]],paint[colors[0]]]:
-                     id==='paladin'?['#110f1d','#7286aa','#a1b6d2','#deeaff']:
                      ['#110f1d','#721b35','#c62540','#ff5050'];
   for(const name of layers){
     const sheet=knightSheets.get(name);
@@ -83,10 +82,10 @@ function knightOutfit(p,skin,frame,attackColumn) {
     // Reuse the flash buffer while tinting. Local images can taint the
     // canvas, so all four passes operate on alpha via compositing only.
     tones.forEach((color,row)=>{
-      // Path row zero is painted in full color so the gold hem,
-      // natural fur and white glints never inherit the regalia tint.
-      if(row===0 && id!=='knight'){
-        g.drawImage(sheet,x,0,size,size,0,0,size,size);
+      // The Paladin's tint masks carry the original cloth colors too.
+      // Draw them verbatim in Original. Gold, fur and glints stay on row 0.
+      if((id==='paladin' && !colors) || (row===0 && id!=='knight')){
+        g.drawImage(sheet,x,row*size,size,size,0,0,size,size);
         return;
       }
       mask.globalCompositeOperation='copy';
