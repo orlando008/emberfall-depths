@@ -3846,7 +3846,7 @@ test('a distant tap walks up to an object and performs its legal diagonal intera
   `);
 });
 
-test('a level 2 invitation survives reload, defers once and leaves all six points available',()=>{
+test('the skill step follows the stat, survives reload and keeps a saved point',()=>{
   const store=memoryStorage();
   inputGame(store)(`
     gainXP(player.next);endTurn();
@@ -3865,8 +3865,10 @@ test('a level 2 invitation survives reload, defers once and leaves all six point
   inputGame(store,false)(`
     restoreRun(profile.run);syncMenu();
     assert.equal(menu,null);
+    // Each new point is offered once, and none are lost by saving them.
     while(player.lvl<7){
       gainXP(player.next);chooseUpgrade(0);syncMenu();
+      assert.equal(menu,'invite');key('KeyT');syncMenu();
       assert.equal(menu,null);
     }
     assert.equal(skillPoints(player),6);
@@ -3874,31 +3876,35 @@ test('a level 2 invitation survives reload, defers once and leaves all six point
   `);
 });
 
-test('opening Skills via T or the invitation is free and does not select a path',()=>{
-  for(const viaKey of [true,false])inputGame(memoryStorage())(`
-    gainXP(player.next);chooseUpgrade(1);syncMenu();
-    assert.equal(menu,'invite');
-    if(${viaKey})key('KeyT');else answerSkillInvite(true);
-    assert.equal(menu,'skills');assert.equal(skillPoints(player),1);
-    assert.equal(player.path,null);assert.equal(turn,0);
-    restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run);syncMenu();
-    assert.equal(menu,null);assert.equal(skillPoints(player),1);
+test('spending the last point closes the skill step in every mode and shows what was learned',()=>{
+  inputGame()(`
+    for(const args of [['knight','normal'],['mage','hard'],['rogue','nightmare'],['knight','normal','daily'],['mage','normal','endless']]){
+      startPlaying(...args);
+      const id=Object.keys(PATHS).find(k=>PATHS[k].hero===player.hero);
+      while(skillPoints(player))player.path?learnSkill('active'):(menu='skills',learnSkill(id));
+      menu=null;player.path=null;player.active=player.passive=player.mastery=0;player.lvl=1;spoils=[];
+      gainXP(player.next);chooseUpgrade(1);syncMenu();
+      assert.equal(menu,'invite');
+      const before=turn;
+      assert.ok(learnSkill(id));syncMenu();
+      assert.equal(menu,null);assert.equal(turn,before);
+      assert.equal(player.skillInvite,undefined);
+      assert.equal(spoils.at(-1).text[0],PATHS[id].name+'!');
+      assert.ok(validRun(JSON.parse(JSON.stringify(captureRun()))));
+    }
   `);
 });
 
-test('the skill invitation respects difficulty, challenges, learned paths and queued upgrades',()=>{
+test('the skill step waits for queued stats and stays open while points remain',()=>{
   inputGame()(`
-    for(const args of [['mage','hard'],['rogue','nightmare'],['knight','normal','daily'],['mage','normal','endless']]){
-      startPlaying(...args);gainXP(player.next);chooseUpgrade(0);syncMenu();
-      assert.equal(menu,null);
-    }
-    startPlaying();gainXP(player.next);learnSkill('paladin');chooseUpgrade(0);syncMenu();
-    assert.equal(menu,null);
     startPlaying();gainXP(53);endTurn();chooseUpgrade(0);syncMenu();
     assert.equal(menu,'level');assert.equal(turn,0);
     chooseUpgrade(1);syncMenu();
     assert.equal(menu,'invite');assert.equal(turn,1);
     assert.equal(skillPoints(player),2);
+    learnSkill('paladin');syncMenu();
+    assert.equal(menu,'invite');assert.equal(skillPoints(player),1);
+    assert.ok(validRun(JSON.parse(JSON.stringify(captureRun()))));
     const bad=JSON.parse(JSON.stringify(captureRun()));
     bad.player.skillInvite='yes';
     assert.equal(validRun(bad),false);

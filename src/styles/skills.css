@@ -1,7 +1,20 @@
-#menu.level {width:min(822px,calc(100vw - 24px))}
-#menu.level .body {display:grid;grid-template-columns: minmax(0, .88fr) minmax(0,1.12fr);gap:16px}
-#menu.level .choice {padding:10px;gap:8px}
-#menu.level .choice strong {font-size:18px}
+#menu .step {margin:0 0 10px;text-align:center;color:#8af4cd;font:bold 13px "Ember Numbers",monospace;letter-spacing:1px;text-transform:uppercase}
+#menu.level h3 {margin:8px 0;text-align:center}
+#menu.invite {width:min(540px,calc(100vw - 20px))}
+#menu.invite header {justify-content:center;background:radial-gradient(ellipse at bottom,#77402c,#241b30)}
+#menu.invite h2 {margin:0}
+#menu .tree.simple {padding:0;border:0;background:none}
+#menu .nodes.rootless {background:none;padding-top:10px}
+#menu .nodes.rootless::before {display:none}
+#menu .simple .fork {padding-top:0;background:none}
+#menu .simple .fork::before {display:none}
+#menu .simple .path {justify-content:flex-start;padding:10px 10px 12px;gap:4px}
+#menu .simple .path canvas {width:104px;height:104px}
+#menu .simple .path strong {font-size:20px}
+#menu .simple .path small {color:#ffe3a9;font-weight:bold}
+#menu .simple .path p {margin:4px 0 0;color:#d9e2f7;font-size:13px;font-weight:normal;line-height:1.4}
+#menu .simple .path[aria-pressed=true] {box-shadow:0 0 0 1px var(--hue),0 0 18px color-mix(in srgb,var(--hue) 40%,transparent)}
+#menu .simple .later {margin:12px 4px;color:#b8cae1;font-size:13px;line-height:1.4;text-align:center}
 #menu .tree {background:#0a1020;border:1px solid #49506a;border-radius:6px;padding:11px;box-sizing:border-box}
 #menu .tree-head,#menu .talent,#menu .study {display:flex;align-items:center;gap:7px}
 #menu .tree-head {justify-content:center;font:bold 17px "Ember Title",Georgia,serif;color:#ffe3a9}
@@ -33,19 +46,7 @@
 #menu .skill-info strong {color:var(--branch);display:block;margin-bottom:3px}
 #menu .learn,#menu .study {width:100%;justify-content:center}
 #menu .study {margin:9px 0;color:#a4f9db}
-#menu .bank {color:#9feacd;font-size:13px;line-height:1.45;text-align:center}
 @media (max-width:739px) {
-  #menu.level {width:min(462px,calc(100vw - 20px))}
-  #menu.level .body {display:block}
-  #menu.level .reward,#menu.level .stats {margin-bottom:5px}
-  #menu.level .choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  #menu.level .choice {padding:6px 2px;flex-direction:column;gap:3px;text-align:center;margin:0}
-  #menu.level .choice strong {font-size:14px}
-  #menu.level .choice span {font-size:11px}
-  #menu.level .choice canvas {width:28px;height:28px}
-  #menu.level .choice kbd {display:none}
-  #menu.level h3 {margin:8px auto;text-align:center}
-  #menu .bank {font-size:12px;margin:6px 0}
 }
 @media(max-width:460px),(max-height:700px) {
   #menu .tree {padding:7px}
@@ -54,4 +55,22 @@
   #menu .talent {font-size:12px;gap:4px;padding:3px}
   #menu .talent canvas {width:22px;height:22px}
   #menu .skill-info {min-height:0;font-size:12px}
+}
+@media (max-height:520px) {
+  #menu .step {margin-bottom:4px}
+  #menu.level .reward {margin-bottom:4px}
+  #menu.level h3 {margin:4px 0}
+  #menu.level .choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #menu.level .choice {padding:8px 4px;flex-direction:column;gap:3px;text-align:center;margin:0}
+  #menu.level,#menu.invite {width:min(680px,calc(100vw - 20px))}
+  #menu .simple .path {display:grid;grid-template-columns:64px 1fr;text-align:left;padding:6px;column-gap:8px;gap:1px 8px}
+  #menu .simple .path canvas {grid-row:1/4;width:64px;height:64px}
+  #menu .simple .path p {margin:0;font-size:12px;line-height:1.3}
+  #menu .simple .later {margin:6px}
+  #menu.invite .tree:not(.simple) {padding:4px 8px}
+  #menu.invite .tree:not(.simple) > :first-child {display:none}
+  #menu.invite .nodes.rootless {padding-top:2px;row-gap:12px}
+  #menu.invite .skill-info {min-height:0;margin:4px 0}
+  #menu.invite .body {padding-block:6px}
+  #menu.invite footer {padding-block:4px}
 }
