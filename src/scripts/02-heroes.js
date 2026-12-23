@@ -58,6 +58,16 @@ function awardEmbers(n) {
   profile.earned+=n;
   player.earned=(player.earned || 0)+n;
 }
+// Compare before and after an event to show what it paid. Achievements have
+// their own banner, so leave their Embers out.
+const purse=()=>({embers:profile.embers-(player.newFeats?.length || 0)*FEAT_EMBERS,timber:profile.town.wood});
+function payout(before) {
+  const now=purse(),embers=now.embers-before.embers,timber=now.timber-before.timber;
+  return {
+    text:[embers?'+'+embers+(embers===1?' Ember':' Embers'):'',timber?'+'+timber+' timber':''].filter(Boolean).join(' · '),
+    icons:[...(embers?['ember']:[]),...(timber?['timber']:[])]
+  };
+}
 // Never put an achievement or the daily first-clear prize in the repeat rate.
 const FEAT_EMBERS=2;
 function runRewards(p) {

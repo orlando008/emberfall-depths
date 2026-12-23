@@ -165,6 +165,7 @@ function advanceQuest(id) {
   if (q?.id!==id || q.progress>=CONTRACTS[id].goal) return;
   if (++q.progress===CONTRACTS[id].goal) {
     addMsg('Contract complete! Collect your reward at the Guild Hall.','#ffdf85');
+    spoil(player,'Contract complete!',0,null,'#ffdf85');
     sfx('achievement');
   }
 }

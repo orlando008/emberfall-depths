@@ -4005,3 +4005,43 @@ test('elites, mimics and sentinels show the same rewards they bank',()=>{
     assert.equal(r.potions,1);assert.equal(r.text,'+1 potion');
     hall(FLOOR);spoils=[];kill(spawn('goblin',5,5));assert.equal(spoils.length,0);`);
 });
+
+test('rewards outside combat announce exactly what they paid',()=>{
+  const run=game();
+  run(`
+    function visit(site,choice) {
+      hall(FLOOR);spoils=[];
+      const k=idx(4,5);map[k]=SITE;
+      const s={k,...site};dungeon.sites=[s];visitSite(k);
+      return chooseSite(s,choice);
+    }
+    player.potions=1;
+    const embers=profile.embers,wood=profile.town.wood,maps=player.scrollMap;
+    assert.ok(visit({kind:'rescue'},'rescue'));
+    assert.equal(profile.embers,embers+2);assert.equal(profile.town.wood,wood+1);assert.equal(player.scrollMap,maps+1);
+    assert.deepEqual(Array.from(spoils[0].text),['Scout rescued!','+2 Embers · +1 timber','+1 Scroll of Mapping']);
+    assert.deepEqual(Array.from(spoils[0].icon),['ember','timber','scrollMap']);
+
+    assert.ok(visit({kind:'shrine',fate:'blessing'},'shrine'));
+    assert.equal(spoils[0].text[1],'+2 ATK · +1 DEF');
+
+    hall(FLOOR);spoils=[];
+    const flask={x:3,y:5,kind:'potion'};items.push(flask);pickup(flask);
+    assert.equal(spoils[0].text,'+1 potion');assert.equal(spoils[0].icon,'potion');
+    map[idx(4,5)]=EMPTY_CHEST;
+    const ruby={x:4,y:5,kind:'ruby'};items.push(ruby);pickup(ruby);
+    assert.equal(spoils[1].text,'+1 '+GEMS.ruby.name);assert.equal(spoils[1].icon,null);
+  `);
+});
+
+test('a guardian shows its gold, potion, Embers and timber without counting achievements',()=>{
+  const run=game();
+  run(`hall(FLOOR);depth=3;spoils=[];player.potions=0;
+    const boss=spawn('warden',5,5);boss.boss=true;
+    const before=purse(),gold=player.gold;
+    kill(boss);
+    const got=payout(before),show=spoils.find(s=>s.text[0]==='Guardian defeated!');
+    assert.ok(player.newFeats.length>0);
+    assert.equal(show.text[1],'+'+(player.gold-gold)+' gold · +1 potion');
+    assert.equal(show.text[2],got.text);assert.match(got.text,/Ember.*timber/);`);
+});

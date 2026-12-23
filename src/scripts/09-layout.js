@@ -113,13 +113,18 @@ function drawMapLabels(view) {
   const firm=[...view.blocked,...view.critical,...buttons];
   for(const s of spoils){
     const x=(s.x+.5)*T-camX,y=(s.y+.5)*T-camY;
-    if(s.icon){
-      const box={x:x-T*.5,y:y-T*1.45,w:T,h:T};
+    const icons=[s.icon || []].flat().length,lines=[s.text].flat();
+    if(icons){
+      const w=T*(1+.85*(icons-1)),box={x:x-w/2,y:y-T*1.45,w,h:T};
       firm.push(box);blocked.push(box);
     }
-    const count=blocked.length;
-    label(s.text,x,y-(s.icon?T*1.45+17:T*.95),'#ffe2a0',15,true,firm);
-    firm.push(...blocked.slice(count));
+    // Stack upwards from the pictures so the first line ends on top.
+    const base=y-(icons?T*1.45+17:T*.95);
+    for(let i=lines.length-1;i>=0;i--){
+      const count=blocked.length;
+      label(lines[i],x,base-26*(lines.length-1-i),i||lines.length===1?'#ffe2a0':s.color,15,true,firm);
+      firm.push(...blocked.slice(count));
+    }
   }
   for(const {k,kind} of sites){
     const site=SITES[kind];

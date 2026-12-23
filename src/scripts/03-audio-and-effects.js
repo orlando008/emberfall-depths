@@ -145,8 +145,10 @@ function sfx(type) {
 let powerEffect=null, meleeEffect=null;
 // Presentation only. No callbacks, charges or pending moves live in a save.
 let heroStep=null, stairReveal=null, fallen=null, jackpot=null, spoils=[];
+// Pass arrays for several lines or pictures. They stay up a little longer.
 function spoil(m,text,coins,icon=null,color='#ffcf5c') {
-  spoils.push({type:m.type,x:m.x,y:m.y,text,coins,icon,color,start:performance.now()});
+  const long=Array.isArray(text) && text.length>1;
+  spoils.push({type:m.type,x:m.x,y:m.y,text,coins,icon,color,time:long?2600:1700,start:performance.now()});
   if (spoils.length>8) spoils.shift();
 }
 const openings = new Map();
