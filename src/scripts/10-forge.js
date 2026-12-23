@@ -61,7 +61,7 @@ function drawLoadout(body) {
   if(player.journey==='daily')panel.append(el('div','daily-rule',player.day+' · '+dailySummary()));
   const effects=gearBonuses();
   const extras=el('div','totals');
-  for (const [stat,label] of Object.entries({dodge:'Dodge',impact:'Crit damage',healing:'Potion HP',fortune:'Loot gold',skill:'Power (F)',ward:'Charge resist'})) {
+  for (const [stat,label] of Object.entries({dodge:'Dodge',impact:'Crit damage',healing:'Potion HP',fortune:'Loot gold',skill:'Power ('+hint('KeyF')+')',ward:'Charge resist'})) {
     const line=el('div');
     line.append(label,el('b','','+'+(effects[stat]+(stat==='skill' && player.companion==='owl'?1:0))+(['dodge','fortune'].includes(stat)?'%':'')));
     extras.append(line);
@@ -81,7 +81,7 @@ function drawLoadout(body) {
   if (menu==='pack') {
     const spec=heroOf();
     const powers=el('details','powers');
-    powers.append(el('summary','',spec.power+' · F'+(pathOf()?'   /   '+pathOf().power+' · R':'')),
+    powers.append(el('summary','',spec.power+' · '+hint('KeyF')+(pathOf()?'   /   '+pathOf().power+' · '+hint('KeyR'):'')),
       el('p','',spec.detail+' '+(cooldown()?cooldown()+' turns left.':'Ready.')));
     if (pathOf()) powers.append(el('p','',pathOf().detail+' '+(skillCooldown()?skillCooldown()+' turns left.':'Ready.')));
     if(player.companion){

@@ -12,7 +12,7 @@ function game(localStorage, start=true, clock=performance) {
     document: { getElementById: () => ({getContext() {return {}}}) },
     window: {}, addEventListener() {}, buttons: [], facing: 1, help: false
   });
-  for (const file of ['00-setup', '02-game-data', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-challenges', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '04-boss-rush',
+  for (const file of ['00-setup', '02-game-data', '02-controls', '02-regions', '02-loot', '02-equipment', '02-progression', '02-difficulty', '02-heroes', '02-skills', '02-living-dungeon', '02-town', '02-beyond', '02-challenges', '02-saves', '03-score', '03-synth', '03-audio-and-effects', '04-level-generation', '04-boss-rush',
     '05-visibility-and-pathing', '05-encounters', '05-powers', '05-skills', '06-gameplay', '08-update', '09-layout']) {
     const filename = join(__dirname, '../src/scripts', file + '.js');
     vm.runInContext(readFileSync(filename, 'utf8'), context, {filename});

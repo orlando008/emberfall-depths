@@ -32,9 +32,9 @@ function drawSkillTree(host) {
     const nodes=el('div','nodes');
     nodes.classList.add(preview===fork.firstChild.dataset.id?'left':'right');
     const options={
-      active:[path.upgrade,preview+'Icon','R',path.boost],
+      active:[path.upgrade,preview+'Icon',hint('KeyR'),path.boost],
       passive:[path.passive,'heart','Passive',path.trait],
-      mastery:[path.mastery,'star','F',path.finish]
+      mastery:[path.mastery,'star',hint('KeyF'),path.finish]
     };
     for (const [key,[name,image,kind]] of Object.entries(options)) {
       const rank=player[key], max=key==='mastery'?1:2;
@@ -58,7 +58,7 @@ function drawSkillTree(host) {
     info.append(el('strong','',title),el('div','',tip));
     let reason='';
     if (!root && !player.path) reason='Learn '+path.name+' first';
-    else if (root && player.path) reason='Learned · Press R or tap the ability';
+    else if (root && player.path) reason='Learned · Press '+hint('KeyR')+' or tap the ability';
     else if (mastery && !(player.active && player.passive)) reason='Requires both branches';
     else if (!root && player[selected]>=(mastery?1:2)) reason='Fully learned';
     else if (!points) reason=player.lvl<7 ? 'Next point at level '+(player.lvl+1) : 'All points spent';

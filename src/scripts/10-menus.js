@@ -192,10 +192,10 @@ function refreshMenu(message, item) {
       card.append(art(id),el('strong','',path.name),el('small','',path.power));
       portraits.append(card);
     }
-    body.append(portraits,el('p','','Compare paths for free. You can save your point and open Skills later with T.'));
+    body.append(portraits,el('p','','Compare paths for free. You can save your point and open Skills later with '+hint('KeyT')+'.'));
     const footer=el('footer');
     footer.append(control('Maybe later','',()=>answerSkillInvite(false)),
-      control('Open Skills  ·  T','primary',()=>answerSkillInvite(true)));
+      control('Open Skills  ·  '+hint('KeyT'),'primary',()=>answerSkillInvite(true)));
     dialog.append(body,footer);
   } else if (menu==='site') {
     drawSiteMenu(body,activeSite,message);

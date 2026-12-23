@@ -10,6 +10,12 @@ A small, dependency-free browser dungeon crawler. You can also download it and o
 
 Tap the speaker on the title screen, action bar or results panel, use the music button in the Hall, or press **O**. Press **M** to mute or restore all sound. The game starts audio on your first interaction and suspends it when the tab is hidden.
 
+## Controllers and custom keys
+
+Xbox, PlayStation, Switch and most other controllers work once you press a button. Move with the stick or d-pad, including diagonals. The bottom button takes stairs and selects, and the right button waits and goes back. On-screen labels switch to match whichever device you used last. Open **O → Controls** for the full layout.
+
+Change any key on the same screen. Picking a key that is in use swaps the two. Arrows, the numpad, Enter and Esc always work. Custom keys are saved in your browser for all profiles.
+
 Press **Alt+Enter** or tap the corner brackets on the title screen for fullscreen. The sound panel also has the fullscreen button, credits and version number. Fullscreen needs browser support, so the button is hidden where it is unavailable.
 
 Music and effects have separate volume controls. Open **Follow the game** to preview music by scene. Close the panel to return to the current scene. Tap **Knight**, **Rogue** or **Mage** to hear a hit and pickup. Use **Test warning** to check the attack signal over any track.
