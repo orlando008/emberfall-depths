@@ -58,9 +58,9 @@ Press **F** or tap the hero portrait on the action bar. A successful power costs
 
 ### Skill trees and powers
 
-Open the skill tree with **T**, the **Skills** button on the action bar, or **Inventory → Skills**. You earn one point per level from 2 through 7, in addition to the usual stat choice. Select a portrait or talent to preview it. Use the button below the tree to spend a point. Choosing a stat closes the level-up screen and saves any unused points.
+Open the skill tree with **T**, the **Skills** button on the action bar, or **Inventory → Skills**. You earn one point per level from 2 through 7, in addition to the usual stat choice. Select a portrait or talent to preview it. Use the button below the tree to spend a point. Unused points are saved.
 
-In a Normal campaign, after the level 2 stat choice, **Open Skills** or **T** lets you compare both paths for free. **Maybe later** keeps the point and dismisses the invitation for this run. If you already chose a path during level-up, the invitation is skipped.
+Leveling up takes one or two steps. First pick a stat. If you have a skill point, the next screen offers it: a choice of path at first, then the skill tree. **Save point** or **Esc** keeps it for later.
 
 Spending the first point locks in one specialization for this run. **F** keeps your class power. **R** or the second action button uses the new power. They recharge separately. Ranged powers need a visible target within the listed number of clear steps and prioritize foes preparing an attack.
 

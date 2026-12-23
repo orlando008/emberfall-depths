@@ -110,11 +110,10 @@ function chooseUpgrade(index) {
   const choice = levelOptions()[index];
   if (!choice) return;
   choice.apply(player);
-  const level=player.choices.shift().level;
-  // Queue the invitation behind any remaining stat choices and story pages.
-  if (level===2 && player.difficulty==='normal' && !player.journey && !player.path) {
-    player.skillInvite=true;
-  }
+  player.choices.shift();
+  // A level is two short steps: a stat, then a skill point if there is one.
+  // The second waits behind any remaining stat choices and story pages.
+  if (!player.choices.length && skillPoints(player)>0) player.skillInvite=true;
   sfx('magic');
   addMsg(choice.name + ' · ' + choice.effect, choice.color);
   if (!player.choices.length) {

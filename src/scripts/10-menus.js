@@ -48,7 +48,7 @@ function header(title, badge) {
   h.id = 'menuTitle';
   if (badge) head.append(art(badge));
   head.append(h);
-  if (menu !== 'level') {
+  if (menu !== 'level' && menu !== 'invite') {
     const purse = el('span','purse');
     purse.append(art('coin'), String(player.gold));
     const exit = control('×','exit',dismissMenu);
@@ -148,23 +148,38 @@ function drawShop(body) {
     body.append(row);
   }
 }
+// Name the steps only when this level has both.
+function levelStep(step,label) {
+  return el('p','step','Step '+step+' of 2 · '+label);
+}
 function drawLevel(body) {
   const choice = player.choices[0];
   const bonus = choice.level % 2 === 0 ? '  ·  +1 attack' : '';
-  body.append(el('div','reward','+6 maximum HP  ·  Health restored' + bonus),
-    stats(), el('h3','','Choose one upgrade'));
+  if (skillPoints(player)>0) body.append(levelStep(1,'Stat'));
+  body.append(el('div','reward','You gained +6 maximum HP' + bonus + '  ·  Healed'), el('h3','','Choose one upgrade'));
+  const now={Might:['ATK',pAtk()],Guard:['DEF',pDef()]};
   const choices=el('div','choices');
   levelOptions().forEach((option,i) => {
     const b = control('', 'row choice', () => {
       if (choice === player.choices[0]) chooseUpgrade(i);
     });
     b.style.setProperty('--accent',option.color);
-    const label = el('div','info');
-    label.append(el('strong','',option.name), el('span','',option.effect));
+    const label = el('div','info'), from=now[option.name];
+    label.append(el('strong','',option.name), el('span','',option.effect+(from?'  ·  '+from[0]+' '+from[1]+' → '+(from[1]+1):'')));
     b.append(art(option.icon),label,el('kbd','',String(i+1)));
     choices.append(b);
   });
-  body.append(choices,el('p','bank','Choose a stat to continue. Spend skill points here or later in your backpack.'));
+  body.append(choices);
+}
+function drawSkillStep(body) {
+  const points=skillPoints(player);
+  header(player.path ? 'Spend your skill point'+(points>1?'s':'') : 'Choose your path','star');
+  body.append(levelStep(2,'Skill'));
+  drawSkillTree(body,true);
+  const footer=el('footer');
+  footer.append(el('span','','Not sure? Open Skills any time.'),
+    control(points>1?'Save points':'Save point','',finishSkillStep));
+  dialog.append(body,footer);
 }
 function refreshMenu(message, item) {
   const previous = dialog.querySelector('.body');
@@ -177,26 +192,10 @@ function refreshMenu(message, item) {
     showChapter(body);
   } else if (menu === 'level') {
     header('Level ' + player.choices[0].level, 'star');
-    const statsPanel=el('div');
-    drawLevel(statsPanel);
-    body.append(statsPanel);
-    drawSkillTree(body);
+    drawLevel(body);
     dialog.append(body);
   } else if (menu==='invite') {
-    header('Skill point earned','star');
-    const portraits=el('div','paths');
-    for (const [id,path] of Object.entries(PATHS)) {
-      if (path.hero!==player.hero) continue;
-      const card=el('div','');
-      card.style.color=path.color;
-      card.append(art(id),el('strong','',path.name),el('small','',path.power));
-      portraits.append(card);
-    }
-    body.append(portraits,el('p','','Compare paths for free. You can save your point and open Skills later with '+hint('KeyT')+'.'));
-    const footer=el('footer');
-    footer.append(control('Maybe later','',()=>answerSkillInvite(false)),
-      control('Open Skills  ·  '+hint('KeyT'),'primary',()=>answerSkillInvite(true)));
-    dialog.append(body,footer);
+    drawSkillStep(body);
   } else if (menu==='site') {
     drawSiteMenu(body,activeSite,message);
   } else if (menu==='skills') {
@@ -228,9 +227,10 @@ function refreshMenu(message, item) {
   if (!dialog.open) dialog.showModal();
   body.scrollTop = menu==='story'?0:scroll;
   if(menu==='story')dialog.querySelector('.primary').focus({preventScroll:true});
+  if(menu==='invite')dialog.querySelector('.tree [aria-pressed=true]').focus({preventScroll:true});
 }
 function dismissMenu() {
-  if (menu==='invite') answerSkillInvite(false);
+  if (menu==='invite') finishSkillStep();
   else closeMenu();
 }
 dialog.addEventListener('cancel', e => {
@@ -239,7 +239,7 @@ dialog.addEventListener('cancel', e => {
   else if (menu !== 'level') dismissMenu();
 });
 dialog.addEventListener('click', e => {
-  if (e.target !== dialog || menu==='story' || menu === 'level') return;
+  if (e.target !== dialog || ['story','level','invite'].includes(menu)) return;
   const r = dialog.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dismissMenu();
 });

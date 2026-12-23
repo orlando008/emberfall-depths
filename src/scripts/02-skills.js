@@ -59,8 +59,7 @@ const skillCooldown = () => Math.max(0,(player.skillReady || 0)-turn);
 const freshSkills = () => ({path:null,active:0,passive:0,mastery:0,skillReady:0});
 const skillPoints = p => Math.min(6,p.lvl-1)-(p.path?1:0)-p.active-p.passive-p.mastery;
 function validSkills(p) {
-  if (p.skillInvite!==undefined && (p.skillInvite!==true || p.lvl<2 || p.path!==null ||
-      p.difficulty!=='normal' || p.journey)) return false;
+  if (p.skillInvite!==undefined && (p.skillInvite!==true || p.lvl<2)) return false;
   // Phase 6 runs have no skill fields. They receive all earned points on resume.
   if (Object.keys(freshSkills()).every(k=>p[k]===undefined)) return true;
   if (![p.active,p.passive].every(n=>validCount(n,2)) || !validCount(p.mastery,1)
@@ -68,20 +67,20 @@ function validSkills(p) {
   if (p.path===null) return !(p.active || p.passive || p.mastery || p.skillReady);
   return known(PATHS,p.path) && pathOf(p).hero===p.hero && (!p.mastery || (p.active && p.passive));
 }
-function answerSkillInvite(inspect) {
-  if (menu!=='invite' || !player.skillInvite) return;
+// Leave the skill step. Any unspent point stays available in the skill tree.
+function finishSkillStep() {
+  if (menu!=='invite') return;
   delete player.skillInvite;
-  if (inspect) openMenu('skills');
-  else closeMenu();
+  closeMenu();
   checkpoint();
 }
 
 function learnSkill(key) {
-  if (state!=='play' || !['level','skills'].includes(menu) || skillPoints(player)<1) return false;
+  if (state!=='play' || !['level','skills','invite'].includes(menu) || skillPoints(player)<1) return false;
   let name;
-  if (!player.path) {
+  const first=!player.path;
+  if (first) {
     if (!known(PATHS,key) || PATHS[key].hero!==player.hero) return false;
-    delete player.skillInvite;
     player.path=key;
     name=pathOf().name+' · '+pathOf().power;
   } else {
@@ -94,7 +93,10 @@ function learnSkill(key) {
   }
   sfx('magic');
   addMsg('Learned '+name+'.',pathOf().color);
-  checkpoint();
+  spoil(player,first ? [pathOf().name+'!',pathOf().power+' unlocked'] : name+' learned',0,
+    first || key==='active' ? player.path+'Icon' : key==='passive' ? 'heart' : 'star',pathOf().color);
+  if (menu==='invite' && skillPoints(player)<1) finishSkillStep();
+  else checkpoint();
   return true;
 }
 

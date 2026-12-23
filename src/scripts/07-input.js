@@ -36,7 +36,7 @@ addEventListener('keydown', e => {
   }
   if (menu==='invite' && ['KeyT','Escape','KeyG','KeyI'].includes(code)) {
     e.preventDefault();
-    if (!e.repeat) answerSkillInvite(code==='KeyT');
+    if (!e.repeat) finishSkillStep();
     return;
   }
   if (code==='KeyT' && (!menu || menu==='skills' || menu==='pack')) {
