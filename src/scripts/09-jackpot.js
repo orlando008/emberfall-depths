@@ -90,14 +90,13 @@ function drawJackpotCaption(now,view) {
     {x:(jackpot.x-.2)*T-camX,y:(jackpot.y-1.35)*T-camY,w:T*1.4,h:T*1.4});
 }
 
-// Elites, Mimics and Sentinels get a shorter show so the goblin stays special.
+// Every other reward gets a shorter show so the goblin stays special.
 // Several can fall at once. drawMapLabels adds the text beside the hits.
-const SPOIL_TIME=1700;
 function drawSpoils(now) {
   let kept=0;
   for (const s of spoils) {
     if (menu) s.start=now;
-    if (now-s.start<SPOIL_TIME) spoils[kept++]=s;
+    if (now-s.start<s.time) spoils[kept++]=s;
   }
   spoils.length=kept;
   if (menu) return;
@@ -106,7 +105,7 @@ function drawSpoils(now) {
     const age=(now-s.start)/1000,x=(s.x+.5)*T-camX,y=(s.y+.5)*T-camY;
     ctx.save();
     if (!still) {
-      if (age<.16) {
+      if (age<.16 && s.type in MON_SPR) {
         const p=age/.16,size=T*(1.1+.45*p);
         ctx.globalAlpha=1-p*p;
         ctx.drawImage(MON_SPR[s.type].flash,x-size/2,y-size*.58,size,size);
@@ -115,15 +114,17 @@ function drawSpoils(now) {
       glow(x,y,T*(.8+.9*easeOut(clamp(age/.3,0,1))),s.color,.6*clamp(1-age/.8,0,1));
       coinShower(age,x,y,heroX,heroY,s.coins,.25);
     }
-    if (s.icon) {
-      const rise=still?1:easeOut(clamp((age-.08)/.35,0,1)),home=still?0:clamp((age-1.2)/.28,0,1);
-      if (rise && home<1) {
-        const gx=x+(heroX-x)*home*home,top=y-T*.95*rise,gy=top+(heroY-top)*home*home;
-        ctx.globalAlpha=still?clamp((SPOIL_TIME/1000-age)/.3,0,1):1;
-        glow(gx,gy,T*.8*rise,s.color,.6);
-        icon(s.icon,gx,gy,Math.round(T*.8*rise*(1-.5*home)));
-      }
-    }
+    const icons=[s.icon || []].flat(),leave=s.time/1000-.5;
+    icons.forEach((name,i)=>{
+      // Several rewards rise side by side, then follow each other home.
+      const wait=i*.09,rise=still?1:easeOut(clamp((age-.08-wait)/.35,0,1)),home=still?0:clamp((age-leave-wait)/.28,0,1);
+      if (!rise || home===1) return;
+      const rest=x+(i-(icons.length-1)/2)*T*.85*rise;
+      const gx=rest+(heroX-rest)*home*home,top=y-T*.95*rise,gy=top+(heroY-top)*home*home;
+      ctx.globalAlpha=still?clamp((s.time/1000-age)/.3,0,1):1;
+      glow(gx,gy,T*.8*rise,s.color,.6);
+      icon(name,gx,gy,Math.round(T*.8*rise*(1-.5*home)));
+    });
     ctx.restore();
   }
 }

@@ -39,7 +39,10 @@ function descend() {
   if (journey==='rush')depth=RUSH_DEPTHS[RUSH_DEPTHS.indexOf(depth)+1];
   else if(depth===MAXD){player.cycle++;depth=11;}
   else depth++;
+  const before=purse();
   recordFloor();sfx('stairs');genLevel();
+  const paid=payout(before);
+  if (paid.text) spoil(player,paid.text,0,paid.icons,'#ffbd61');
   if (depth<MAXD && depth!==10) beginChapter();
   checkpoint();
   if (!soundOptions.reduced) stairReveal=performance.now();
@@ -66,7 +69,9 @@ function gainXP(n) {
 function kill(m) {
   const index=monsters.indexOf(m);
   if (index<0) return;
+  const before=purse();
   monsters.splice(index,1); player.kills++; recordKill(m);
+  const paid=payout(before);
   if (m.boss) fallen={type:m.type,x:m.x,y:m.y,start:performance.now()};
   if (m.type === "skeleton") dropSkeleton(m);
   // With motion on, the guardian itself breaks apart. Keep its sparks sparse.
@@ -88,6 +93,7 @@ function kill(m) {
   if ((m.type==='lich' && player.journey!=='rush') || (m.type==='eclipse' && player.journey!=='endless')) {
     const final=m.type==='eclipse';
     playFarewell(m.type);
+    if (paid.text) spoil({x:m.x,y:m.y},['Guardian defeated!',paid.text],0,paid.icons,'#ffd682');
     items.unshift({x:m.x,y:m.y,kind:final?'dawn':'amulet',seen:true});
     if (!final && storyRun(player)) addMsg('The Lich whispers, “'+LAST_WORDS+'”','#a2f9d8');
     addMsg(final?'The crown breaks! Pick up the Dawn Ember.':'Claim the Emerald Amulet to unlock the stairs.', '#7f7');
@@ -98,6 +104,9 @@ function kill(m) {
     const gold = depth * (bottle ? 8 : 12);
     player.gold += gold;
     if (bottle) player.potions++;
+    // The guardian has its own collapse, so leave the monster type out.
+    spoil({x:m.x,y:m.y},['Guardian defeated!','+'+gold+' gold'+(bottle?' · +1 potion':''),paid.text].filter(Boolean),20,
+      [...(bottle?['potion']:[]),...paid.icons],'#ffd682');
     if(player.journey==='rush'){
       sfx('seal');addMsg('Arena clear! Take the stairs to heal and improve your equipment.','#ffd682');
       return;
@@ -159,6 +168,11 @@ function attack(a, d, weakened=false) {
     else if (player.path==='pyro' && player.passive) inflict(d,'burn',2,player.passive);
   }
 }
+// An opened chest already lifts its contents out. Add the name to that.
+function showPickup(it,text,color) {
+  const chest=map[idx(it.x,it.y)]===EMPTY_CHEST;
+  spoil({x:it.x,y:it.y},text,0,chest?null:it.kind,color);
+}
 function pickup(it = itemAt(player.x, player.y)) {
   if (!it) return;
   items.splice(items.indexOf(it), 1);
@@ -167,13 +181,14 @@ function pickup(it = itemAt(player.x, player.y)) {
   if (isGem(it.kind)) {
     player.gems[it.kind]++;
     addMsg(GEMS[it.kind].name+' found · Socket it at the forge.',GEMS[it.kind].color);
+    showPickup(it,'+1 '+GEMS[it.kind].name,GEMS[it.kind].color);
     return;
   }
   switch (it.kind) {
     case 'gold': it.amt+=Math.round(it.amt*gearBonuses().fortune/100); player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
-    case 'potion': player.potions++; addMsg('You find a healing potion. ['+hint('Digit1')+'] to drink.', '#ff8a9a'); break;
-    case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. ['+hint('Digit2')+'] to read.', '#7ac0ff'); break;
-    case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. ['+hint('Digit3')+'] to read.', '#d890ff'); break;
+    case 'potion': player.potions++; addMsg('You find a healing potion. ['+hint('Digit1')+'] to drink.', '#ff8a9a'); showPickup(it,'+1 potion','#ff8a9a'); break;
+    case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. ['+hint('Digit2')+'] to read.', '#7ac0ff'); showPickup(it,'+1 Scroll of Mapping','#7ac0ff'); break;
+    case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. ['+hint('Digit3')+'] to read.', '#d890ff'); showPickup(it,'+1 Scroll of Teleport','#d890ff'); break;
     case 'amulet':
       player.amulet=true;
       unlock('amulet');sfx('seal');
@@ -188,6 +203,7 @@ function pickup(it = itemAt(player.x, player.y)) {
       const key='page'+depth;
       recordLore(key);travel=[];
       addMsg(CHRONICLES[key][0]+' · Read in Equipment or the Library.','#ffe498');
+      showPickup(it,'Lost page found','#ffe498');
       break;
     }
     case 'dawn': win();if(player.journey!=='rush')beginChapter();break;

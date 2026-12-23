@@ -218,9 +218,11 @@ function enterEvent() {
     player.poison=0;
     restoreHealth(8);
     player.readyTurn=player.skillReady=0;
+    spoil(player,'Healed · Powers ready',0,null,'#85ffcd');
     addMsg('A warm wind heals you and readies both powers.','#85ffcd');
   } else {
     player.scrollTele++;
+    spoil(player,['Lost pack found','+1 Scroll of Teleport'],0,'scrollTele','#ffce7c');
     addMsg('A lost pack holds a Scroll of Teleport.','#ffce7c');
   }
   sfx('spring');
@@ -267,14 +269,19 @@ function chooseSite(site,choice) {
     player.gems[gem]++;
     cue='seal';
     recordLore('puzzle');
+    spoil({x,y},['Secret passage opened!','+1 '+GEMS[gem].name],0,gem,GEMS[gem].color);
     message='Secret passage opened! +1 '+GEMS[gem].name+'.';
   } else if (choice!==kind) return false;
   else if (kind==='rescue') {
     if (!player.potions) return false;
     player.potions--;
+    const before=purse();
     awardEmbers(2);
     gainTimber(1);recordLore('scout');advanceQuest('aid');
     player.scrollMap++;
+    const paid=payout(before);
+    spoil({x,y},['Scout rescued!',paid.text,'+1 Scroll of Mapping'],0,[...paid.icons,'scrollMap'],SITES.rescue.color);
+    cue='gold';
     message='Scout rescued! +2 Embers and a Scroll of Mapping.';
   } else if (kind==='shrine') {
     dungeon.aura=site.fate;
@@ -284,6 +291,8 @@ function chooseSite(site,choice) {
       restoreHealth(player.maxhp);
     }
     message=cursed?'Health restored. Cursed! +2 melee damage taken this floor.':'Blessed! +2 ATK and +1 DEF this floor.';
+    spoil({x,y},cursed?['Health restored','Cursed: +2 melee damage taken']:['Blessed this floor','+2 ATK · +1 DEF'],0,
+      cursed?'heart':['weapon','armor'],cursed?'#ff7298':SITES.shrine.color);
     cue=cursed?'curse':'blessing';
   } else if (kind==='duel') {
     const m=spawn('sentinel',x,y);
@@ -350,11 +359,12 @@ function hoardLabel(it) {
 }
 function specialReward(m) {
   if (m.type==='mimic') {
-    const it=m.hoard,shown=floats.length;
+    const it=m.hoard,shown=floats.length,shows=spoils.length;
     let gold=5*depth;
     if (it) {
       items.push(it);
       pickup(it);
+      spoils.length=Math.min(spoils.length,shows);
     }
     player.gold+=gold;
     if (it?.kind==='gold') {
