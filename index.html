@@ -34,9 +34,10 @@
 <link rel="stylesheet" href="src/styles/challenges.css">
 <link rel="stylesheet" href="src/styles/settings.css">
 <link rel="stylesheet" href="src/styles/credits.css">
+<link rel="stylesheet" href="src/styles/controls.css">
 </head>
 <body>
-<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero or resume a run. V to visit Emberfall between runs. P to save and exit. F for class power. T for skill tree. R for specialization power. O for audio and motion options. M to mute. Alt+Enter for fullscreen. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
+<canvas id="c" aria-label="Emberfall Depths. Enter to choose a hero or resume a run. V to visit Emberfall between runs. P to save and exit. F for class power. T for skill tree. R for specialization power. O for audio and motion options. M to mute. Alt+Enter for fullscreen. Change keys under Controls in options. Controllers are supported. Move with WASD, arrows, or click. Move into enemies to attack, or into doors, chests, barrels, fountains and cracked walls to interact. Press I or G for inventory. Move into the merchant to trade."></canvas>
 <dialog id="hall" aria-label="Hall of Heroes"></dialog>
 <dialog id="village" aria-labelledby="villageTitle">
   <header>
@@ -81,10 +82,39 @@
     <button id="testEffects">Test warning</button>
   </footer>
   <div class="about">
+    <button id="openControls">Controls</button>
     <button id="fullscreen">Fullscreen</button>
     <button id="openCredits">Credits</button>
     <span class="version"></span>
   </div>
+</dialog>
+<dialog id="controls" aria-labelledby="controlsTitle">
+  <header>
+    <h2 id="controlsTitle">Controls</h2>
+    <button id="closeControls" aria-label="Close controls">×</button>
+  </header>
+  <div class="columns">
+    <section aria-labelledby="keysTitle">
+      <h3 id="keysTitle">Keyboard</h3>
+      <div class="keys"></div>
+      <p class="note">Arrows and numpad always move. Enter takes the stairs and Esc closes a panel.</p>
+    </section>
+    <section aria-labelledby="padTitle">
+      <h3 id="padTitle">Controller</h3>
+      <p class="connected"></p>
+      <label class="names">Button names
+        <select id="padNames">
+          <option value="auto">Automatic</option>
+          <option value="xbox">Xbox</option>
+          <option value="sony">PlayStation</option>
+          <option value="nintendo">Switch</option>
+        </select>
+      </label>
+      <div class="pads"></div>
+      <p class="note">Move into enemies to attack and into objects to use them.</p>
+    </section>
+  </div>
+  <footer><span role="status"></span><button id="resetKeys">Reset keys</button></footer>
 </dialog>
 <dialog id="credits" aria-labelledby="creditsTitle">
   <header>
@@ -113,6 +143,7 @@
 <script src="src/scripts/01-hero-art.js"></script>
 <script src="src/scripts/01-path-art.js"></script>
 <script src="src/scripts/02-game-data.js"></script>
+<script src="src/scripts/02-controls.js"></script>
 <script src="src/scripts/02-regions.js"></script>
 <script src="src/scripts/02-loot.js"></script>
 <script src="src/scripts/02-equipment.js"></script>
@@ -165,6 +196,7 @@
 <script src="src/scripts/10-backups.js"></script>
 <script src="src/scripts/10-settings.js"></script>
 <script src="src/scripts/10-release.js"></script>
+<script src="src/scripts/10-gamepad.js"></script>
 <script src="src/scripts/11-game-loop.js"></script>
 </body>
 </html>

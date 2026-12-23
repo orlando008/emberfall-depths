@@ -171,9 +171,9 @@ function pickup(it = itemAt(player.x, player.y)) {
   }
   switch (it.kind) {
     case 'gold': it.amt+=Math.round(it.amt*gearBonuses().fortune/100); player.gold += it.amt; addMsg(`You pick up ${it.amt} gold.`, '#f2c94c'); floatT(player.x, player.y, '+' + it.amt + 'g', '#f2c94c'); break;
-    case 'potion': player.potions++; addMsg('You find a healing potion. [1] to drink.', '#ff8a9a'); break;
-    case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. [2] to read.', '#7ac0ff'); break;
-    case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. [3] to read.', '#d890ff'); break;
+    case 'potion': player.potions++; addMsg('You find a healing potion. ['+hint('Digit1')+'] to drink.', '#ff8a9a'); break;
+    case 'scrollMap': player.scrollMap++; addMsg('You find a Scroll of Mapping. ['+hint('Digit2')+'] to read.', '#7ac0ff'); break;
+    case 'scrollTele': player.scrollTele++; addMsg('You find a Scroll of Teleport. ['+hint('Digit3')+'] to read.', '#d890ff'); break;
     case 'amulet':
       player.amulet=true;
       unlock('amulet');sfx('seal');
@@ -208,8 +208,8 @@ function onEnter() {
     addMsg(`Spikes shoot from the floor! You take ${dmg} damage.`, '#f77');
   }
   if (map[k] === STAIRS) addMsg(stairsSealed() ? sealHint() :
-    player.journey==='daily' && depth===3?'Press Enter or tap Finish to complete the daily challenge.':
-    'Stairs lead down. Press [Enter] to descend.', '#ffd24a');
+    player.journey==='daily' && depth===3?'Press '+hint('Enter')+' or tap Finish to complete the daily challenge.':
+    'Stairs lead down. Press ['+hint('Enter')+'] to descend.', '#ffd24a');
 }
 function breakObstacle(x, y) {
   player.bx = x - player.x; player.by = y - player.y; player.bt = 1;

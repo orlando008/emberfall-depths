@@ -25,7 +25,7 @@ const CONTRACTS={
 };
 const COMPANIONS={
   fox:{name:'Pip the fox',effect:'Heals 2 HP every third kill.',rank:1},
-  owl:{name:'Vale the owl',effect:'Adds 1 damage to each class power hit (F).',rank:2}
+  owl:{name:'Vale the owl',effect:'Adds 1 damage to each class power hit.',rank:2}
 };
 const BLESSINGS={
   life:{name:'Blessing of Life',effect:'+3 starting and maximum HP',cost:3,rank:1},

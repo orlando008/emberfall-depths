@@ -126,6 +126,12 @@ function action(code){
  if(code==='help'){help=!help;return}
  window.dispatchEvent(new KeyboardEvent('keydown',{code}))
 }
+// Corner labels are tight, so PlayStation face buttons use their symbols.
+const PAD_MARKS={Cross:'✕',Circle:'○',Square:'□',Triangle:'△'};
+function keyMark(command,x,y,color){
+ const name=hint(command),mark=PAD_MARKS[name];
+ type(mark||name,x,y+(mark?1:0),color,mark?17:name.length>3?10:12,'left',mark?'Arial,sans-serif':mono);
+}
 function slot(x,y,s,j,small,onStairs){
  const key=['Digit1','Digit2','Digit3',onStairs?'Enter':'Space'][j];
  const name=['potion','scrollMap','scrollTele'][j],count=[player.potions,player.scrollMap,player.scrollTele][j];
@@ -135,9 +141,10 @@ function slot(x,y,s,j,small,onStairs){
  if(j<3){
   if(count)glow(x+s/2,y+s/2,s*.46,['#ff515b','#3f96f8','#c657ff'][j],.35);
   ctx.globalAlpha=count?1:.5;icon(name,x+s*.49,y+s*.47,s*.83);ctx.globalAlpha=1;
-  type(j+1,x+8,y+11,gold,12);
+  keyMark(key,x+7,y+11,gold);
   type(count,x+s-8,y+s-12,count?'#ffffff':mutedInk,15,'right')
  }else{
+  if(usingPad)keyMark(key,x+7,y+11,gold);
   type(onStairs?'↓':'Ⅱ',x+s/2,y+s*.4,gold,small?18:24,'center',serif);
   type(onStairs?(stairsSealed()?'Sealed':player.journey==='daily' && depth===3?'Finish':'Down'):'Wait',x+s/2,y+s*.72,milk,small?11:13,'center',sans)
  }
@@ -221,7 +228,10 @@ function drawHUD(now,view){
   type(help?'Close  ×':'Controls  ?',x+57,y+22,milk,14,'center',sans);
   sound(x+123,y,42);
   if(help){
-   const lines=[['Inventory','I / G / hero panel'],['Move','WASD / arrows / numpad'],['Diagonal','Q E Z C'],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait','Space'],['Use item','1 / 2 / 3'],['Powers / skills','F + R / T'],['Descend','Enter'],['Save & exit','P'],['Options / mute','O / M']];
+   const h=hint,ways=(...ids)=>ids.map(h).join(' ');
+   const lines=usingPad ? [['Move','Stick or d-pad'],['Attack / use','Move into target'],['Wait',h('Space')],['Use item',[1,2,3].map(n=>h('Digit'+n)).join(' / ')],
+     ['Class power',h('KeyF')],['Specialization',h('KeyR')],['Skill tree',h('KeyT')],['Descend',h('Enter')],['Inventory',h('KeyI')],['Save & exit','In the inventory'],['Options / controls',h('KeyO')]] :
+     [['Inventory',h('KeyI')+' / hero panel'],['Move',ways('KeyW','KeyA','KeyS','KeyD')+' / arrows'],['Diagonal',ways('KeyQ','KeyE','KeyZ','KeyC')],['Attack / use','Move into target'],['Travel','Click a tile'],['Wait',h('Space')],['Use item',[1,2,3].map(n=>h('Digit'+n)).join(' / ')],['Powers / skills',h('KeyF')+' + '+h('KeyR')+' / '+h('KeyT')],['Descend','Enter'],['Save & exit',h('KeyP')],['Options / mute',h('KeyO')+' / '+h('KeyM')]];
    const left=VW-pad-298,top=y-274;
    panel(left,top,298,263);buttons.push({x:left,y:top,w:298,h:263,code:'help'});
    lines.forEach(([k,v],i)=>{type(k,left+18,top+21+22*i,gold,14,'left',sans);type(v,VW-pad-18,top+21+22*i,milk,13,'right')})
@@ -297,7 +307,7 @@ function drawTitle(now){
    type('Tap a tile to move, attack or interact',x,y+bh*.95+59,mutedInk,13,'center',sans,false,VW*.9);
  }else{
    type('Claim the Amulet on depth 10. Bring the Dawn Ember home from depth 25.',x,y+bh*.97,milk,miniSize+2,'center',serif,true,VW*.94);
-   type('Enter for Hall of Heroes    ·    WASD or arrows to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
+   type(hint('Enter')+' for Hall of Heroes    ·    '+(usingPad?'Stick or d-pad':'WASD or arrows')+' to move    ·    Move into enemies or objects to interact',x,y+bh*1.49,mutedInk,miniSize-1,'center',sans,true,VW*.94)
  }
  sound(VW-55,13,42);
  titleDetails();
@@ -357,7 +367,7 @@ function powerSlot(x,y,s) {
   icon(outfitArt(player),x+s/2,y+s*.42,s*.74);
   ctx.globalAlpha=1;
   if (left) type(left,x+s/2,y+s*.45,milk,17,'center');
-  type('F',x+6,y+10,spec.color,11);
+  keyMark('KeyF',x+6,y+10,spec.color);
   type(spec.short,x+s/2,y+s*.79,spec.color,s<55?10:12,'center',sans,true,s-10);
 }
 
@@ -371,7 +381,7 @@ function skillSlot(x,y,s) {
   icon(path?player.path+'Icon':'star',x+s/2,y+s*.43,s*.58);
   ctx.globalAlpha=1;
   if (left) type(left,x+s/2,y+s*.44,milk,17,'center');
-  type(path?'R':'T',x+6,y+10,color,11);
+  keyMark(path?'KeyR':'KeyT',x+6,y+10,color);
   type(path?.short || 'Skills',x+s/2,y+s*.79,color,s<55?10:12,'center',sans,true,s-8);
   if (points) {
     diamond(x+s-5,y+4,12,'#62f2c8');

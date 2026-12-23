@@ -62,7 +62,7 @@ townCanvas.onclick=e=>{
 village.addEventListener('keydown',e=>{
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.repeat && e.code==='Enter') {e.preventDefault();return;}
-  const dir=KEYS[e.code];
+  const dir=KEYS[commandFor(e)];
   if (dir && (!dir[0] || !dir[1])) {
     e.preventDefault();e.stopPropagation();
     const here=townRoute.at(-1) || townHero, [dx,dy]=dir;

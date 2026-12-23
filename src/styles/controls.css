@@ -1,0 +1,47 @@
+#controls {
+  box-sizing:border-box;width:min(720px,calc(100vw - 26px));max-width:none;
+  max-height:calc(100dvh - 26px);padding:0;overflow:auto;
+  background:linear-gradient(#1b253e,#0b1222);color:#ffe8c5;
+  border-radius:6px;border:1px solid #e9b569;box-shadow:0 0 0 3px #2b1d26,0 0 0 4px #ac804c,0 18px 70px #000a;
+  font:15px "Ember Body",Arial,sans-serif;scrollbar-color:#98784c #0a1226
+}
+#controls::backdrop {background:#010310c9;backdrop-filter:blur(4px)}
+#controls header {
+  position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 16px;
+  background:linear-gradient(115deg,#442937,#201d31);border-bottom:1px solid #77543d
+}
+#controls h2 {margin:0 auto 0 0;font:bold 23px "Ember Title",Georgia,serif;color:#ffd692}
+#controls h3 {margin:0 0 6px;font:bold 19px "Ember Title",Georgia,serif;color:#ffcf82}
+#controls button {
+  border:1px solid #6c7496;background:#1d2942;color:#fff0d1;font:bold 14px "Ember Body",Arial,sans-serif;
+  min-height:40px;cursor:pointer;border-radius:4px;padding:6px 11px;touch-action:manipulation
+}
+#controls button:focus-visible,#controls button:hover {outline:2px solid #ffc977}
+#controls #closeControls {font-size:20px;width:40px}
+#controls .columns {display:grid;grid-template-columns:1.15fr 1fr;gap:18px 26px;padding:16px 20px}
+#controls .bind {display:flex;align-items:center;gap:10px;min-height:34px;border-bottom:1px solid #31405c}
+#controls .bind span {margin-right:auto}
+#controls .bind button {min-width:86px;min-height:30px;padding:3px 9px;margin:2px 0;font:bold 16px "Ember Numbers",monospace}
+#controls .bind button.changed {border-color:#78ede0;color:#a9fff0}
+#controls .bind button[aria-pressed=true] {background:#8c3b20;border-color:#ffb660}
+#controls .names {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+#controls select {
+  border:1px solid #6c7496;background:#1d2942;color:#fff0d1;font:bold 14px "Ember Body",Arial,sans-serif;
+  min-height:36px;padding:4px 8px;border-radius:4px;cursor:pointer
+}
+#controls select:focus-visible {outline:2px solid #ffc977}
+#controls kbd {font:bold 16px "Ember Numbers",monospace;color:#ffe4a1}
+#controls .note {color:#cbdaef;font-size:13px;margin:8px 0 0;line-height:1.4}
+#controls .connected {color:#78ede0;font-size:13px;margin:0 0 6px}
+#controls footer {
+  position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 20px;
+  background:#090f1e;border-top:1px solid #655036
+}
+#controls footer span {flex:1;min-height:20px;color:#ffdf9c}
+@media (max-width:600px) {
+  #controls .columns {grid-template-columns:1fr;padding:14px}
+  #controls footer {padding:8px 14px}
+}
+/* A controller has no pointer, so keep its place obvious in every panel. */
+:root.pad dialog :focus {outline:3px solid #ffd479;outline-offset:1px;box-shadow:0 0 14px #ffb347a0}
+:root.pad dialog canvas:focus {outline-offset:-3px}

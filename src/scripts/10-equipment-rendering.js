@@ -65,5 +65,5 @@ function packButton(x, y, small) {
   buttons.push({x, y, w, h:42, code:'KeyI'});
   panel(x, y, w, 42, hot);
   icon('pack', x+21, y+21, 31);
-  if (!small) type('Pack  I', x+67, y+22, milk, 14, 'center', sans);
+  if (!small) type(hint('KeyI').length<3 ? 'Pack  '+hint('KeyI') : 'Pack', x+67, y+22, milk, 14, 'center', sans);
 }

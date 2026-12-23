@@ -2,6 +2,7 @@
 // ================= Loop =================
 let lastT = performance.now();
 function frame(now) {
+  pollGamepad(now);
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingEnabled = false;
   if (village.open) drawVillage(now);

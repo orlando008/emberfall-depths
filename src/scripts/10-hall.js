@@ -145,7 +145,7 @@ function heroCards(body) {
     b.append(portrait,bio);
     cards.append(b);
   }
-  body.append(cards,el('p','hint','Pick a hero with 1–3 or tap a card. Open skills with T. Choose a path at level 2.'));
+  body.append(cards,el('p','hint',(usingPad?'Move to a hero and select it.':'Pick a hero with 1–3 or tap a card.')+' Open skills with '+hint('KeyT')+'. Choose a path at level 2.'));
 }
 
 function legacyRows(body) {
