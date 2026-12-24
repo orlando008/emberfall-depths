@@ -505,7 +505,7 @@ test('each guardian seals its stairs, rewards victory and leaves the Amulet to t
       player.x = end.cx; player.y = end.cy;
       descend();
       assert.equal(depth, d);
-      turn = 6; endTurn();
+      boss.awake = true;turn = 6; endTurn();
       assert.equal(summons, 0);
       assert.equal(castingEnemy(), boss);
       const {gold, potions} = player;
@@ -524,7 +524,7 @@ test('each guardian seals its stairs, rewards victory and leaves the Amulet to t
     monsters = [lich];
     player.x = lich.x; player.y = lich.y+1;
     items = [{x:lich.x, y:lich.y, kind:'gold', amt:5}];
-    turn = 6; endTurn();
+    lich.awake = true;turn = 6; endTurn();
     assert.equal(summons, 1);
     kill(lich);
     while (menu === 'level') chooseUpgrade(0);
@@ -4069,5 +4069,50 @@ test('characters and props are drawn from the far row to the near one',()=>{
     drawPlayer=()=>order.push('hero');drawMonster=m=>order.push(m.type);
     drawWorld(0,{sprites:[],critical:[]});
     assert.deepEqual([...order],['barrel','rat','hero','merchant','skeleton']);
+  `);
+});
+
+test('a guardian keeps its door clear, wakes with a roar and chases only while hurt',()=>{
+  inputGame()(`
+    for(const d of [3,6,9,10,13,25]){
+      depth=d;genLevel();closeMenu();
+      const boss=floorBoss(),a=boss.arena,post=[boss.x,boss.y];
+      const distance=m=>Math.max(Math.abs(m.x-player.x),Math.abs(m.y-player.y));
+      monsters=[boss];traps.clear();hazards.clear();items=[];
+      player.maxhp=player.hp=9999;
+      // Cut a straight hall into the west side of the chamber.
+      for(let y=a.y-1;y<=a.y+a.h;y++)map[idx(a.x-1,y)]=WALL;
+      for(let x=a.x;x<a.x+a.w;x++)for(let y=a.y;y<a.y+a.h;y++)if(map[idx(x,y)]!==STAIRS)map[idx(x,y)]=FLOOR;
+      for(let n=1;n<=4;n++)map[idx(a.x-n,a.cy)]=FLOOR;
+      const stand=x=>{player.x=player.rx=x;player.y=player.ry=a.cy;};
+      stand(a.x-1);
+      for(let i=0;i<9;i++)endTurn();
+      assert.ok(vis[idx(boss.x,boss.y)]);
+      assert.deepEqual([boss.x,boss.y],post);assert.equal(boss.cast,undefined);
+      assert.equal(player.hp,9999);
+      // The first step inside earns a roar, not a hit.
+      stand(a.x);endTurn();
+      assert.ok(boss.awake);assert.deepEqual([boss.x,boss.y],post);
+      assert.equal(player.hp,9999);
+      for(let i=0;i<6;i++)endTurn();
+      assert.ok(distance(boss)<=2);
+      // Backing out sends it home, so the threshold is free again.
+      stand(a.x-3);
+      for(let i=0;i<8;i++)endTurn();
+      assert.ok(Math.hypot(boss.x-a.cx,boss.y-a.cy)<=1);
+      // A shot from the hall brings it to the door until it calms down.
+      stand(a.x-3);boss.hp-=5;
+      const before=distance(boss);endTurn();endTurn();endTurn();
+      assert.ok(distance(boss)<before || boss.cast || boss.slow);
+      for(let i=0;i<14;i++)endTurn();
+      assert.ok(Math.hypot(boss.x-a.cx,boss.y-a.cy)<=1);
+    }
+    // A sleeping, calm or angry guardian saves like any other.
+    startPlaying();depth=3;genLevel();closeMenu();
+    const boss=floorBoss();
+    for(const state of [{},{awake:true,lastHP:20,angry:3}]){
+      Object.assign(boss,state);
+      assert.ok(validRun(JSON.parse(JSON.stringify(captureRun()))));
+    }
   `);
 });

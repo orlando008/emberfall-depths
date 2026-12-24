@@ -244,7 +244,7 @@ The encounter panel shows health below the warning. The minimap keeps the region
 
 Red tiles with exclamation marks show where a special attack will land **after your next turn**. A warning at your hero’s feet means you are standing on a targeted tile. Automatic travel stops when the warning appears. Move off the marked tiles or kill the attacker. Use **Q**, **E**, **Z** or **C** for diagonal steps, or tap a neighboring tile. Taking time to think or opening the backpack costs no turns.
 
-When a boss first comes into view, its entrance interrupts automatic travel. You can act immediately. A skull marks sealed stairs. Guardians on depths 3, 6, 9, 13, 16, 19 and 22 remove the seal and award a potion plus 8 gold per depth. Well-stocked campaign heroes receive 12 gold per depth instead, as shown in [Campaign supplies](#campaign-supplies). On depth 10 you must pick up the Amulet after defeating the Lich. Stand on the stairs and press **Enter** or tap **Down**.
+When a boss first comes into view, its entrance interrupts automatic travel. It holds the middle of its chamber until you step inside or wound it. On entering you get one free turn while it roars. If you back out, it returns to the middle, though wounding it from the hall draws it to the door for a few turns. A skull marks sealed stairs. Guardians on depths 3, 6, 9, 13, 16, 19 and 22 remove the seal and award a potion plus 8 gold per depth. Well-stocked campaign heroes receive 12 gold per depth instead, as shown in [Campaign supplies](#campaign-supplies). On depth 10 you must pick up the Amulet after defeating the Lich. Stand on the stairs and press **Enter** or tap **Down**.
 
 ### Regional hazards
 

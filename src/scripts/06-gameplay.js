@@ -349,6 +349,7 @@ function monstersAct() {
     if (vis[idx(m.x, m.y)]) m.aware = 20; else if (m.aware > 0) m.aware--;
     if (m.type==='treasure') { flee(m); continue; }
     if (m.cast) { resolveStrike(m); continue; }
+    if (guardianWaits(m)) continue;
     const skill = MON[m.type].skill;
     if (skill && !charging && turn >= (m.readyAt ?? 0) && vis[idx(m.x,m.y)] && strikeTiles(m,skill).length) {
       charging = m;
@@ -357,6 +358,7 @@ function monstersAct() {
     if (m.slow && turn % 2) continue;
     const dx = Math.sign(player.x - m.x), dy = Math.sign(player.y - m.y);
     const adj = Math.max(Math.abs(player.x - m.x), Math.abs(player.y - m.y)) === 1 && canStep(m.x, m.y, dx, dy);
+    if (!adj && returnToPost(m)) continue;
     if (m.aware > 0) {
       if (m.type === 'lich' && summonDue(turn)) {
         const spots = DIRS.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => summonSpace(x,y));
