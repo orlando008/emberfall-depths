@@ -85,6 +85,40 @@ function insideArena(m,x,y) {
   return !r || (x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h);
 }
 
+// A guardian holds the middle of its chamber so the hero can get through the
+// door. Stepping inside wakes it, and its roar gives one more turn to move.
+// A wound also wakes it, and anger brings it to the doorway for a while.
+function guardianWaits(m) {
+  if (!m.boss || !m.arena) return false;
+  const inside=insideArena(m,player.x,player.y), hurt=m.hp<(m.lastHP??m.maxhp);
+  m.lastHP=m.hp;
+  if (!m.awake) {
+    if (!inside && m.hp===m.maxhp) return true;
+    m.awake=true;
+    if (inside && m.hp===m.maxhp && player.journey!=='rush') {
+      travel=[];
+      sfx('warning');
+      burst(m.x,m.y,realm().color,16);
+      floatT(m.x,m.y-.4,'Roar!','#ffab70');
+      addMsg(`The ${m.name.replace(/^The /,'')} roars as you enter!`,'#ffab70');
+      return true;
+    }
+  }
+  if (inside || !hurt) m.angry=inside ? 0 : Math.max(0,(m.angry||0)-1);
+  else m.angry=4;
+  return false;
+}
+// With the hero outside, a calm guardian walks back and leaves the door clear.
+function returnToPost(m) {
+  if (!m.boss || !m.arena || m.angry || insideArena(m,player.x,player.y)) return false;
+  const {cx,cy}=m.arena, far=(x,y)=>Math.hypot(x-cx,y-cy);
+  const step=DIRS.map(([a,b])=>[a,b,far(m.x+a,m.y+b)])
+    .filter(([a,b])=>canStep(m.x,m.y,a,b) && !monsterAt(m.x+a,m.y+b))
+    .sort((a,b)=>a[2]-b[2])[0];
+  if (far(m.x,m.y)>1 && step && step[2]<far(m.x,m.y)) { m.x+=step[0];m.y+=step[1]; }
+  return true;
+}
+
 function hazardHit(damage, label, color, kind=realm().hazard) {
   player.hp -= damage;
   if (player.hp<=0) player.felledBy=kind==='spores' ? 'poison' : label.toLowerCase();

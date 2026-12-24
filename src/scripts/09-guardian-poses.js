@@ -7,7 +7,7 @@ const guardianFrames=new WeakMap();
 function guardianPose(m,now) {
   const base=MON_SPR[m.type];
   // The Lich summons on a schedule instead of targeting damage tiles.
-  const summoning=m.type==='lich' && summonDue(turn+1) && !m.stunned &&
+  const summoning=m.type==='lich' && (m.awake || !m.arena || player.journey==='rush') && summonDue(turn+1) && !m.stunned &&
     !m.effects?.stun && !m.effects?.freeze && DIRS.some(([x,y])=>summonSpace(m.x+x,m.y+y));
   const key=summoning ? m : m.cast;
   if(!key || m.hp<=0)return base;
