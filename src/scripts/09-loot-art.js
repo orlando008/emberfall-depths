@@ -49,7 +49,6 @@ SPR.anvil=sprite(['.........ssssssc.','scccccccswwwwwws.','.scbbbbbcccccccb.','.
 const uniqueArt={
   dawnwall:[['..YY......YY..','.YssYy..yYssY.','YwsssYyyYssscY','YssssswwssssbY','.YssswYYwsscY.','..sswYEEYwsc..','..ssYEwwEYcc..',
     '..sswYEEYwcb..','..ssswYYwscb..','..yssswwsscy..','..yYssssscYy..','..YyssssccyY..','..cYyYYYYyYb..','...cs.cc.sb...'],{E:'#ffd257'}],
-  redledger:[['.wR....y....Rw.','wHRr..oYo..rRHw','wHRRr.omo.rRRHw','wHRRRrfmfrRRRHw','wHRRRRfmfRRRRHw','wHRRRrfmfrRRRHw','wHRRr.omo.rRRHw','wHRr...m...rRHw','.wR....o....Rw.','.......m.......','.......o.......','.......m.......','.......o.......','......yYy......','.......y.......'],{}],
   secondshadow:[['...VVVV.......','..VpPpV..pp...','..vPppv.pvv...','..vPpv..pv..p.','..vPpv.pvv.p..','..vEPv..vvp...','..vPppv.v.....',
     '.vPpppPvvv....','.vPPppppPPvv..','.vppppppppPPv.','.kvvvvvvvvvvk.','..k.kkk.kkk...'],{E:'#5effe0'}],
   splitstring:[['..oh.oh.oh.....','..nh.nh.nh.....','..nh.nh.nh..oh.','..nhonhonh.nh..','..nnhnhnhnnhh..','..onnnnnnnhh...','..monnnnnnh....','...monnnno.....','.EeeeeeeeeeeE..','...lLLGLLl.....','...lLLGLLl.....','..lLLLGLLLl....','..yYYYYYYYy....','..lllllllll....'],{}],
@@ -65,3 +64,46 @@ const uniqueArt={
     '..bbbbbbbbbbb.','E.tTTTTTTTTt.E','.eE........Ee.','...eeEEEEee...'],{}]
 };
 for (const [id,[rows,pal]] of Object.entries(uniqueArt)) SPR['unique-'+id]=sprite(rows,pal,20);
+
+// Red Ledger is drawn larger: talons, a slit eye, a torn cloth and four
+// glowing tally marks cut into the blade.
+SPR['unique-redledger']=sprite([
+  '..............abb.................................',
+  '................aabbbb............................',
+  '..................aaabbb..........bc..............',
+  '....................aaaddd......bbac..............',
+  '.....................aeedff...bbbaa...............',
+  '...............b......eegfff.bbbaac...............',
+  '................aabb...gggffbbbaaac...............',
+  '..................aedd..hhhhhbaaac................',
+  '...................eefffhiiihhaac.................',
+  '....................ggffijjjihhc..................',
+  '.....................gkijllmjif...................',
+  '......................kijlmmlifk..................',
+  '......................gijmmljikkk.................',
+  '......................ggijjjjkkdkk................',
+  '.....nooooooooppp..hhhqgiiiiigrddkk...............',
+  '........nnnnnnooopphhffstttggrrrrddkk...........bb',
+  '..............nnooppffkku.ttrrrrrrjddkkkkk..kvwwbb',
+  '..............ppnopookkgg..grrrrrlrrdlddkkkkkvwwb.',
+  '............oooonqooongg....grrrxrrrxrddjyyddvwwb.',
+  '.........ooo...zqqsonn.......grlrrrxrrrlddrjvwwbb.',
+  '..ooooooo.....hqqssun........ggrrrlrrrxrddlrvwwb..',
+  '.nnnn.........zqssu...........grrjrrrxrrrxrvwwwb..',
+  '.............zzqsuu...........ggrrrrxrrrxervawbb..',
+  '............zzqqugt............grrrlrrrxeevaabb...',
+  '...........uzqqs...............grrjrrrleevaaab....',
+  '..........zuqqu................grrrrrjeevvaabb....',
+  '.........uzuqs.................ggrrreeevvaabb.....',
+  '........zuqqs..................ggreeeevaaabb......',
+  '.......zzuqu...................ggeeevvaaabb.......',
+  '.....hzzqus....................ggevvaaaabb........',
+  '...hhqqqqu.....................vvvaaaaAbb.........',
+  '.ffhqqsss......................aaaaaaAA...........',
+  'fffxqssug......................aaaAAAA............',
+  'kkllxsuut.....................AAAAAA..............',
+  'kkllllkk......................AAA.................',
+  'ggjjjgkk..........................................',
+  'ggggggg...........................................',
+  'ggtttt............................................'
+],{a:'#7f7f9c',b:'#ffffff',c:'#4a4560',d:'#c92a32',e:'#650f24',f:'#ffd05a',g:'#9a5522',h:'#fff3b8',i:'#3a1118',j:'#ff5a24',k:'#d9922f',l:'#ffb03a',m:'#1a0510',n:'#8f1826',o:'#cf2f34',p:'#f2604a',q:'#6b3a3a',r:'#951a2a',s:'#452430',t:'#5a2c1c',u:'#27141c',v:'#1f0614',w:'#b9c0d4',x:'#fff6c0',y:'#ee4b3c',z:'#935848',A:'#eef4fb'},52);

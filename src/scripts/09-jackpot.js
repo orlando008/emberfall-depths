@@ -138,7 +138,7 @@ function drawDiscovery(now) {
   if (age*1000>=DISCOVERY_TIME) {discovery=null;return;}
   const color=RARITIES[5].color,x=(player.rx+.5)*T-camX,y=(player.ry+.5)*T-camY;
   const rise=still?1:easeOut(clamp(age/.4,0,1)),fade=clamp((DISCOVERY_TIME/1000-age)/.4,0,1);
-  const gy=y-T*1.35*rise,size=T*1.05*rise;
+  const gy=y-T*1.5*rise,size=T*1.7*rise;
   ctx.save();
   ctx.globalAlpha=fade;
   glow(x,gy,T*1.5*rise,color,.75);
@@ -160,7 +160,7 @@ function drawDiscoveryCaption(now,view) {
   const pop=soundOptions.reduced?1:easeOut(clamp(age/.25,0,1));
   const w=Math.min(330,VW-20),h=88;
   const x=clamp((player.rx+.5)*T-camX,w/2+10,VW-w/2-10);
-  const above=(player.ry-1.5)*T-camY-h/2;
+  const above=(player.ry-1.9)*T-camY-h/2;
   const y=above>h/2+8 ? above : clamp((player.ry+1.6)*T-camY+h/2,h/2+8,view.sy-h/2-8);
   ctx.save();
   ctx.globalAlpha=Math.min(pop,clamp((DISCOVERY_TIME/1000-age)/.4,0,1));
@@ -171,5 +171,5 @@ function drawDiscoveryCaption(now,view) {
   type(spec.tag,0,23,milk,15,'center',sans,true,w-24);
   ctx.restore();
   buttons.push({x:x-w/2,y:y-h/2,w,h,code:'KeyG'});
-  view.blocked.push({x:x-w/2,y:y-h/2,w,h},{x:(player.rx-.2)*T-camX,y:(player.ry-1.5)*T-camY,w:T*1.4,h:T*1.4});
+  view.blocked.push({x:x-w/2,y:y-h/2,w,h},{x:(player.rx-.2)*T-camX,y:(player.ry-1.9)*T-camY,w:T*1.4,h:T*1.8});
 }

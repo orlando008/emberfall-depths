@@ -234,7 +234,7 @@ function drawWorld(now,view){
    }
    if((now/1700+k*.3)%1<.23)spark(u+T*.24,v-T*.27,4,col);
   }
-  drawSprite(SPR[gear?gearArt(it):it.kind],{rx:it.x,ry:it.y},['amulet','dawn'].includes(it.kind)?1.12:.87,Math.sin(now/310+k)*T*.04);
+  drawSprite(SPR[gear?gearArt(it):it.kind],{rx:it.x,ry:it.y},it.unique?1.15:['amulet','dawn'].includes(it.kind)?1.12:.87,Math.sin(now/310+k)*T*.04);
   if(gear)rankGems(it,u,v+T*.35,Math.max(4,T*.15));
   ctx.globalAlpha=1;
  }
