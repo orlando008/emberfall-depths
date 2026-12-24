@@ -91,12 +91,66 @@ function drawStairReveal(now) {
  }
  ctx.restore();
 }
+// Characters are taller than a tile. A prop just below one stands nearer to
+// the viewer, so it waits and is drawn over that character's feet.
+const TALL_PROPS=new Set([CHEST,EMPTY_CHEST,SITE,MERCHANT,BARREL,FOUNTAIN,DRY_FOUNTAIN]);
+const overlapsFeet=(actor,x,y)=>y>actor.ry && y-actor.ry<1.5 && Math.abs(x-actor.rx)<1.3;
+// A floating marker would land on someone standing directly above its prop.
+const markerBlocked=(x,y)=>[player,...monsters].some(a=>y>a.ry && y-a.ry<1.5 && Math.abs(x-a.rx)<.6 && (a===player || vis[idx(a.x,a.y)]));
+function openProgress(k,now){
+ const fx=openings.get(k);
+ return interactive(map[k])?0:fx?clamp((now-fx.start)/270,0,1):1;
+}
+function drawProp(k,sx,sy,now){
+ const t=map[k];
+ if(t===CHEST || t===EMPTY_CHEST)drawChest(sx,sy,k,now,openProgress(k,now));
+ if(t===SITE)drawSite(siteAt(k),sx,sy,now);
+ if(k===dungeon.mimic && vis[k] && (soundOptions.reduced || now%2800<430)){
+  for(const dx of [.41,.59])rect(sx+T*dx,sy+T*.49,Math.max(2,T*.06),3,'#ff3867');
+ }
+ if(t===MERCHANT)drawMerchant(sx,sy,k,now);
+ if(t===BARREL || t===SPLINTERS)drawBarrel(sx,sy,k);
+ if(t===FOUNTAIN || t===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
+}
+function drawMonster(m,now,view){
+ const flying=['bat','wraith','lich','watcher','drake','rivet','siren','moth','scribe','oracle','flare','eclipse'].includes(m.type),s=m.boss?1.53:m.type==='sentinel'?1.37:m.type==='rat'?.94:1.11;
+ const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
+ const bob=soundOptions.reduced?0:flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
+ if(m.elite)glow(u,v,T*.77,ELITES[m.elite].color,.54);
+ if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
+ if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
+ const sprite=m.type==='skeleton'?skeletonPose(m,Math.round(T*s)):m.boss?guardianPose(m,now):m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type];
+ const flip=m.type==='skeleton' ? skeletonFrames && !soundOptions.reduced && m.bt>0 && m.bx<0 : m.type==='rat' && player.x>m.x;
+ drawSprite(sprite,m,s,m.cast?0:bob,flip);
+ if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)),view);
+ const box={x:u-s*T/2,y:v-T*(m.boss?1.08:.88),w:s*T,h:T*(m.boss?1.8:1.5)};
+ (m.boss?view.critical:view.sprites).push(box);
+ if(!m.boss && m.hp<m.maxhp){
+   const width=T*.75,y=v-T*(m.type==='treasure'?1:.73);
+   rect(u-width/2-2,y-2,width+4,8,'#0e0817');rect(u-width/2,y,width,4,'#452236');
+   rect(u-width/2,y,width*m.hp/m.maxhp,4,'#ff5653')
+ }
+ markSpecial(m,u,v);
+}
+function drawPlayer(now,view){
+ if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
+ if(player.bt&&player.bx)facing=player.bx;
+ if(player.companion){
+  const bob=soundOptions.reduced?0:Math.sin(now/230)*T*.035;
+  const u=(player.rx+.5)*T-camX-facing*T*.46,v=(player.ry+.5)*T-camY;
+  icon(player.companion,u,v+(player.companion==='fox' ? .22 : -.44)*T+bob,T*.48);
+ }
+ drawEquippedHero(now);
+ view.critical.push({x:(player.rx-.27)*T-camX,y:(player.ry-.52)*T-camY,w:T*1.54,h:T*1.72});
+}
 function drawWorld(now,view){
  prepareArt();
  drawVista(now);
  ctx.save();
  if(shake&&!soundOptions.reduced)ctx.translate(Math.sin(now*1.3)*shake*.45,Math.cos(now*.65)*shake*.45);
- const lights=[];
+ const lights=[], scene=[];
+ const actors=monsters.filter(m=>vis[idx(m.x,m.y)]);
+ if(state!=='dead')actors.push(player);
  const x0=Math.max(0,Math.floor(camX/T)),y0=Math.max(0,Math.floor(camY/T)-1);
  const x1=Math.min(W-1,Math.floor((camX+VW)/T)),y1=Math.min(H-1,Math.floor((camY+VH)/T)+1);
  foundation(x0,y0,x1,y1);
@@ -105,27 +159,19 @@ function drawWorld(now,view){
   const k=idx(x,y);if(!seen[k])continue;
   const sx=x*T-camX,sy=y*T-camY,t=tiles[k]||stone(x,y);
   ctx.drawImage(t.img,sx,sy-T/2,T,T*1.5);
-  if(map[k]===DOOR || map[k]===OPEN_DOOR || map[k]===CHEST || map[k]===EMPTY_CHEST){
-    const fx=openings.get(k);
-    const progress=interactive(map[k])?0:fx?clamp((now-fx.start)/270,0,1):1;
-    if(map[k]===DOOR || map[k]===OPEN_DOOR)drawGate(sx,sy,k,progress);
-    else drawChest(sx,sy,k,now,progress);
-  }
-  if(map[k]===SITE)drawSite(siteAt(k),sx,sy,now);
+  if(map[k]===DOOR || map[k]===OPEN_DOOR)drawGate(sx,sy,k,openProgress(k,now));
   if(vis[k]){
     if(map[k]===STAIRS)view.critical.push({x:sx,y:sy,w:T,h:T});
     if(interactive(map[k]))view.sprites.push({x:sx-2,y:sy-T*.5,w:T+4,h:T*1.55});
   }
-  if(k===dungeon.mimic && vis[k] && (soundOptions.reduced || now%2800<430)){
-    for(const dx of [.41,.59])rect(sx+T*dx,sy+T*.49,Math.max(2,T*.06),3,'#ff3867');
-  }
-  if(map[k]===MERCHANT)drawMerchant(sx,sy,k,now);
-  if(map[k]===BARREL || map[k]===SPLINTERS)drawBarrel(sx,sy,k);
-  if(map[k]===FOUNTAIN || map[k]===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
+  const a=vis[k]?Math.min(.68,Math.pow(Math.hypot(x-player.rx,y-player.ry)/8.6,2)*.8):.78;
+  // Farther props stay under the floor's shade, which would not reach them later.
+  if(a<.12 && TALL_PROPS.has(map[k]) && actors.some(m=>overlapsFeet(m,x,y)))
+    scene.push({y,draw:()=>drawProp(k,sx,sy,now)});
+  else drawProp(k,sx,sy,now);
   if(map[k]===CRACKED_WALL && vis[k])drawCrack(sx,sy,k,now);
   if(hazards.has(k))drawHazard(sx,sy,k,now);
   if(trapFound.has(k))icon('trap',sx+T/2,sy+T*.68,T);
-  const a=vis[k]?Math.min(.68,Math.pow(Math.hypot(x-player.rx,y-player.ry)/8.6,2)*.8):.78;
   if(a>.005){
    ctx.globalAlpha=a;
    const h=t.raised?T*.375:0;
@@ -192,40 +238,11 @@ function drawWorld(now,view){
   ctx.globalAlpha=1;
  }
  drawDanger(view);
- for(const m of monsters){
-  if(!vis[idx(m.x,m.y)])continue;
-  const flying=['bat','wraith','lich','watcher','drake','rivet','siren','moth','scribe','oracle','flare','eclipse'].includes(m.type),s=m.boss?1.53:m.type==='sentinel'?1.37:m.type==='rat'?.94:1.11;
-  const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
-  const bob=soundOptions.reduced?0:flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
-  if(m.elite)glow(u,v,T*.77,ELITES[m.elite].color,.54);
-  if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
-  if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
-  const sprite=m.type==='skeleton'?skeletonPose(m,Math.round(T*s)):m.boss?guardianPose(m,now):m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type];
-  const flip=m.type==='skeleton' ? skeletonFrames && !soundOptions.reduced && m.bt>0 && m.bx<0 : m.type==='rat' && player.x>m.x;
-  drawSprite(sprite,m,s,m.cast?0:bob,flip);
-  if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)),view);
-  const box={x:u-s*T/2,y:v-T*(m.boss?1.08:.88),w:s*T,h:T*(m.boss?1.8:1.5)};
-  (m.boss?view.critical:view.sprites).push(box);
-  if(!m.boss && m.hp<m.maxhp){
-    const width=T*.75,y=v-T*(m.type==='treasure'?1:.73);
-    rect(u-width/2-2,y-2,width+4,8,'#0e0817');rect(u-width/2,y,width,4,'#452236');
-    rect(u-width/2,y,width*m.hp/m.maxhp,4,'#ff5653')
-  }
-  markSpecial(m,u,v);
- }
  if(fallen)drawFallen(now);
  if(skeletonFalls.has(monsters))drawBoneFalls(now);
- if(state!=='dead'){
-  if(Math.abs(player.x-player.rx)>.03)facing=Math.sign(player.x-player.rx);
-  if(player.bt&&player.bx)facing=player.bx;
-  if(player.companion){
-   const bob=soundOptions.reduced?0:Math.sin(now/230)*T*.035;
-   const u=(player.rx+.5)*T-camX-facing*T*.46,v=(player.ry+.5)*T-camY;
-   icon(player.companion,u,v+(player.companion==='fox' ? .22 : -.44)*T+bob,T*.48);
-  }
-  drawEquippedHero(now);
-  view.critical.push({x:(player.rx-.27)*T-camX,y:(player.ry-.52)*T-camY,w:T*1.54,h:T*1.72});
- }
+ for(const m of actors)scene.push({y:m.ry,draw:()=>m===player?drawPlayer(now,view):drawMonster(m,now,view)});
+ // Farthest first. The hero comes last in a shared row.
+ for(const thing of scene.sort((a,b)=>a.y-b.y))thing.draw();
  drawPower(now);
 
  // Angle a short slash along the attacker's actual lunge.

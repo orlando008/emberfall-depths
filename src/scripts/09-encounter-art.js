@@ -126,7 +126,7 @@ function drawSite(site,x,y,now) {
   const wave=soundOptions.reduced?0:Math.sin(now/380+k);
   glow(u,v,T*.91,color,.29+wave*.06);
   icon(kind,u,v-T*.08,T*1.14);
-  if (!vis[k]) return;
+  if (!vis[k] || markerBlocked(k%W,k/W|0)) return;
   const top=y-T*.28+wave*2;
   diamond(u,top,T*.29,'#080b20');
   diamond(u,top,T*.21,color);

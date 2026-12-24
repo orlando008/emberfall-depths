@@ -4051,3 +4051,23 @@ test('a guardian shows its gold, potion, Embers and timber without counting achi
     assert.equal(show.text[1],'+'+(player.gold-gold)+' gold · +1 potion');
     assert.equal(show.text[2],got.text);assert.match(got.text,/Ember.*timber/);`);
 });
+
+test('characters and props are drawn from the far row to the near one',()=>{
+  const run=game();
+  run('globalThis.Image=class {addEventListener() {}};cv.addEventListener=()=>{}');
+  run(readFileSync(join(__dirname,'../src/scripts/09-world-rendering.js'),'utf8').replace("'use strict';",''));
+  run(`
+    const {x,y}=player, order=[], none=()=>{};
+    Object.assign(globalThis,Object.fromEntries('prepareArt drawVista foundation glow rect diamond sconce icon drawDanger drawPower drawTreasure drawSpoils drawJackpot drawDangerMarks'.split(' ').map(n=>[n,none])));
+    for(const n of ['save','restore','translate','drawImage'])ctx[n]=none;
+    globalThis.tiles={};globalThis.stone=()=>({});globalThis.lamps=new Set();
+    globalThis.fallen=null;globalThis.skeletonFalls=new Set();
+    monsters.length=items.length=0;hazards.clear();trapFound.clear();map.fill(FLOOR);map[idx(x,y+1)]=MERCHANT;map[idx(x+1,y-1)]=BARREL;
+    spawn('skeleton',x-1,y+1);spawn('rat',x-1,y);
+    vis.fill(1);seen.fill(1);T=32;VW=W*T;VH=H*T;camX=camY=0;
+    drawMerchant=()=>order.push('merchant');drawBarrel=()=>order.push('barrel');
+    drawPlayer=()=>order.push('hero');drawMonster=m=>order.push(m.type);
+    drawWorld(0,{sprites:[],critical:[]});
+    assert.deepEqual([...order],['barrel','rat','hero','merchant','skeleton']);
+  `);
+});

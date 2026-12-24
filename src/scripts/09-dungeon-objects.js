@@ -282,6 +282,7 @@ function drawMerchant(x, y, k, now) {
   const cx = x + T/2;
   if (vis[k]) glow(cx, y + T*.36, T*.9, '#ffad41', .33);
   icon('merchant', cx, y + T*.45, T*1.12);
+  if (markerBlocked(k % W, k/W | 0)) return;
   const cy = y - T*.22 + (vis[k] ? Math.sin(now/300)*T*.045 : 0);
   glow(cx, cy, T*.44, '#ffb744', .4);
   icon('coin', cx, cy, T*.43);
