@@ -13,7 +13,7 @@ function frame(now) {
     const view=playLayout();
     drawWorld(now,view);
     if (state === 'dead' || state === 'win') drawEnd(now);
-    else { drawHUD(now,view); drawJackpotCaption(now,view); drawMapLabels(view); }
+    else { drawHUD(now,view); drawJackpotCaption(now,view); drawDiscoveryCaption(now,view); drawMapLabels(view); }
   }
   syncMenu();
   if (menu==='story') drawChapter(now);

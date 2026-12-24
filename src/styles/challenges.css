@@ -1,4 +1,4 @@
-#hall nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#hall nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #hall nav button {padding:6px 2px;font-size:13px}
 #hall .trial-settings,#hall .trophy-heading,#hall .trial-foot {display:flex;align-items:center;gap:9px;justify-content:space-between}
 #hall .trial-settings {justify-content:flex-start;margin-bottom:12px;flex-wrap:wrap}
@@ -32,7 +32,7 @@
 #hall .daily-records summary {color:#ffe3a3;cursor:pointer;padding:10px}
 #hall .daily-records p {margin:6px 10px}
 @media(max-width:680px),(max-height:540px) {
-  #hall nav {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  #hall nav {grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
   #hall nav button {min-height:32px;font-size:12px}
   #hall .milestones small {font-size:10px;letter-spacing:-.5px}
   #hall .milestones strong {font-size:16px}

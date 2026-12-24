@@ -23,8 +23,8 @@ const EQUIPMENT = {
 };
 const gearName = (it,hero=player.hero) => isAccessory(it.kind) ?
   SETS[it.set].name+' '+SLOTS[it.kind] : EQUIPMENT[hero][it.kind][it.tier];
-const itemName = (it,hero=player.hero) => (it.relic?relicOf(it).name+' ':'') + (legendOf(it,hero)?.name || gearName(it,hero));
-const gearArt = (it,hero=player.hero) => isAccessory(it.kind) ? it.set+'-'+it.kind : hero+'-'+it.kind+'-'+it.tier;
+const itemName = (it,hero=player.hero) => uniqueOf(it)?.name || (it.relic?relicOf(it).name+' ':'') + (legendOf(it,hero)?.name || gearName(it,hero));
+const gearArt = (it,hero=player.hero) => it.unique ? 'unique-'+it.unique : isAccessory(it.kind) ? it.set+'-'+it.kind : hero+'-'+it.kind+'-'+it.tier;
 
 // Base equipment tier and rarity are independent. Old runs lack rarity and
 // retain their original stats as Common gear.
@@ -33,7 +33,8 @@ const RARITIES = [
   { name: 'Uncommon',  color: '#74ed91', bonus: 1 },
   { name: 'Rare',      color: '#64bdff', bonus: 2 },
   { name: 'Epic',      color: '#d399ff', bonus: 3 },
-  { name: 'Legendary', color: '#ffb348', bonus: 4 }
+  { name: 'Legendary', color: '#ffb348', bonus: 4 },
+  { name: 'Unique',    color: '#ff5f4a', bonus: 4 }
 ];
 
 // Percent chance for each rarity, in the order above. Chests keep the
@@ -97,7 +98,7 @@ function equipped(kind) {
     ...copyMods(player[slot+'Mods'] || {})};
 }
 const gearBase = it => isAccessory(it.kind) ? 1 : (it.kind === 'weapon' ? WEAPONS : ARMORS)[it.tier];
-const gearPower = it => it ? gearBase(it) + quality(it).bonus + (it.forge||0) + (relicOf(it)?.power||0) : 0;
+const gearPower = it => it ? gearBase(it) + quality(it).bonus + (it.forge||0) + (relicOf(it)?.power||0) + uniqueGrowth(it) : 0;
 const pAtk = () => player.baseAtk + gearPower(equipped('weapon')) + gearBonuses().attack + (dungeon.aura==='blessing'?2:0) + (dailyRule()?.attack?.() || 0);
 const pDef = () => player.baseDef + gearPower(equipped('armor')) + gearBonuses().defense + (dungeon.aura==='blessing'?1:0);
 
@@ -127,10 +128,21 @@ function collectGear(it) {
   const diff = gearPower(item) - gearPower(current);
   const title = gearTitle(item), rank = quality(item);
   let detail = 'Added to pack';
+  // A unique changes how the hero fights, so wearing it is always a choice.
+  if (item.unique) {
+    player.pack.unshift(item);
+    const fresh=!profile.uniques.includes(item.unique);
+    if (fresh) profile.uniques.push(item.unique);
+    discovery={id:item.unique,fresh,start:performance.now()};
+    gearNotice=null;
+    sfx('unique');
+    addMsg(title+' · '+detail+'. '+uniqueOf(item).text,rank.color);
+    return detail;
+  }
   if (!current) {
     wear(item);
     detail='Equipped · '+gearValue(item);
-  } else if (!isAccessory(it.kind) && diff>0 && !current.gem && !current.forge && !legendOf(current)) {
+  } else if (!isAccessory(it.kind) && diff>0 && !current.gem && !current.forge && (current.rarity??0)<4) {
     const before = it.kind === 'weapon' ? pAtk() : pDef();
     if (current.tier) player.pack.unshift(current);
     wear(item);

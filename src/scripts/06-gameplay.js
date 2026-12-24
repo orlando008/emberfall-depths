@@ -77,6 +77,7 @@ function kill(m) {
   // With motion on, the guardian itself breaks apart. Keep its sparks sparse.
   burst(m.x, m.y, m.boss ? realm().color : '#c8c0d8', m.boss ? 10 : 12); sfx('kill');
   addMsg(`The ${m.name} is slain.`, '#f9a');
+  uniqueDeath(m);
   if(player.journey==='daily')dailyHealing('kill');
   const drain=player.drain+gearBonuses().drain;
   if (legendary('ring')) {
@@ -95,6 +96,7 @@ function kill(m) {
     playFarewell(m.type);
     if (paid.text) spoil({x:m.x,y:m.y},['Guardian defeated!',paid.text],0,paid.icons,'#ffd682');
     items.unshift({x:m.x,y:m.y,kind:final?'dawn':'amulet',seen:true});
+    dropUnique(rollUnique(GUARDIAN_UNIQUES[m.type],UNIQUE_ODDS.guardian),m);
     if (!final && storyRun(player)) addMsg('The Lich whispers, “'+LAST_WORDS+'”','#a2f9d8');
     addMsg(final?'The crown breaks! Pick up the Dawn Ember.':'Claim the Emerald Amulet to unlock the stairs.', '#7f7');
     return;
@@ -111,7 +113,8 @@ function kill(m) {
       sfx('seal');addMsg('Arena clear! Take the stairs to heal and improve your equipment.','#ffd682');
       return;
     }
-    const relic=guardianGear(m.type);
+    const found=rollUnique(GUARDIAN_UNIQUES[m.type]||[],UNIQUE_ODDS.guardian);
+    const relic=!found && guardianGear(m.type);
     if (relic) {
       const pos=itemAt(m.x,m.y) ? freeIn(m.arena || rooms.at(-1)) : {x:m.x,y:m.y};
       if (pos) {
@@ -120,6 +123,7 @@ function kill(m) {
       } else collectGear(relic);
     }
     sfx('seal');
+    dropUnique(found,m);
     addMsg(`Stairs unsealed! +${gold} gold${bottle ? ' and a potion' : ' (extra gold for stocked supplies)'}.`, '#ffd682');
     return;
   }
@@ -135,20 +139,23 @@ function attack(a, d, weakened=false) {
     if(player.wpn)sfx(EQUIPMENT[player.hero].swing);
   }
   a.bx = Math.sign(d.x - a.x); a.by = Math.sign(d.y - a.y); a.bt = 1;
-  const bonus=gearBonuses();
-  if (gameRandom() > (isP ? 0.9 : 0.8-bonus.dodge/100)) {
+  const bonus=gearBonuses(), focused=isP && !!player.focus && unique('stillwater');
+  if (gameRandom() > (isP ? 0.9 : 0.8-bonus.dodge/100) && !focused) {
     floatT(d.x, d.y, 'miss', '#aaa'); sfx('miss');
     addMsg(isP ? `You miss the ${d.name}.` : `The ${a.name} misses you.`, '#888'); return;
   }
   const atk = isP ? pAtk() : a.atk, def = d === player ? pDef() : d.def;
   let dmg = Math.max(1, atk - def + R(-1, 2));
-  const crit = gameRandom() < (isP ? critChance(bonus)/100 : 0.08);
+  const crit = gameRandom() < (isP ? critChance(bonus)/100 : 0.08) || focused;
+  if (focused) delete player.focus;
   if (crit) dmg = dmg*2 + (isP ? bonus.impact : 0);
+  if (crit && isP && unique('glasscrown')) dmg*=2;
   if (isP) dmg+=meleeBonus(d);
   else if (weakened) dmg=Math.max(1,dmg-bleedReduction());
   else if (player.path==='frost' && skillCooldown()) dmg=Math.max(1,dmg-player.passive);
   if (!isP) dmg+=extraMeleeDamage();
   if (!isP && legendary('armor') && player.hp<=player.maxhp*.3) dmg=Math.ceil(dmg/2);
+  if (!isP) dmg=settleHit(dmg);
   d.hp -= dmg; d.flash = 1;
   if (!isP && a.elite==='leech') {
     const gain=Math.min(3,dmg,a.maxhp-a.hp);
@@ -176,7 +183,7 @@ function showPickup(it,text,color) {
 function pickup(it = itemAt(player.x, player.y)) {
   if (!it) return;
   items.splice(items.indexOf(it), 1);
-  if (it.kind!=='amulet') sfx(isGear(it) ? (it.rarity>=3?'rare':'gear') : it.kind==='gold'?'gold':'pick');
+  if (it.kind!=='amulet' && !it.unique) sfx(isGear(it) ? (it.rarity>=3?'rare':'gear') : it.kind==='gold'?'gold':'pick');
   if (isGear(it)) { collectGear(it); return; }
   if (isGem(it.kind)) {
     player.gems[it.kind]++;
@@ -385,6 +392,11 @@ function endTurn() {
   // monsters respond, then finish this one turn exactly once.
   if (state!=='play') return;
   if (player.choices.length) { player.deferredTurn = true; checkpoint(); return; }
+  if (player.freeTurn) {
+    delete player.freeTurn;
+    computeFOV(); computeDist(); checkpoint();
+    return;
+  }
   turn++;
   if (player.poison > 0) tickPoison();
   else if (player.hp > 0 && ++player.regen >= (player.difficulty==='nightmare' ? 14 : Math.max(9, 12 - player.lvl))) { player.regen = 0; if (player.hp < player.maxhp) player.hp++; }

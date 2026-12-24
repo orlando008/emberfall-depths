@@ -8,7 +8,7 @@ const listOf = (xs,check) => Array.isArray(xs) && xs.every(check);
 function freshProfile(index=0) {
   return {version:2, campaign:MAXD, trials:freshTrials(), challenge:null, town:freshTown(), name:'Player '+(index+1), difficulty:'normal', embers:0, earned:0, kills:0, best:0,
     last:'knight', feats:[], upgrades:{heart:0,purse:0,map:0,flask:0}, wins:{knight:0,rogue:0,mage:0},
-    modeWins:{normal:0,hard:0,nightmare:0}, deaths:0, retired:0, history:[], run:null};
+    modeWins:{normal:0,hard:0,nightmare:0}, deaths:0, retired:0, history:[], uniques:[], run:null};
 }
 // Older history entries only have a total. Keep those totals intact.
 function validRewards(h) {
@@ -29,7 +29,7 @@ function validRun(d) {
     && validSkills(p) && validLoot(p) && !p.victory && known(HEROES,p.hero) && known(MODES,p.difficulty)
     && ['earned','kills','readyTurn','baseAtk','baseDef','lvl','xp','next','critBonus','drain','gold','potions',
       'scrollMap','scrollTele','poison','regen'].every(k=>validCount(p[k])) && p.lvl>0 && p.next>0
-    && validEquipment({kind:'weapon',tier:p.wpn,rarity:p.wpnRarity}) && validEquipment({kind:'armor',tier:p.arm,rarity:p.armRarity})
+    && validEquipment({kind:'weapon',tier:p.wpn,rarity:p.wpnRarity,unique:p.wpnMods?.unique}) && validEquipment({kind:'armor',tier:p.arm,rarity:p.armRarity,unique:p.armMods?.unique})
     && (p.companion==null || known(COMPANIONS,p.companion)) && (p.timber===undefined || validCount(p.timber))
     && listOf(p.pack,o=>validEquipment(o) && validCount(o.found,MAXD) && o.found>0)
     && listOf(p.choices,c=>validCount(c?.level) && ['vigor','precision','drain'].includes(c.extra))
@@ -78,6 +78,10 @@ function parseProfile(raw,index=0) {
     if (!validRun(data.challenge) || !data.challenge.player.journey ||
         (data.challenge.player.journey==='plus' && !out.feats.includes('dawn'))) throw Error('Invalid challenge');
     out.challenge=data.challenge;
+  }
+  if (data.uniques!==undefined) {
+    if (!listOf(data.uniques,id=>known(UNIQUES,id))) throw Error('Invalid collection');
+    out.uniques=[...new Set(data.uniques)];
   }
   if (data.town!==undefined) {
     if (!validTown(data.town)) throw Error('Invalid village');
@@ -198,7 +202,7 @@ function restoreRun(d) {
   closeMenu();
   if (player.choices.length) openMenu('level');
   else if (player.storyPage!==undefined) openMenu('story');
-  heroStep=stairReveal=fallen=jackpot=null; spoils=[];
+  heroStep=stairReveal=fallen=jackpot=discovery=null; spoils=[];
   openings.clear(); computeFOV(); computeDist();
   addMsg('Run restored.','#94e8d5');
   if(player.journey==='daily')addMsg(dailySummary(),'#72f7d4');

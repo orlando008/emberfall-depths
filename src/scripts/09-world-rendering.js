@@ -140,6 +140,7 @@ function drawPlayer(now,view){
   const u=(player.rx+.5)*T-camX-facing*T*.46,v=(player.ry+.5)*T-camY;
   icon(player.companion,u,v+(player.companion==='fox' ? .22 : -.44)*T+bob,T*.48);
  }
+ if(player.focus && unique('stillwater'))glow((player.rx+.5)*T-camX,(player.ry+.8)*T-camY,T*.75,'#7be4ff',.6);
  drawEquippedHero(now);
  view.critical.push({x:(player.rx-.27)*T-camX,y:(player.ry-.52)*T-camY,w:T*1.54,h:T*1.72});
 }
@@ -224,7 +225,7 @@ function drawWorld(now,view){
    const rarity=it.rarity??0;
    glow(u,v,T*(['amulet','dawn'].includes(it.kind)?1.3:.62+rarity*.07),col,.3+rarity*.08+Math.sin(k+now/310)*.09);
    if(gear && rarity>=2){
-    const height=T*(.55+rarity*.16);
+    const height=T*(gear && it.unique ? 2.5+.12*Math.sin(now/260) : .55+rarity*.16);
     rect(u-T*.17,v-height,T*.34,height,grad(v-height,height,col+'00',col+'74'));
     for(let j=0;j<rarity;j++){
       const t=(now/1250+j/rarity+k*.17)%1;
@@ -233,7 +234,7 @@ function drawWorld(now,view){
    }
    if((now/1700+k*.3)%1<.23)spark(u+T*.24,v-T*.27,4,col);
   }
-  drawSprite(SPR[gear?gearArt(it):it.kind],{rx:it.x,ry:it.y},['amulet','dawn'].includes(it.kind)?1.12:.87,Math.sin(now/310+k)*T*.04);
+  drawSprite(SPR[gear?gearArt(it):it.kind],{rx:it.x,ry:it.y},it.unique?1.15:['amulet','dawn'].includes(it.kind)?1.12:.87,Math.sin(now/310+k)*T*.04);
   if(gear)rankGems(it,u,v+T*.35,Math.max(4,T*.15));
   ctx.globalAlpha=1;
  }
@@ -257,6 +258,7 @@ function drawWorld(now,view){
  drawTreasure(now);
  drawSpoils(now);
  drawJackpot(now);
+ drawDiscovery(now);
  if(!soundOptions.reduced)for(const p of parts){
   ctx.globalAlpha=clamp(p.life*2,0,1);
   const x=p.x*T-camX,y=p.y*T-camY;

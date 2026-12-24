@@ -376,6 +376,7 @@ function specialReward(m) {
     spoil(m,'+'+gold+' gold'+(loot?.name?' · '+loot.name:''),12,loot?.icon,loot?.color);
     sfx('gold');
     addMsg('Mimic defeated! +'+5*depth+' gold.','#ffdc73');
+    dropUnique(rollUnique(Object.keys(UNIQUES),UNIQUE_ODDS.hoard),m);
   } else if (m.type==='treasure') {
     const gem=pick(Object.keys(GEMS));
     player.gems[gem]++;
@@ -383,6 +384,7 @@ function specialReward(m) {
     jackpot={x:m.x,y:m.y,gold:12*depth,gem,start:performance.now()};
     shake=6;sfx('jackpot');
     addMsg('Caught! +'+12*depth+' gold and '+(gem==='emerald'?'an ':'a ')+GEMS[gem].name+'.','#ffdc73');
+    dropUnique(rollUnique(Object.keys(UNIQUES),UNIQUE_ODDS.hoard),m);
   } else if (m.type==='sentinel') {
     player.potions++;
     spoil(m,'+1 potion',0,'potion','#ff8a9a');

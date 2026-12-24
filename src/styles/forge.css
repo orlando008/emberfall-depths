@@ -31,6 +31,9 @@
 #menu .gear-detail>.gear:first-child>canvas {width:55px;height:55px}
 #menu .info .enchant {color:#b8aafc}
 #menu .info .relic,#menu .info .set-change {color:#ffce80;line-height:1.35}
+#menu .info .unique {color:#ff9b8a}
+#menu .one-of-a-kind .info strong {color:#ff7f6c}
+#menu .one-of-a-kind {background:linear-gradient(90deg,#3a1620,#141c30 60%)}
 #menu .info .stone,#menu .inspect {display:flex;align-items:center;gap:5px}
 #menu .info .stone canvas {height:17px;width:17px;background:none}
 #menu .inspect {justify-content:center;width:100%;margin-top:7px;color:#ffdc98}

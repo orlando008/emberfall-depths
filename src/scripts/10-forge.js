@@ -18,6 +18,11 @@ function gearTabs() {
 function itemDetails(node,item) {
   const relic=legendOf(item);
   if (relic) node.append(el('span','relic',gearName(item)+' · '+relic.text));
+  const special=uniqueOf(item);
+  if (special) {
+    const idle=special.path && special.path!==player.path;
+    node.append(el('span','relic unique',(special.path?PATHS[special.path].name+' only · ':'')+special.text+(idle?' No effect on your path.':'')));
+  }
   if (item.relic) node.append(el('span','relic',relicOf(item).name+' · '+bonusText(relicOf(item).bonus)));
   for (const id of item.affixes||[]) {
     const a=AFFIXES[id];
