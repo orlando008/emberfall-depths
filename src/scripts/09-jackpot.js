@@ -128,3 +128,48 @@ function drawSpoils(now) {
     ctx.restore();
   }
 }
+
+// A unique rises over the hero and explains itself before the next step.
+const DISCOVERY_TIME=4200;
+function drawDiscovery(now) {
+  if (!discovery) return;
+  if (menu) {discovery.start=now;return;}
+  const age=(now-discovery.start)/1000,still=soundOptions.reduced;
+  if (age*1000>=DISCOVERY_TIME) {discovery=null;return;}
+  const color=RARITIES[5].color,x=(player.rx+.5)*T-camX,y=(player.ry+.5)*T-camY;
+  const rise=still?1:easeOut(clamp(age/.4,0,1)),fade=clamp((DISCOVERY_TIME/1000-age)/.4,0,1);
+  const gy=y-T*1.35*rise,size=T*1.05*rise;
+  ctx.save();
+  ctx.globalAlpha=fade;
+  glow(x,gy,T*1.5*rise,color,.75);
+  if (!still) {
+    ctx.save();ctx.translate(x,gy);ctx.rotate(age*.6);ctx.fillStyle='#ffc2a8';ctx.globalAlpha=.38*rise*fade;
+    for (let i=0;i<10;i++) {
+      ctx.rotate(Math.PI/5);
+      ctx.beginPath();ctx.moveTo(T*.45,-T*.03);ctx.lineTo(T*(i%2?1:1.35)*rise,-T*.1);
+      ctx.lineTo(T*(i%2?1:1.35)*rise,T*.1);ctx.lineTo(T*.45,T*.03);ctx.fill();
+    }
+    ctx.restore();
+  }
+  icon('unique-'+discovery.id,x,gy,size);
+  ctx.restore();
+}
+function drawDiscoveryCaption(now,view) {
+  if (!discovery || menu || state!=='play') return;
+  const {id,fresh,start}=discovery,age=(now-start)/1000,spec=UNIQUES[id],color=RARITIES[5].color;
+  const pop=soundOptions.reduced?1:easeOut(clamp(age/.25,0,1));
+  const w=Math.min(330,VW-20),h=88;
+  const x=clamp((player.rx+.5)*T-camX,w/2+10,VW-w/2-10);
+  const above=(player.ry-1.5)*T-camY-h/2;
+  const y=above>h/2+8 ? above : clamp((player.ry+1.6)*T-camY+h/2,h/2+8,view.sy-h/2-8);
+  ctx.save();
+  ctx.globalAlpha=Math.min(pop,clamp((DISCOVERY_TIME/1000-age)/.4,0,1));
+  ctx.translate(Math.round(x),Math.round(y));ctx.scale(.7+.3*pop,.7+.3*pop);
+  panel(-w/2,-h/2,w,h,true);
+  type((fresh?'New unique · ':'Unique · ')+SLOTS[spec.kind],0,-27,'#ffb9a6',13,'center',sans,true,w-24);
+  type(spec.name,0,-4,color,27,'center',serif,true,w-24);
+  type(spec.tag,0,23,milk,15,'center',sans,true,w-24);
+  ctx.restore();
+  buttons.push({x:x-w/2,y:y-h/2,w,h,code:'KeyG'});
+  view.blocked.push({x:x-w/2,y:y-h/2,w,h},{x:(player.rx-.2)*T-camX,y:(player.ry-1.5)*T-camY,w:T*1.4,h:T*1.4});
+}

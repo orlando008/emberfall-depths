@@ -17,7 +17,7 @@ test('the spending simulator accounts for gold and scrolls across a campaign', (
 });
 
 test('paired direct runs retain the same result and leave unreached checkpoints empty', () => {
-  const paired = variant => run(1104,false,'knight','normal',false,undefined,undefined,variant);
+  const paired = variant => run(1110,false,'knight','normal',false,undefined,undefined,variant);
   const a = paired('control'), b = paired('final');
   assert.equal(a.economy.mapReplaced + a.economy.teleReplaced,0);
   assert.equal(b.economy.spent,0);

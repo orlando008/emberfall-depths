@@ -61,10 +61,16 @@ function powerTargets(range) {
     return vis[k] && dist[k]>0 && dist[k]<=range;
   }).sort((a,b)=>Number(!!b.cast)-Number(!!a.cast)||targetRange(a)-targetRange(b)||a.hp-b.hp);
 }
+// Splitstring's arrow keeps its heading past the first target.
+function inShot(m,target) {
+  const dx=target.x-player.x,dy=target.y-player.y,a=m.x-player.x,b=m.y-player.y;
+  return a*dx+b*dy>0 && Math.abs(a*dy-b*dx)<=.5*Math.hypot(dx,dy);
+}
 function useSkill() {
   const path=pathOf();
   if (state!=='play' || menu || !path) return false;
-  if (skillCooldown()) {
+  const debt=skillCooldown() && unique('redledger') ? bloodPrice() : 0;
+  if (skillCooldown() && !debt) {
     addMsg(path.power+' recharges in '+skillCooldown()+' turns.',path.color);
     return false;
   }
@@ -72,6 +78,14 @@ function useSkill() {
   if (!targets.length) {
     addMsg(path.range===1?'Move next to a foe first.':'No visible foe within '+path.range+' clear steps.',path.color);
     return false;
+  }
+  if (debt) {
+    if (player.hp<=debt) {
+      addMsg('Rend would cost '+debt+' HP. You have '+player.hp+'.',path.color);
+      return false;
+    }
+    player.hp-=debt;
+    floatT(player.x,player.y,'−'+debt+' HP','#ff5f4a','status');
   }
   if (player.path==='assassin') targets.sort((a,b)=>a.hp-b.hp);
   const target=targets[0], rank=player.active;
@@ -92,11 +106,12 @@ function useSkill() {
       }
     }
   }
-  for (const foe of player.path==='berserker' ? targets : [target]) {
+  const all=player.path==='berserker' || unique('dawnwall');
+  for (const foe of all ? targets : unique('splitstring') ? targets.filter(m=>inShot(m,target)) : [target]) {
     let dmg=pAtk();
     switch (player.path) {
       case 'paladin': dmg+=2*rank; restoreHealth(rank); break;
-      case 'berserker': dmg-=foe.def; break;
+      case 'berserker': dmg-=foe.def; if (unique('redledger')) restoreHealth(4); break;
       case 'assassin': dmg+=2*rank; break;
       case 'ranger': dmg+=3*rank-foe.def; break;
       case 'frost': dmg=Math.round(dmg*.6)+2*rank; break;

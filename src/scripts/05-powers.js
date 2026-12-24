@@ -48,6 +48,10 @@ function usePower() {
     addMsg(hero.power+' hits the '+m.name+' for '+damage+'.',hero.color);
     if (m.hp<=0) {
       if (player.hero==='rogue') player.readyTurn-=2;
+      if (unique('secondshadow')) {
+        player.freeTurn=true;
+        floatT(player.x,player.y,'Free turn!','#d9a5ff','status');
+      }
       kill(m);
     } else if (relic && player.hero==='rogue') inflict(m,'bleed',3,3);
   }

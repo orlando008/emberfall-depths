@@ -59,7 +59,7 @@ function resolveStrike(m) {
   m.readyAt = turn + skill.delay + 1;
   if (hit) {
     travel = [];
-    const dmg=strikeDamage(skill);
+    const dmg=settleHit(strikeDamage(skill));
     player.hp -= dmg; player.flash = 1; shake = 8;
     if (player.hp<=0) player.felledBy=m.name+' · '+skill.name;
     sfx('hurt'); floatT(player.x,player.y,String(dmg),'#ff755d');

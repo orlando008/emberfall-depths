@@ -33,11 +33,11 @@ function gearInfo(item, compare) {
   if (compare && item.set) {
     for (const line of setChanges(item)) node.append(el('span','set-change',line));
   }
-  node.title=gearBase(item)+' base + '+rank.bonus+' rarity + '+(item.forge||0)+' forging'+(item.relic?' + '+relicOf(item).power+' region':'');
+  node.title=gearBase(item)+' base + '+rank.bonus+' rarity + '+(item.forge||0)+' forging'+(item.relic?' + '+relicOf(item).power+' region':'')+(uniqueGrowth(item)?' + '+uniqueGrowth(item)+' depth':'');
   return node;
 }
 function gearRow(item, compare) {
-  const row = el('div','row gear');
+  const row = el('div','row gear'+(item.unique?' one-of-a-kind':''));
   row.style.setProperty('--accent', quality(item).color);
   row.append(art(gearArt(item)), gearInfo(item, compare));
   return row;

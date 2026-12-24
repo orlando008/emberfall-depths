@@ -75,6 +75,9 @@ function playCue(engine,type,t,hero) {
     case 'gear':
       dust(3200,.09,.18); chime([440,659,880],.054,.095); break;
     case 'rare': chime([587,880,1175,1480,1760],.085,.11,.88); break;
+    case 'unique':
+      note(73,1.6,.2,0,55,'triangle'); dust(420,.7,.24);
+      chime([294,440,587,880,1175,1760],.13,.13,1.5); break;
     case 'potion':
       [280,420,350,560].forEach((v,i)=>note(v,.14,.11,i*.086,v*1.5)); break;
     case 'level': chime([392,494,587,784,988],.088,.135,.88); break;
@@ -144,7 +147,7 @@ function sfx(type) {
 // Animation is transient. The map holds the persistent opened/closed state.
 let powerEffect=null, meleeEffect=null;
 // Presentation only. No callbacks, charges or pending moves live in a save.
-let heroStep=null, stairReveal=null, fallen=null, jackpot=null, spoils=[];
+let heroStep=null, stairReveal=null, fallen=null, jackpot=null, discovery=null, spoils=[];
 // Pass arrays for several lines or pictures. They stay up a little longer.
 function spoil(m,text,coins,icon=null,color='#ffcf5c') {
   const long=Array.isArray(text) && text.length>1;

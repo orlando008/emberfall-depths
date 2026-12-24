@@ -122,7 +122,7 @@ function drawMapLabels(view) {
     const base=y-(icons?T*1.45+17:T*.95);
     for(let i=lines.length-1;i>=0;i--){
       const count=blocked.length;
-      label(lines[i],x,base-26*(lines.length-1-i),i||lines.length===1?'#ffe2a0':s.color,15,true,firm);
+      label(lines[i],x,base-26*(lines.length-1-i),(i||lines.length===1)&&!s.vivid?'#ffe2a0':s.color,15,true,firm);
       firm.push(...blocked.slice(count));
     }
   }

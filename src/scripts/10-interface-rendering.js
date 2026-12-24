@@ -243,7 +243,7 @@ function drawHUD(now,view){
       monsters.find(m=>m.type==='sentinel' && vis[idx(m.x,m.y)]) ||
       monsters.find(m=>m.elite && vis[idx(m.x,m.y)] && targetRange(m)<=4);
    if(target)encounterHUD(view,target);
-   else if(!jackpot){
+   else if(!jackpot && !discovery){
      const notice=featBanner(now,view);
      if(notice)view.blocked.push(notice);
      else drawGearNotice(now,small,mx);
@@ -380,7 +380,9 @@ function skillSlot(x,y,s) {
   ctx.globalAlpha=left?.4:1;
   icon(path?player.path+'Icon':'star',x+s/2,y+s*.43,s*.58);
   ctx.globalAlpha=1;
-  if (left) type(left,x+s/2,y+s*.44,milk,17,'center');
+  const debt=left && unique('redledger');
+  if (debt) type('−'+bloodPrice()+' HP',x+s/2,y+s*.44,player.hp>bloodPrice()?'#ff8b78':mutedInk,s<55?11:14,'center',mono,true,s-6);
+  else if (left) type(left,x+s/2,y+s*.44,milk,17,'center');
   keyMark(path?'KeyR':'KeyT',x+6,y+10,color);
   type(path?.short || 'Skills',x+s/2,y+s*.79,color,s<55?10:12,'center',sans,true,s-8);
   if (points) {

@@ -1674,7 +1674,7 @@ test('campaign guardians offer a tier 2 weapon, Epic or better weapon, Legendary
         assert.ok(reward.rarity>=1);
       }
       if (floor===6) assert.ok(reward.rarity>=3);
-      if (floor===9) assert.equal(reward.rarity,4);
+      if (floor===9) assert.ok(reward.rarity>=4);
       assert.ok(floor<9?reward.kind==='weapon':isAccessory(reward.kind));
       assert.equal(itemAt(reward.x,reward.y),reward);
       assert.ok(validEquipment(reward));
@@ -2329,7 +2329,7 @@ test('the last four stairs require their own guardian and the final throne has n
       descend();assert.equal(depth,d);assert.ok(stairsSealed());
       kill(b);while(menu==='level')chooseUpgrade(1);
       assert.ok(!stairsSealed());
-      assert.ok(items.some(o=>!before.has(o) && o.rarity===4));
+      assert.ok(items.some(o=>!before.has(o) && o.rarity>=4));
       assert.ok(profile.town.lore.includes(b.type));
       descend();assert.equal(depth,d+1);
       assert.equal(menu,'story');advanceChapter(true);
@@ -4058,7 +4058,7 @@ test('characters and props are drawn from the far row to the near one',()=>{
   run(readFileSync(join(__dirname,'../src/scripts/09-world-rendering.js'),'utf8').replace("'use strict';",''));
   run(`
     const {x,y}=player, order=[], none=()=>{};
-    Object.assign(globalThis,Object.fromEntries('prepareArt drawVista foundation glow rect diamond sconce icon drawDanger drawPower drawTreasure drawSpoils drawJackpot drawDangerMarks'.split(' ').map(n=>[n,none])));
+    Object.assign(globalThis,Object.fromEntries('prepareArt drawVista foundation glow rect diamond sconce icon drawDanger drawPower drawTreasure drawSpoils drawJackpot drawDiscovery drawDangerMarks'.split(' ').map(n=>[n,none])));
     for(const n of ['save','restore','translate','drawImage'])ctx[n]=none;
     globalThis.tiles={};globalThis.stone=()=>({});globalThis.lamps=new Set();
     globalThis.fallen=null;globalThis.skeletonFalls=new Set();
@@ -4114,5 +4114,110 @@ test('a guardian keeps its door clear, wakes with a roar and chases only while h
       Object.assign(boss,state);
       assert.ok(validRun(JSON.parse(JSON.stringify(captureRun()))));
     }
+  `);
+});
+
+// Put a path and one unique on a fresh hero in a small room.
+const wearing=`
+  function wearing(id,path=UNIQUES[id].path){
+    startPlaying(path?PATHS[path].hero:'knight');hall(FLOOR);
+    map.fill(FLOOR);sightVersion++;depth=9;
+    if(path){player.path=path;player.active=1;}
+    player.maxhp=player.hp=200;player.baseAtk=20;
+    const it=makeUnique(id);
+    if(isAccessory(it.kind))wear({...it,found:9});else {wear({...it,found:9});}
+    player.trinkets[it.kind]&&(player.trinkets[it.kind].affixes=[]);
+    assert.ok(unique(id));assert.ok(validLoot(player));
+  }
+  function foe(dx,dy,hp=900){const m=spawn('orc',player.x+dx,player.y+dy);m.hp=m.maxhp=hp;m.def=0;computeFOV();computeDist();return m;}
+`;
+test('path uniques reshape their power and sleep on another path',()=>{
+  inputGame()(wearing+`
+    wearing('dawnwall');
+    let a=foe(1,0),b=foe(-1,0),c=foe(3,0);
+    assert.ok(useSkill());assert.ok(a.hp<900 && b.hp<900);assert.equal(c.hp,900);
+    player.path='berserker';assert.ok(!unique('dawnwall'));
+
+    wearing('redledger');a=foe(1,0);
+    assert.ok(useSkill());assert.equal(player.hp,200);
+    const hurt=a.hp;assert.ok(useSkill());
+    assert.equal(player.hp,188);assert.ok(a.hp<hurt);
+    player.hp=16;assert.ok(!useSkill());assert.equal(player.hp,16);
+
+    wearing('splitstring');a=foe(2,0);b=foe(4,0);c=foe(2,2);
+    assert.ok(useSkill());
+    assert.ok(a.hp<900 && b.hp<900 && b.effects.stun);assert.equal(c.hp,900);
+
+    wearing('secondshadow');a=foe(1,0,1);b=foe(-1,0);
+    const t=turn,life=player.hp;
+    assert.ok(usePower());while(menu==='level')chooseUpgrade(0);
+    endTurn();assert.equal(turn,t);assert.equal(player.hp,life);
+    endTurn();assert.equal(turn,t+1);
+  `);
+});
+
+test('Cinderheart chains fire, Winterglass spreads ice, and each kill counts once',()=>{
+  inputGame()(wearing+`
+    wearing('cinderheart');
+    const line=[1,2,3].map(n=>foe(n,0,2));
+    for(const m of line)inflict(m,'burn',3,1);
+    const far=foe(5,0),kills=player.kills;
+    kill(line[0]);
+    assert.equal(player.kills,kills+3);assert.deepEqual([...monsters],[far]);assert.equal(far.hp,900);
+    menu=null;player.choices=[];
+    wearing('winterglass');
+    const x=foe(1,0),y=foe(2,0),z=foe(4,0);
+    inflict(x,'freeze',2);kill(x);
+    assert.ok(y.effects.freeze);assert.equal(z.effects,undefined);
+  `);
+});
+
+test('Glass Crown, Debtor’s Band and Stillwater Boots pay both ways',()=>{
+  inputGame()(wearing+`
+    wearing('glasscrown');assert.equal(settleHit(10),12);
+    wearing('debtorsband');player.gold=50;
+    assert.equal(settleHit(9),5);assert.equal(player.gold,14);assert.equal(settleHit(10),9);assert.equal(settleHit(10),10);
+    wearing('stillwater');
+    waitTurn();assert.ok(player.focus);
+    const roll=gameRandom;gameRandom=()=>.999;
+    const m=foe(1,0);attack(player,m);
+    assert.ok(900-m.hp>=2*(pAtk()-1));assert.equal(player.focus,undefined);
+    const left=m.hp;attack(player,m);assert.equal(m.hp,left);
+    gameRandom=roll;
+  `);
+});
+
+test('uniques drop once per run, never equip themselves, and stay in the collection',()=>{
+  const store=memoryStorage();
+  game(store)(`
+    depth=13;genLevel();gameRandom=()=>.01;player.path='paladin';player.lvl=2;
+    const boss=floorBoss();player.hp=player.maxhp=500;
+    kill(boss);while(menu==='level')chooseUpgrade(0);
+    const it=items.find(o=>o.unique);
+    assert.ok(GUARDIAN_UNIQUES.leviathan.includes(it.unique));
+    assert.equal(rollUnique([it.unique],1),null);
+    pickup(it);
+    assert.equal(player.pack[0].unique,it.unique);
+    assert.ok(!unique(it.unique));
+    assert.equal(discovery.fresh,true);
+    assert.ok(!rollUnique(['redledger'],1));
+    menu='pack';equipFromPack(player.pack[0]);menu=null;
+    assert.ok(unique(it.unique));
+    assert.ok(!legendary(it.kind));
+    const power=[9,14,20].map(d=>{depth=d;return gearPower(equipped(it.kind));});depth=13;
+    assert.deepEqual(power,[power[0],power[0]+1,power[0]+2]);
+    checkpoint(true);
+  `);
+  game(store,false)(`
+    assert.equal(profile.uniques.length,1);
+    restoreRun(profile.run);
+    assert.ok(unique(profile.uniques[0]));
+    const old=JSON.parse(JSON.stringify(profile));delete old.uniques;old.run=null;
+    assert.equal(parseProfile(JSON.stringify(old)).uniques.length,0);
+    old.uniques=['nope'];assert.throws(()=>parseProfile(JSON.stringify(old)));
+    assert.ok(!validEquipment({kind:'ring',tier:1,rarity:5,unique:'dawnwall',set:'prism'}));
+    assert.ok(!validEquipment({kind:'ring',tier:1,rarity:5,set:'prism'}));
+    startPlaying('knight','normal','daily');depth=9;
+    assert.equal(rollUnique(Object.keys(UNIQUES),1),null);
   `);
 });

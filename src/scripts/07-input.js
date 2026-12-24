@@ -75,7 +75,7 @@ addEventListener('keydown', e => {
     if (player.path) acted=useSkill();
     else openMenu('skills');
   }
-  else if (code === 'Space' || code === 'Period' && !e.shiftKey || code === 'Numpad5') { acted = true; }
+  else if (code === 'Space' || code === 'Period' && !e.shiftKey || code === 'Numpad5') { acted = waitTurn(); }
   else if (code === 'Enter' || code === 'NumpadEnter' || e.key === '>') { descend(); }
   else if (code === 'Digit1') acted = useItem(1);
   else if (code === 'Digit2') acted = useItem(2);

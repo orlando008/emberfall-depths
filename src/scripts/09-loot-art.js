@@ -44,3 +44,24 @@ SPR.emerald=sprite(['..wwEEEE..','.wEeeTttB.','wEeeeeeTtB','EeTtttBTtB','EetBBBB
   'TtTtttBTtu','TtBBBBBBbu','.tBBuuubu.','..uuuuuu..'],finishes.grove,15);
 SPR.anvil=sprite(['.........ssssssc.','scccccccswwwwwws.','.scbbbbbcccccccb.','..csbbbaabbbbba..',
   '...aaaa.bcaab....','........bbaab....','.......abcbbba...','......bcscbcccb..','.....aabbbbbbbba.','.....mmmmmmmmmmm.'],{},19);
+
+// One silhouette for each unique, so none reads as ordinary gear.
+const uniqueArt={
+  dawnwall:[['..YY......YY..','.YssYy..yYssY.','YwsssYyyYssscY','YssssswwssssbY','.YssswYYwsscY.','..sswYEEYwsc..','..ssYEwwEYcc..',
+    '..sswYEEYwcb..','..ssswYYwscb..','..yssswwsscy..','..yYssssscYy..','..YyssssccyY..','..cYyYYYYyYb..','...cs.cc.sb...'],{E:'#ffd257'}],
+  redledger:[['.wR....y....Rw.','wHRr..oYo..rRHw','wHRRr.omo.rRRHw','wHRRRrfmfrRRRHw','wHRRRRfmfRRRRHw','wHRRRrfmfrRRRHw','wHRRr.omo.rRRHw','wHRr...m...rRHw','.wR....o....Rw.','.......m.......','.......o.......','.......m.......','.......o.......','......yYy......','.......y.......'],{}],
+  secondshadow:[['...VVVV.......','..VpPpV..pp...','..vPppv.pvv...','..vPpv..pv..p.','..vPpv.pvv.p..','..vEPv..vvp...','..vPppv.v.....',
+    '.vPpppPvvv....','.vPPppppPPvv..','.vppppppppPPv.','.kvvvvvvvvvvk.','..k.kkk.kkk...'],{E:'#5effe0'}],
+  splitstring:[['..oh.oh.oh.....','..nh.nh.nh.....','..nh.nh.nh..oh.','..nhonhonh.nh..','..nnhnhnhnnhh..','..onnnnnnnhh...','..monnnnnnh....','...monnnno.....','.EeeeeeeeeeeE..','...lLLGLLl.....','...lLLGLLl.....','..lLLLGLLLl....','..yYYYYYYYy....','..lllllllll....'],{}],
+  cinderheart:[['Y...........Y','.y.........y.','..y...H...y..','...y.HYH.y...','....yHYHy....','..RRHYwYHRR..','.RHHRYYYRHRr.','.RHYHRHRHRRr.',
+    '.RHYYHRHRRRr.','..RHYYYHRRr..','...RHYYHRr...','....RHHRr....','.....RRr.....','......r......'],{}],
+  winterglass:[['......E......','.....EwE.....','....EwwBE....','...EwwEBBE...','..E.EwEBE.E..','.EwE.EBE.EBE.','..EBEYbYEBE..','...EbYsYbE...',
+    '.....YsY.....','......s......','......b......','......s......','......b......','......s......','.....YsY.....','......u......'],{E:'#b8f1ff',B:'#54aef5'}],
+  glasscrown:[['......E......','E....EwE....E','we...wBE...ew','EBE.EwBBE.EBE','EwBEwEBBBEwBE','.EwBwBBBuBBE.','.EwwBBEBBuBE.','.YyYEYYYEYyY.',
+    '.yYYyRHRyYYy.','..yyyyryyyy..'],{E:'#d6fbff',B:'#8bd3ef',u:'#5a86c9'}],
+  debtorsband:[['.....yYYy.....','....yYwYyo....','....Ywykyo....','....Yyykyo....','....oYyyoo....','...ssoooobb...','..sc......cb..','.sc........cb.',
+    '.sc........cb.','.cb........ba.','.cb........ba.','..cb......ba..','...ccbbbbaa...','....bbaaaa....'],{}],
+  stillwater:[['....cssscc....','....sBwBuc....','....cBEBuc....','....cBBBub....','....cBEBub....','...ccBBBubb...','..csBwBBBuubb.','..cBBBBBBBuub.',
+    '..bbbbbbbbbbb.','E.tTTTTTTTTt.E','.eE........Ee.','...eeEEEEee...'],{}]
+};
+for (const [id,[rows,pal]] of Object.entries(uniqueArt)) SPR['unique-'+id]=sprite(rows,pal,20);

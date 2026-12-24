@@ -2,7 +2,7 @@
 
 // Between-run choices are independent of the active dungeon and its menus.
 const heroHall = document.getElementById('hall');
-const hallPages = {heroes:'Heroes', legacy:'Legacy', feats:'Achievements', profiles:'Profiles',trials:'Challenges',trophies:'Trophies'};
+const hallPages = {heroes:'Heroes', legacy:'Legacy', feats:'Achievements', uniques:'Uniques', profiles:'Profiles',trials:'Challenges',trophies:'Trophies'};
 let hallPage, selectedHero, selectedMode;
 function saveAndExit() {
   if (state!=='play') return;
@@ -75,12 +75,14 @@ function showHall(page, message='') {
   if (page==='heroes') heroCards(body);
   if (page==='legacy') legacyRows(body);
   if (page==='feats') achievementRows(body);
+  if (page==='uniques') uniqueRows(body);
   if (page==='profiles') profileRows(body);
   if (page==='trials') challengeCards(body);
   if (page==='trophies') trophyRoom(body);
   const foot=el('footer');
   const info=el('span','status',message || (page==='heroes' ? profile.name+' · '+MODES[selectedMode].name :
     page==='trials' ? 'One separate challenge save. Campaign gear and supplies stay safe.' :
+    page==='uniques' ? 'Uniques you find stay in this collection.' :
     page==='trophies' ? 'Earn trophies to unlock new regalia.' :
     page==='legacy' ? 'Upgrades apply to campaigns, Endless and New Game Plus.' : page==='profiles' ? 'Each profile has its own saves and Legacy.' : 'Each achievement earns 2 Embers.'));
   info.setAttribute('role','status');
@@ -209,6 +211,22 @@ function profileRows(body) {
     row.append(art(h.journey?TRIALS[h.journey].icon:h.result==='win'?(h.depth===MAXD?'dawn':'amulet'):heroArt(h)),info);
     body.append(row);
   }
+}
+
+function uniqueRows(body) {
+  const ids=Object.keys(UNIQUES),found=profile.uniques;
+  body.append(el('p','hint',found.length+' / '+ids.length+' found  ·  Campaign and New Game Plus only'));
+  for (const id of ids) {
+    const u=UNIQUES[id],owned=found.includes(id);
+    const homes=Object.entries(GUARDIAN_UNIQUES).filter(([k,list])=>k!=='eclipse' && list.includes(id)).map(([k])=>MON[k].minD);
+    const row=el('div','entry unique '+(owned?'earned':'missing')),info=el('div');
+    info.append(el('strong','',owned?u.name:'Undiscovered'),
+      el('small','',SLOTS[u.kind]+' · '+(u.path?PATHS[u.path].name+' only':'Any hero')),
+      el('span','desc',owned?u.text:'Favored by the guardians on depths '+homes.join(' and ')+'.'));
+    row.append(art('unique-'+id),info);
+    body.append(row);
+  }
+  body.append(el('p','hint','The last guardian can drop any of them. From depth 5, so can Treasure Goblins and Mimics, but rarely.'));
 }
 
 function achievementRows(body) {

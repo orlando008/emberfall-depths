@@ -279,6 +279,7 @@ Open the backpack with **I** or **G**, or tap the pack button, hero panel or pic
 | Rare | 3 | Blue | +2 |
 | Epic | 4 | Violet | +3 |
 | Legendary | 5 | Amber | +4 |
+| Unique | 6 | Ember red | +4, then +1 more from depth 14 and again from depth 20 |
 
 The starting chest contains at least Uncommon gear. Deeper floors improve the odds of higher rarities, with Legendary available from depth 4. Equipment in chests takes the better of two rolls. Each item keeps its original roll.
 
@@ -332,6 +333,22 @@ In the campaign, the Iron Warden drops a tier 2 class weapon of at least Uncommo
 | Ashwalkers · Boots | Ignore damage from lava vents and floor spikes. |
 | Reaper’s Coil · Ring | Each kill reduces both cooldowns by 1 turn. |
 | Heart of Dawn · Amulet | Drinking a potion readies both powers. |
+
+### Uniques
+
+Nine named items sit above Legendary. Each replaces its slot’s Legendary power with one that changes how you fight. In the campaign and New Game Plus, guardians from depth 9 down have a 30% chance to drop one of their favorites. Treasure Goblins and Mimics have a 6% chance from depth 5. You only find uniques that work on your path, and never two of the same in a run. A unique goes to your pack, so you decide when to wear it. **Hall of Heroes → Uniques** keeps every one you have found and shows where to hunt for the rest.
+
+| Item | Hero | Power |
+| --- | --- | --- |
+| Dawnwall · Armor | Paladin | Judgment strikes every foe in range instead of one. |
+| Red Ledger · Weapon | Berserker | Rend heals 4 HP per foe hit. Use it while it recharges for 8% of your maximum HP. |
+| Second Shadow · Boots | Assassin | Killing with Ambush gives you a free turn. |
+| Splitstring · Gloves | Shadow Ranger | Pinning Shot strikes and stuns every foe in its line. |
+| Cinderheart · Amulet | Pyromancer | Burning foes explode when they die, hurting and igniting everything beside them. |
+| Winterglass · Weapon | Frost Weaver | Killing a frozen foe freezes everything beside it. |
+| Glass Crown · Helmet | Any hero | +10% critical chance, and melee crits deal double damage. Enemies deal 20% more to you. |
+| Debtor’s Band · Ring | Any hero | Gold pays for half of every enemy hit. Each point costs gold equal to the depth. |
+| Stillwater Boots · Boots | Any hero | After you wait a turn, your next melee attack always hits and crits. |
 
 ## Leveling up
 
