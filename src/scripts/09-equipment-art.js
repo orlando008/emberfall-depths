@@ -122,6 +122,10 @@ function outfitArt(p,swing=false,skin=profile.trials.skin,frame=0,attackColumn=0
     const equipped=knightOutfit(p,skin,frame,swing?attackColumn:null);
     if(equipped)return equipped;
   }
+  if(p.hero==='rogue' && typeof rogueOutfit==='function'){
+    const hooded=rogueOutfit(p,skin,frame,swing?attackColumn:null);
+    if(hooded)return hooded;
+  }
   const key=['outfit',id,tier,p.wpn,Number(swing),skin,frame].join('-');
   if (SPR[key]) return key;
   const {stamp:place,build}=pixelGrid(32);

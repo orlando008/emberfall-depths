@@ -117,8 +117,8 @@ function knightStrike({x,y},t) {
 
 // Impact centers sit just past the knuckles. Column 1 is retraction.
 const punchImpact=[null,null,[51,6],[67,13],[66,57],[59,64],[74,35]];
-function drawPunchImpact(column,t) {
-  const point=punchImpact[column];
+function drawPunchImpact(column,t,impacts=punchImpact) {
+  const point=impacts[column];
   if(!point || t>.72)return;
   const [x,y]=point;
   ctx.globalAlpha=Math.min(1,(.72-t)*5);
@@ -138,6 +138,11 @@ function knightAttackEffect(sprite,t,size,top) {
   ctx.save();
   ctx.translate(-Math.floor(size/2),top);
   ctx.scale(size/64,size/64);
+  if(sprite.rogue){
+    rogueAttackEffect(sprite,t);
+    ctx.restore();
+    return;
+  }
   if(!sprite.tier){
     drawPunchImpact(sprite.column,t);
     ctx.restore();

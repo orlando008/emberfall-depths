@@ -1,0 +1,105 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {inflateSync}=require('node:zlib');
+const vm=require('node:vm');
+
+const root=join(__dirname,'..');
+// Decode an RGBA8 atlas with Node built-ins.
+function decode(name) {
+  const png=readFileSync(join(root,'assets/heroes/rogue',name+'.png')),chunks=[];
+  assert.deepEqual([...png.subarray(24,29)],[8,6,0,0,0]);
+  const width=png.readUInt32BE(16),height=png.readUInt32BE(20);
+  for(let i=8;i<png.length;){
+    const n=png.readUInt32BE(i);
+    if(png.toString('ascii',i+4,i+8)==='IDAT')chunks.push(png.subarray(i+8,i+8+n));
+    i+=n+12;
+  }
+  const raw=inflateSync(Buffer.concat(chunks)),stride=width*4,data=Buffer.alloc(stride*height);
+  for(let y=0;y<height;y++)for(let x=0;x<stride;x++){
+    const i=y*stride+x,a=x>=4?data[i-4]:0,b=y?data[i-stride]:0,c=x>=4&&y?data[i-stride-4]:0;
+    const pa=Math.abs(b-c),pb=Math.abs(a-c),pc=Math.abs(a+b-2*c);
+    data[i]=raw[i+y+1]+[0,a,b,(a+b)>>1,pa<=pb&&pa<=pc?a:pb<=pc?b:c][raw[y*(stride+1)]];
+  }
+  return {width,height,data};
+}
+function renderer() {
+  const images=[],draws=[];
+  class Image { set src(path){
+    const data=readFileSync(join(root,path));
+    Object.assign(this,{path,naturalWidth:data.readUInt32BE(16),naturalHeight:data.readUInt32BE(20)});
+    images.push(this);
+  } }
+  const context=vm.createContext({Image,assert,draws,document:{createElement(){
+    const pen={drawImage(...a){draws.push(a)},fillRect(){}};
+    return {getContext:()=>pen};
+  }}});
+  const run=code=>vm.runInContext(code,context);
+  run(`const soundOptions={reduced:false},profile={trials:{skin:'classic'}};
+    const heroArt=p=>p.path||p.hero,REGALIA={classic:{},daily:{colors:'Eet'}};
+    const player={hero:'rogue',arm:1,wpn:2},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+    let DPR=1,T=48,state='play',heroStep=null,meleeEffect=null,facing=1;
+    function scalePixelPose(s,size){return {...s,size}}
+    function drawSprite(...args){draws.push(args)}`);
+  for(const name of ['01-pixel-art','01-hero-art','01-path-art','09-knight-art','09-rogue-art','09-equipment-art'])
+    run(readFileSync(join(root,'src/scripts',name+'.js'),'utf8'));
+  return {run,images:images.filter(i=>i.path.includes('/rogue/')),draws};
+}
+
+test('every Rogue pose is whole, clear of its cell edge and wearing the right parts',()=>{
+  const {run}=renderer(),rows=run('ROGUE_ROWS');
+  for(const [kind,n,columns] of [['normal',64,6],['attack',96,7]]){
+    const {width,height,data}=decode(kind);
+    assert.equal(width,n*columns);assert.equal(height,n*rows.length);
+    for(let column=0;column<columns;column++)for(let arm=0;arm<5;arm++)for(let wpn=0;wpn<=5;wpn++){
+      const label=[kind,column,arm,wpn].join('/'),body=new Set();
+      for(const name of run(`rogueLayers(${arm},${wpn},${kind==='attack'?column:null})`)){
+        const row=rows.indexOf(name);
+        assert.ok(row>=0,name);
+        let count=0;
+        for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+          const alpha=data[4*((row*n+y)*width+column*n+x)+3];
+          if(!alpha)continue;
+          assert.equal(alpha,255);
+          assert.ok(x>0&&y>0&&x<n-1&&y<n-1,label+' '+name+' touches the edge');
+          body.add(y*n+x);count++;
+        }
+        // A cloth may leave its brightest or darkest tones unused.
+        assert.ok(count || /^(cape|skirt|hood)-\d$/.test(name),label+' '+name+' is empty');
+      }
+      const seen=[body.values().next().value];
+      body.delete(seen[0]);
+      for(const i of seen)for(const j of [i-1,i+1,i-n,i+n])if(body.delete(j))seen.push(j);
+      assert.equal(body.size,0,label+' has loose pixels');
+    }
+  }
+});
+
+test('the Rogue waits for both atlases, dyes only cloth and strikes with the shared timer',()=>{
+  const {run,images,draws}=renderer();
+  assert.equal(images.length,2);
+  assert.ok(run('SPR[outfitArt(player)].rows'));
+  images[0].onload();
+  assert.ok(run('SPR[outfitArt(player)].rows'));
+  images[1].onload();
+  run(`
+    const key=outfitArt(player);
+    assert.ok(SPR[key].rogue && SPR[key].knight);
+    for(const path of ['assassin','ranger'])assert.notEqual(outfitArt({...player,path}),key);
+    assert.notEqual(outfitArt(player,false,'daily'),key);
+    assert.ok(!SPR[outfitArt({...player,hero:'mage'})].rogue);
+    for(const [x,y,col] of [[1,0,6],[-1,0,6],[0,-1,2],[0,1,5],[1,-1,3],[-1,1,4]]){
+      meleeEffect={start:1000,x,y,tier:2};
+      for(const [ms,want] of [[20,0],[120,col],[200,col===6?1:col]]){
+        draws.length=0;drawEquippedHero(1000+ms);
+        const [pose,,,,flip]=draws.find(a=>a[1]===player);
+        assert.equal(pose.column,want);assert.equal(flip,x<0);
+      }
+    }
+    meleeEffect=null;player.flash=.5;draws.length=0;
+    drawEquippedHero(2000);
+    assert.equal(draws.find(a=>a[1]===player)[0].column,5);
+  `);
+});
