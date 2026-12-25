@@ -7,6 +7,7 @@
 #menu.story h2 {margin:7px 0 17px;font-size:clamp(23px,4vw,31px);color:#fff3d8}
 #menu.story h3 {margin:0;color:var(--chapter)}
 #menu.story p {font:19px/1.45 "Ember Title",Georgia,serif;min-height:3em;margin:7px 0;color:#e8e6f7}
+#menu.story .goal {min-height:0;margin-top:12px;padding:8px 12px;border-left:3px solid #ffd24a;background:#ffd24a14;font:bold 15px/1.4 "Ember Body",sans-serif;color:#ffe9a8}
 #menu.story footer {justify-content:space-between;padding:12px 22px}
 #menu.story .primary {min-width:125px}
 @media(max-width:560px),(max-height:560px){
@@ -20,3 +21,14 @@
   #menu.story h2 {font-size:21px;margin:5px 0 10px}
   #menu.story p {font-size:16px}
 }
+#menu.journal {width:min(620px,calc(100vw - 20px))}
+#menu.journal .goal {padding:12px 14px;border:1px solid #ffd24a66;border-radius:8px;background:#ffd24a12}
+#menu.journal .goal small {display:block;margin-bottom:3px;color:#ffd24a;font-weight:bold}
+#menu.journal .goal strong {font-size:17px;line-height:1.35;color:#fff3d8}
+#menu.journal .lights {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;text-align:center}
+#menu.journal .lights div {padding:6px 2px;border:1px solid #445067;border-radius:6px;color:#b8cae1;font-size:13px}
+#menu.journal .lights .free {border-color:#ffd24a;background:#ffd24a22;color:#ffe9a8}
+#menu.journal .lights canvas {display:block;width:54px;height:54px;margin:0 auto 3px}
+#menu.journal h3 {margin:20px 0 4px;color:#ffd27a}
+#menu.journal h4 {margin:12px 0 2px;font-size:16px;color:#fff3d8}
+#menu.journal p {margin:0;line-height:1.5;color:#d9e2f7}

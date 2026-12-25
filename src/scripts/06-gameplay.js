@@ -107,7 +107,9 @@ function kill(m) {
     player.gold += gold;
     if (bottle) player.potions++;
     // The guardian has its own collapse, so leave the monster type out.
-    spoil({x:m.x,y:m.y},['Guardian defeated!','+'+gold+' gold'+(bottle?' · +1 potion':''),paid.text].filter(Boolean),20,
+    const freed=storyRun(player) && LIGHTS.includes(depth) ? 'Sunlight freed · '+lightsFreed()+' of 4' : '';
+    if (freed) addMsg('A piece of sunlight flies home to Emberfall. '+lightsFreed()+' of 4 are free.','#ffd86b');
+    spoil({x:m.x,y:m.y},['Guardian defeated!',freed,'+'+gold+' gold'+(bottle?' · +1 potion':''),paid.text].filter(Boolean),20,
       [...(bottle?['potion']:[]),...paid.icons],'#ffd682');
     if(player.journey==='rush'){
       sfx('seal');addMsg('Arena clear! Take the stairs to heal and improve your equipment.','#ffd682');

@@ -228,13 +228,13 @@ The game saves your partial puzzle answers, shrine outcome, rescued scouts and a
 
 ### Beyond the Lich
 
-Mara needs a lantern at noon. To bring daylight back to Emberfall, claim the Emerald Amulet from the Lich on depth 10 and recover the Dawn Ember on depth 25. Open **Equipment** to check your current objective.
+The Eclipse King stole the Dawn Ember, the piece of the sun that kept Emberfall warm. Mara’s father, Bram, went after it ten years ago and never came back. Beat the Lich on depth 10 to open the King’s door. Then free the stolen light from the four guardians on depths **13, 16, 19 and 22**, and bring the Ember home from depth **25**.
 
-Story scenes open on depths **1, 4 and 7**. The fourth starts when you pick up the Amulet on **10**. Listen for the Lich’s echo as you continue through **11, 14, 17, 20 and 23** with your hero, gear, supplies and skill tree intact. Watch the council ledger in the Star Archive and look for Copper’s family stamp in the Hollow Sun. **New Game Plus** adds a clue in Moon Orchard on **17**, a memory on **21** and a different answer to the King on **23**.
+An illustrated prologue opens each campaign. More scenes follow on depths **4, 7, 11, 14, 17, 20 and 23**, when you pick up the Amulet on **10**, and after you win. **New Game Plus** adds one of Bram’s memories on **21**. Each scene ends with your next goal, which stays on screen above the messages. Tap it, or open **Inventory → Story**, to see the goal, the four lights and the story so far.
 
-Press **Enter** or tap **Continue** to advance. **Esc** or **Skip scene** ends the scene. Reading or skipping costs no turns. Press **P** during a chapter to save and exit, then resume at the same line. Saves made during a scene in an earlier build finish that scene with the original dialogue. Collecting the Dawn Ember records the victory before the epilogue begins.
+Press **Enter** or tap **Continue** to advance. **Esc** or **Skip scene** ends the scene. Reading or skipping costs no turns. Press **P** during a scene to save and exit, then resume at the same line. A scene saved in an older version starts again from its first line. Collecting the Dawn Ember records the victory before the epilogue begins.
 
-Eight optional lost pages appear on depths **2, 5, 8, 12, 15, 18, 21 and 24** in the campaign and New Game Plus. The first three tell more of Mara’s family story. Look for a sealed parchment and a white diamond on the minimap. Walk over the page to collect it. Read it in **Equipment → Lost pages** or in the village Library. Pages stay with your profile even if you die. The upgraded Library also reveals a chronicle for each defeated guardian.
+Eight optional lost pages appear on depths **2, 5, 8, 12, 15, 18, 21 and 24** in the campaign and New Game Plus. Most are from Bram’s journal. Look for a sealed parchment and a white diamond on the minimap. Walk over the page to collect it. Read it in the **Story** tab or in the village Library. Pages stay with your profile even if you die. The upgraded Library also reveals a chronicle for each defeated guardian.
 
 The five new bosses change attack patterns at half health. A gold tick marks the threshold on the health bar. A wave cuts across the direction of attack. Petals hit your square and the diagonal tiles, leaving straight steps open. A cross leaves the diagonals open. Trust the highlighted tiles in narrow passages.
 

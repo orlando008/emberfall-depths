@@ -199,6 +199,7 @@ function restoreRun(d) {
   }
   state='play'; travel=[]; log=[]; parts=[]; floats=[]; featNotices=[];
   gearNotice=bossIntro=powerEffect=meleeEffect=null; shake=0; help=false; facing=1;
+  resumeStory();
   closeMenu();
   if (player.choices.length) openMenu('level');
   else if (player.storyPage!==undefined) openMenu('story');
