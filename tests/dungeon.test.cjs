@@ -2369,7 +2369,7 @@ test('invalid story positions and misplaced campaign rewards cannot be imported'
     for(const d of [1,2,10,11,12,21,25]){
       depth=d;genLevel();checkpoint();
       const data=JSON.parse(JSON.stringify(profile));
-      data.run.player.storyPage=d===1?4:d===11?3:0;
+      data.run.player.storyPage=[1,11].includes(d)?8:0;
       assert.throws(()=>parseProfile(JSON.stringify(data)),/Invalid save/);
       delete data.run.player.storyPage;
       data.run.items.push({kind:d===25?'folio':'dawn',x:player.x,y:player.y});
@@ -2888,74 +2888,63 @@ test('below the Lich only low stocks qualify for extra supplies, with no change 
   `);
 });
 
-test('the ledger and Copper lead into the bargain, with the keeper’s memory confined to Plus',()=>{
+test('every scene names its speakers, sets one clear goal and appears only in story runs',()=>{
   game(memoryStorage(),false)(`
-    profile.feats.push('dawn');
     const campaign={amulet:true}, plus={...campaign,journey:'plus'};
-    for(const d of Object.keys(CHAPTERS).map(Number)){
-      for(const journey of ['daily','rush','endless']){
-        assert.equal(chapterFor(d,{journey,amulet:true}),undefined);
-      }
-      for(const p of [campaign,plus]){
-        const lines=chapterFor(d,p)?.lines || [];
-        assert.equal(lines.some(([who])=>who===KEEPER_MEMORY),p===plus && d===21);
+    assert.deepEqual(Object.keys(CHAPTERS).map(Number),[1,4,7,10,11,14,17,20,21,23,25]);
+    for(const [d,scene] of Object.entries(CHAPTERS)){
+      for(const journey of ['daily','rush','endless'])assert.equal(chapterFor(+d,{journey,amulet:true}),undefined);
+      assert.equal(chapterFor(+d,plus),scene);
+      assert.equal(chapterFor(+d,campaign),d==='21'?undefined:scene);
+      assert.ok(scene.title && scene.recap && scene.lines.length<=8);
+      for(const [who,words,picture] of scene.lines){
+        assert.ok(who && picture);
+        // Short enough to read at a glance on a phone.
+        assert.ok(words.length<=175,words);
       }
     }
-    assert.equal(chapterFor(21,campaign),undefined);
-    assert.equal(chapterFor(17,campaign),CHAPTERS[17]);
-    assert.equal(chapterFor(17,plus).lines[1][2],'peel');
-    assert.equal(chapterFor(21,plus),CHAPTERS[21]);
-    for(const p of [campaign,plus]){
-      const ledger=chapterFor(20,p).lines;
-      assert.deepEqual(ledger.slice(0,2).map(line=>line[2]),['ledger','signed']);
-      assert.match(ledger[1][1],/green thumbprint/);
-      assert.equal(ledger[2][0],LICH_ECHO);
-      assert.deepEqual(ledger.filter(line=>line[2]==='father').map(line=>line[0]),['Mara · Scout',LICH_ECHO,'Mara · Scout']);
-      assert.equal(ledger.at(-1),CHAPTERS[20].lines[2]);
-      const offer=chapterFor(23,p).lines;
-      assert.deepEqual(offer.slice(0,2).map(([who,,cue])=>[who,cue]),[['Copper','chain'],['Copper','pin']]);
-      assert.equal(offer[2],CHAPTERS[23].lines[0]);
-      assert.deepEqual(offer.slice(3,-1).map(line=>line[2]),p===plus?['window']:[]);
-      assert.equal(offer.at(-1),CHAPTERS[23].lines[1]);
-      assert.equal(chapterFor(25,p),CHAPTERS[25]);
+    // The opening introduces the village, the King, Bram and Mara in order.
+    const opening=CHAPTERS[1].lines.map(l=>l[1]).join(' ');
+    let at=-1;
+    for(const name of ['Emberfall','Dawn Ember','Eclipse King','Bram','Mara','Lich','depth 10']){
+      const next=opening.indexOf(name);
+      assert.ok(next>at,name);at=next;
     }
+    // Nobody says who the Lich was until he falls.
+    for(const d of [1,4,7])assert.ok(!/was (Bram|my father) all along/.test(CHAPTERS[d].recap));
+    assert.equal(chapterFor(10,{}),undefined);
+    assert.match(CHAPTERS[10].recap,/The Lich was Bram/);
+    startPlaying();player.amulet=true;
+    for(const [d,name,done] of [[11,'Leviathan',0],[14,'Colossus',1],[17,'Stag',2],[20,'Oracle',3]]){
+      depth=d;genLevel();
+      assert.equal(lightsFreed(),done);
+      assert.ok(campaignGoal().includes(name) && campaignGoal().includes(done+' of 4'));
+    }
+    depth=13;genLevel();assert.equal(lightsFreed(),0);
+    monsters=[];assert.equal(lightsFreed(),1);assert.match(campaignGoal(),/Colossus/);
+    depth=23;genLevel();assert.equal(lightsFreed(),4);assert.match(campaignGoal(),/Eclipse King/);
+    assert.deepEqual(storySoFar().map(([title])=>title),[1,4,7,10,11,14,17,20,23].map(d=>CHAPTERS[d].title));
   `);
 });
 
-test('unversioned saves finish the original scene and use revised lines at the next chapter',()=>{
+test('a scene suspended in an older telling restarts in the new one',()=>{
   game(memoryStorage(),false)(`
-    profile.feats.push('dawn');
-    for(const journey of [undefined,'plus']){
-      startPlaying('knight','normal',journey);
-      player.amulet=true;
-      for(const d of [17,20,23]){
-        depth=d;genLevel();recordFloor();
-        const original=CHAPTERS[d].lines;
-        for(let i=0;i<original.length;i++){
-          player.storyPage=i;checkpoint();
-          restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot))[saveKey(player)]);
-          assert.equal(menu,'story');
-          assert.equal(chapterFor(d,player).lines[player.storyPage],original[i]);
-          advanceChapter();
-          if(i+1<original.length){
-            assert.equal(chapterFor(d,player).lines[player.storyPage],original[i+1]);
-            advanceChapter(true);
-          }
-          assert.equal(menu,null);
-          assert.equal(player.storyPage,undefined);
-        }
-      }
-      depth=20;genLevel();beginChapter();checkpoint();
-      assert.equal(player.storyRevision,2);
-      assert.equal(chapterFor(depth,player).lines[0][2],'ledger');
+    startPlaying();player.amulet=true;
+    for(const revision of [undefined,2]){
+      depth=20;genLevel();recordFloor();
+      player.storyPage=6;
+      if(revision)player.storyRevision=revision;else delete player.storyRevision;
+      checkpoint();
+      restoreRun(parseProfile(localStorage.getItem(SLOT_KEY+activeSlot)).run);
+      assert.equal(menu,'story');assert.equal(player.storyPage,0);
+      assert.equal(player.storyRevision,STORY_REVISION);
       assert.ok(validRun(captureRun()));
-      player.storyRevision=99;
-      assert.equal(validRun(captureRun()),false);
-      player.storyRevision=2;
-      delete player.storyPage;
-      assert.equal(validRun(captureRun()),false);
-      player.storyPage=0;
-      advanceChapter(true);
+      player.storyRevision=99;assert.equal(validRun(captureRun()),false);
+      player.storyRevision=STORY_REVISION;
+      delete player.storyPage;assert.equal(validRun(captureRun()),false);
+      player.storyPage=CHAPTERS[20].lines.length;assert.equal(validRun(captureRun()),false);
+      player.storyPage=0;advanceChapter(true);
+      assert.equal(player.storyRevision,undefined);
     }
   `);
 });

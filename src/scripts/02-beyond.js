@@ -37,130 +37,138 @@ Object.assign(MON,{
   eclipse:{name:'Eclipse King',minD:25,maxD:25,hp:320,atk:31,def:9,xp:320,boss:true,
     skill:{name:'Totality',shape:'petals',second:'cross',range:6,force:29,delay:1}}
 });
+// Pages from the journal Bram kept on his way down, in order.
 const FOLIOS={
-  2:['A lamp ledger','One pint of oil, paid in apples. Underneath, in a child’s hand, “If Dad comes back after dark, leave the little lamp in our window. Mara.”'],
-  5:['A scout’s first knot','A strip of bell rope is tied through the paper. “Mara can tie it with her eyes shut. Today she taught me how to do it with mittens on.”'],
-  8:['A tracing in charcoal','A small hand and a large one overlap on the page. In the palm of each, someone has drawn the same crooked sun. “Mine has one more ray than yours, Dad.”'],
-  12:['The missing note','The bell keeper cut the third rope. Now the scouts can call for help, but nobody can signal the all clear.'],
-  15:['Casting order 8','For the council, one bronze sun. For the keeper, one hollow crown. No allowance for a door on the inside.'],
-  18:['A pressed blossom','The petals still smell of apples. Someone wrote underneath in a child’s hand. “Dad, I saved you the first one.”'],
-  21:['The eighth signature','Seven council members signed in ink. The eighth left a green thumbprint and the words “I will keep the watch below.”'],
-  24:['A strip of gold','When the crown breaks, take the light home. Leave the throne empty.']
+  2:['Bram’s journal · Day 1','Mara cried when I left, so I told her to leave a lamp in the window. That way I can always find my way home.'],
+  5:['Bram’s journal · Day 4','The darkness changes anyone who stays down here too long. The Warden was my friend. He looked at me and did not know my name.'],
+  8:['Bram’s journal · Day 8','I found the King’s door under the Ashen Throne. The lock is broken. It will only stay shut if someone stands here and holds it.'],
+  12:['Bram’s journal · Last page','The King is awake. I can hear him climbing. If I leave now, he reaches the village tonight. So I am staying. Goodnight, Mara.'],
+  15:['An order for one crown','“To hold all the light of a stolen sun. Paid in full by the King.” Under it, in smaller writing, “He told us it was a lamp. Forgive us.”'],
+  18:['A child’s drawing','A tall man in a green hood holds hands with a small girl. The sun above them has a smiling face. On the back it says “For Dad, when you get home.”'],
+  21:['A page from the archive','The Eclipse King was once a farmer who was afraid of winter. He put on the crown to keep his family warm. He has forgotten their names.'],
+  24:['Scratched into the wall','Do not take the crown. Do not take the crown. Do not take the crown.']
 };
 Object.assign(CHRONICLES,Object.fromEntries(Object.entries(FOLIOS).map(([n,page])=>['page'+n,page])),{
-  leviathan:['The bell rope','A mile of braided copper ran from the creature’s ribs to a little bell over the village gate.'],
-  colossus:['The last casting','Inside the giant’s chest, a clay mold still holds the print of a human heart.'],
-  stag:['Winter fruit','The stag stood watch for so long that apple branches took root in its antlers.'],
-  oracle:['An unwritten day','The last book in the archive is blank except for tomorrow’s date.'],
-  eclipse:['A crown of soot','A small brass plate inside the crown reads “For the ninth keeper.” You leave it in the dust.']
+  leviathan:['The first light','The Leviathan swallowed a piece of the sun and dragged it to the bottom of the bell tower. It had not seen the surface since.'],
+  colossus:['The second light','The King’s smiths built the Colossus around a piece of the sun. It kept their furnace burning for ten years.'],
+  stag:['The third light','The Winter Stag used to guard Emberfall’s orchard. With the light gone from its heart, it is only a tired old deer.'],
+  oracle:['The fourth light','The Oracle could see every tomorrow. The King gave her a piece of the sun so she would never warn anyone about his.'],
+  eclipse:['The empty crown','Without the light inside it, the crown is a ring of soot. You leave it where it fell.']
 });
 
-// Each scene is saved at its current line. The closing scene follows the
-// recorded victory, so skipping or leaving it cannot pay out a second time.
-const LICH_ECHO='Echo of the Lich · Emerald Amulet';
-const KEEPER_MEMORY='The eighth keeper · Memory';
-const LAST_WORDS='Leave the little lamp burning.';
+// The story in one breath. A piece of the sun, the Dawn Ember, kept Emberfall
+// warm until the Eclipse King stole it. Mara’s father Bram went after it and
+// became the Lich while holding the King’s door shut. Beating the Lich frees
+// him. Four guardians hold the King’s stolen light, and freeing it makes the
+// village brighter and the King mortal. Then the Ember goes home.
+//
+// Each line is [speaker, words, picture]. A line without a picture keeps the
+// last one. Scenes are saved at their current line. The ending follows the
+// recorded victory, so leaving it cannot pay out a second time.
+const STORY_REVISION=3;
+const MARA='Mara',BRAM='Bram · Mara’s father',COPPER='Copper · Trader',KING='The Eclipse King';
+const LAST_WORDS='Is the lamp still lit?';
+const LIGHTS=[13,16,19,22];
 const CHAPTERS={
-  1:{title:'A lantern at noon',lines:[
-    ['Mara · Scout','Hold this a moment. I need both hands to light the wick.'],
-    ['Mara · Scout','Hear the noon bell? Last winter we could still see our shadows at noon. Today I can barely see your face.'],
-    ['Mara · Scout','Bring the Dawn Ember home from depth 25. First, take the Emerald Amulet from the Lich on depth 10. It opens the way.'],
-    ['Mara · Scout','I’ll leave this lantern in the window. You’ll know which house to come to.']]},
-  4:{title:'Two notes below',lines:[
-    ['Mara · Scout','Hush. There it is again, under the roots. One… two…'],
-    ['Sunken Grove','The water goes still. The third bell never sounds.'],
-    ['Mara · Scout','Three means everyone’s home. Two means someone’s still down there. My father taught me that signal.'],
-    ['Mara · Scout','He went down the year the daylight started fading. I’ve been listening ever since.']]},
-  7:{title:'The crooked sun',lines:[
-    ['Copper','See that little sun stamped on the chain? Count the rays. Seven straight, one crooked.'],
-    ['Copper','Our family punch. Gran bent the last tooth opening a cider barrel. I’d know that mark anywhere.'],
-    ['Copper','She said the biggest thing we ever built was still running under the Ashen Throne. Put your hand here. Feel it tick?']]},
-  10:{title:'A voice in the stone',lines:[
-    ['Ashen Throne','As you fasten the Amulet, the emerald warms against your throat. The Lich’s last words sound again.'],
-    [LICH_ECHO,LAST_WORDS],
-    ['Mara · Scout','My mother used to leave a lamp in the window. I took over when I was tall enough to reach the sill.'],
-    ['Mara · Scout','The light in that stone is pointing down. Take the stairs. I’ll follow the sound of the bells.']]},
-  11:{title:'The third note',lines:[
-    ['Mara · Scout','Here’s the bell rope. Look where it runs, right through the floor of the tower.'],
-    [LICH_ECHO,'I kept the king beneath my throne. Now the lock hangs around your neck.'],
-    ['Mara · Scout','A lock needs a key. Follow the rope. I’ll find us a way back.']]},
-  14:{title:'The stolen sun',lines:[
-    ['Copper','See the stamp on that chain? My family made it. They built a second sun to warm the orchard through winter.'],
-    ['Copper','Then the king chained it to his crown. Every morning he takes a little more daylight from the village.']]},
-  17:{title:'An apple in winter',lines:[
-    ['Mara · Scout','These are the trees from my grandmother’s stories. She said the keeper left his daughter an apple on the sill every winter.'],
-    [LICH_ECHO,'I can still see her window. Tell me, are there lights in the village?'],
-    ['Mara · Scout','There are. And when this is done, there’ll be a sunrise.']]},
-  20:{title:'The eighth chair',lines:[
-    ['Copper','Seven names on the council ledger. Hold the Amulet over that empty line.'],
-    [LICH_ECHO,'The eighth name was mine. I sealed the king away and gave the last of my life to guard the door.'],
-    ['Copper','The king needs a new keeper. Whatever he promises, don’t sit on that throne.']]},
-  21:{title:'The night I took the watch',lines:[
-    [KEEPER_MEMORY,'I had one hand on the door when the king offered me a morning with my daughter. Just one.'],
-    [KEEPER_MEMORY,'I could see her at the table, peeling an apple in one long curl. She always saved the peel for me.'],
-    [KEEPER_MEMORY,'Then I saw the window behind her. No village. No road. Just my own face in the glass.'],
-    [KEEPER_MEMORY,'I shut the door from the inside. I had time to pull the bell rope twice.'],
-    ['Mara · Scout','All those years I thought he was asking us to come and get him. He was telling us he was still at his post.']]},
-  23:{title:'The king’s bargain',lines:[
-    ['Eclipse King','Take the crown. Your village will never know winter again.'],
-    ['Mara · Scout','He offered my father the same bargain. Break the crown and bring back the Dawn Ember. I’ll be at the bell.']]},
-  25:{title:'Morning in Emberfall',lines:[
-    ['Mara · Scout','One. Two. Three. That last note is for you, Father. Everyone is home.'],
-    ['Copper','I woke up before the lamps went out. For the first time in years, I could see my shadow.'],
-    ['Emberfall','On a bright windowsill above the old road, a single apple ripens.','sill']]}
+  1:{title:'The stolen sun',recap:'The Eclipse King stole the Dawn Ember, the piece of the sun that kept Emberfall warm. Mara’s father, Bram, went after it ten years ago and never came back. Mara asked you to bring the Ember home.',lines:[
+    ['Emberfall','This is Emberfall, a small village high in the mountains. A piece of the sun called the Dawn Ember hung in its bell tower and kept everyone warm.','village'],
+    ['Ten years ago','The Eclipse King came up from deep under the mountain. He stole the Dawn Ember and carried it down into the dark.','theft'],
+    ['The next morning','A scout named Bram went after it. He told his little girl, Mara, “Leave a lamp in the window, so I can find my way home.”','father'],
+    ['Today','Bram never came back. Every day has been darker and colder than the last. Soon the sun will not rise at all.','dark'],
+    [MARA,'You came! I’m Mara. Bram was my father. I’ve asked every fighter in these mountains for help, and you’re the only one who said yes.','place'],
+    [MARA,'The King is 25 floors down, but a locked door blocks the way. A monster called the Lich guards it on depth 10. He wears the key, an emerald amulet.','route'],
+    [MARA,'So beat the Lich, take his amulet and open the door. Then beat the King and bring the Dawn Ember home.','route'],
+    [MARA,'I’ll follow behind you and mark the way back. And if you find any sign of my father, please tell me.','place']]},
+  4:{title:'He came this way',recap:'You beat the Iron Warden, once a guard of Emberfall. You found a page of Bram’s journal. The darkness below changes people into monsters.',lines:[
+    [MARA,'You beat the Iron Warden! He used to be a guard in our village. He was kind to me when I was small. What happened to him?','place'],
+    [MARA,'Wait. This page was by the stairs. That’s my father’s handwriting!','journal'],
+    ['Bram’s journal','“The darkness changes anyone who stays down here too long. The Warden was my friend. Today he did not know my name.”','journal'],
+    [MARA,'So my father made it this far. Keep going. The Lich and his amulet are on depth 10.','place']]},
+  7:{title:'The man in the green hood',recap:'Copper the trader met Bram years ago. Bram was looking for the King’s door, under the Ashen Throne. Nobody saw him again, and soon after that the Lich appeared.',lines:[
+    [COPPER,'Oh! A customer! Name’s Copper. I sell potions and gear to anyone brave enough to come down here. That’s mostly you.','place'],
+    [COPPER,'A man in a green hood, you say? I met him, years ago. He was looking for the King’s door, under the Ashen Throne.','place'],
+    [MARA,'That’s him! That’s my father! Did he find it?','place'],
+    [COPPER,'I don’t know. Nobody saw him after that. But it’s a strange thing. That was the same week the Lich showed up.','place']]},
+  10:{title:'The face under the crown',recap:'The Lich was Bram. He had held the King’s door shut for ten years, and the darkness turned him into a monster. Beating him set him free. His spirit now lives in the Emerald Amulet.',lines:[
+    ['Ashen Throne','The Lich falls to his knees. The darkness drains out of him like smoke, and the monster’s face begins to change.','reveal'],
+    ['Ashen Throne','Where the Lich stood, there is a tired old man in a green hood.','bram'],
+    [MARA,'...Father?','reunion'],
+    [BRAM,'Mara. Look at you. You’re all grown up.','reunion'],
+    [BRAM,'I found the King’s door, but the lock was broken. Someone had to hold it shut, or he would have come for the village. So I stayed. For ten years.','bram'],
+    [BRAM,'The darkness turned me into that thing you fought. You set me free, friend. Thank you. But my body is gone. What’s left of me lives in this amulet.','bram'],
+    [BRAM,'Nobody is holding the door now, and the King knows it. Take me with you. I know the way down, and I know how to beat him.','bram']]},
+  11:{title:'Four pieces of light',recap:'Nothing can hurt the King while his four guardians hold the light he stole. Beat the guardians on depths 13, 16, 19 and 22, and each piece of light flies home.',lines:[
+    [BRAM,'Here’s the trouble. The King shared his stolen light with four guardians. As long as they hold it, nothing can hurt him.','lights'],
+    [BRAM,'They wait on depths 13, 16, 19 and 22. Beat one, and its piece of light flies home to the village. Beat all four, and the King can be hurt.','lights'],
+    [MARA,'I’m going back up to watch the sky. I lit my lantern from your amulet, so we can hear each other. Father, please be careful with them.','reunion'],
+    [BRAM,'I will. First is the Bell Leviathan, on depth 13. Let’s go get our sun back.','place']]},
+  14:{title:'A real morning',recap:'The first piece of light is home. You reached the forge where the King’s crown was made. Copper’s family built it, because the King lied to them.',lines:[
+    [MARA,'It worked! A beam of light shot up out of the old well, and then we had a morning. A real one! That’s one of four.','village1'],
+    [BRAM,'This is the forge where the King had his crown made. It holds the light he steals.','place'],
+    [COPPER,'My family made it. He told my gran it was a lamp for the whole valley. She never forgave herself.','place'],
+    [BRAM,'Then let’s put it right. The Brass Colossus is on depth 16. It has the second piece.','place']]},
+  17:{title:'The snow is melting',recap:'Two pieces of light are home, and the snow in Emberfall is melting. You reached the village’s lost orchard, where the Winter Stag was once a friend.',lines:[
+    [MARA,'Two of four! The snow is melting. People are opening their shutters and just standing in the street, looking up.','village2'],
+    [BRAM,'This was our orchard, before the King’s cold took it. Every winter I brought an apple home and left it on your windowsill.','place'],
+    [MARA,'I remember. I always knew it was you.','village2'],
+    [BRAM,'The Winter Stag used to look after these trees. The King’s light is trapped in his heart. Set him free, on depth 19.','place']]},
+  20:{title:'What the King offered',recap:'Three pieces of light are home. Bram warned you that the King will offer you the thing you want most. Ten years ago he offered Bram one more day with Mara, and Bram said no.',lines:[
+    [MARA,'Three of four! There are children playing outside. Some of them have never seen their own shadow before!','village3'],
+    [BRAM,'Listen, this matters. The King doesn’t only fight. He makes offers. He finds the thing you want most and holds it out to you.','place'],
+    [BRAM,'He offered me one more day with Mara. All I had to do was let go of the door.','king'],
+    [MARA,'What did you do?','village3'],
+    [BRAM,'I held on tighter. When he makes you an offer, say no. Now, the last guardian. The Blind Oracle, on depth 22.','place']]},
+  21:{title:'Ten years at the door',recap:'Bram remembered the night he chose to hold the door.',lines:[
+    ['Bram remembers','I had both hands on the door when the King spoke. He showed me my own kitchen. Mara was at the table, peeling an apple.','memory'],
+    ['Bram remembers','“Let go,” he said, “and you can be home by breakfast.” I have never wanted anything so much in my life.','memory'],
+    ['Bram remembers','But the window behind her was black. There was no village out there. If I let go, there would be nothing to go home to.','memory'],
+    [MARA,'I was angry with you for so long. I thought you forgot about me.','reunion'],
+    [BRAM,'Not for one day. I could see your lamp from down there, you know. It was the only light I had.','reunion']]},
+  23:{title:'The King’s offer',recap:'All four pieces of light are home, and the Eclipse King can be hurt at last. He offered you his crown. You said no.',lines:[
+    [MARA,'That’s all four! The whole sky is gold around the edges. Only the Dawn Ember is missing. You’re almost there!','village4'],
+    [KING,'You have come a long way for people who will forget your name. Take my crown instead. You will never be cold, or tired, or afraid again.','king'],
+    [BRAM,'Don’t listen! Whoever wears that crown becomes the next Eclipse King. That’s how he began. He was only a man who was afraid of winter.','king'],
+    ['You','Keep your crown. I came for the sun.','king'],
+    [KING,'Then come down and take it from me.','king']]},
+  25:{title:'Morning in Emberfall',recap:'You brought the Dawn Ember home, and the sun rose over Emberfall.',lines:[
+    ['Emberfall','You carry the Dawn Ember up all 25 floors and hang it in the bell tower. For the first time in ten years, the sun rises.','dawn'],
+    [MARA,'It’s warm. I’d forgotten what that feels like. Father, can you see it?','farewell'],
+    [BRAM,'I see it. And I saw your lamp, Mara. Every night, for ten years.','farewell'],
+    [MARA,'I kept it lit so you could find your way home.','farewell'],
+    [BRAM,'And I did. You can put it out now, love. It’s morning.','farewell'],
+    ['Emberfall','The amulet goes quiet. On the windowsill, next to the little lamp, somebody has left an apple.','sill']]}
 };
-// Keep the original line arrays above for players suspended in an earlier
-// edition. New chapters share unchanged lines, including Mara’s warning.
-const [kingOffer,maraWarning]=CHAPTERS[23].lines;
-const copperAtChain=[
-  ['Copper','Listen, Mara. Seven ticks and a hitch. There’s Gran’s crooked ray, stamped right over the pin.','chain'],
-  ['Copper','There. I’ve knocked the pin halfway out. When the crown cracks, pull the bell rope hard. This link will give.','pin']
-];
-const REVISED_CHAPTERS={
-  20:{title:CHAPTERS[20].title,lines:[
-    ['Copper','Seven names in the council ledger. Hold the Amulet over that empty line.','ledger'],
-    ['Star Archive','A green thumbprint blooms on the eighth line. Letters follow, one by one. “I will keep the watch below.”','signed'],
-    [LICH_ECHO,'That’s my mark. Mara was asleep on my arm, so I signed with my thumb. By dawn I’d sealed the King away and taken the eighth watch.'],
-    ['Mara · Scout','That was you? I had green ink on my sleeve that morning. Nobody would ever tell me why.','father'],
-    [LICH_ECHO,'You couldn’t reach the window yet. Who lights the lamp now?','father'],
-    ['Mara · Scout','I do. Every night, Father. I never let it go out.','father'],
-    CHAPTERS[20].lines[2]]},
-  23:{title:CHAPTERS[23].title,lines:[...copperAtChain,kingOffer,maraWarning]}
-};
-const PLUS_CHAPTERS={
-  17:{title:CHAPTERS[17].title,lines:[
-    CHAPTERS[17].lines[0],
-    ['Mara · Scout','I still peel mine in one long curl. I leave it on the edge of my plate. Silly habit, I suppose.','peel'],
-    ...CHAPTERS[17].lines.slice(1)]},
-  23:{title:CHAPTERS[23].title,lines:[...copperAtChain,kingOffer,
-    ['Mara · Scout','Then show me the village through that window. Show me the road home. All I see is my own face.','window'],
-    maraWarning]}
-};
-function revisedChapter(d,p) {
-  return (p.journey==='plus' && PLUS_CHAPTERS[d]) || REVISED_CHAPTERS[d];
-}
 function storyRun(p) {
   return !p.journey || p.journey==='plus';
 }
 function chapterFor(d,p) {
   if (!storyRun(p) || (d===21 && p.journey!=='plus')) return;
   if (d===10 && !p.amulet) return;
-  // A missing revision on a suspended page means its original line number.
-  if (p.storyPage!==undefined && p.storyRevision===undefined) return CHAPTERS[d];
-  return revisedChapter(d,p) || CHAPTERS[d];
+  return CHAPTERS[d];
+}
+// Guardians beaten so far, counted from the depth and the boss still standing.
+function lightsFreed() {
+  return LIGHTS.filter(d=>d<depth || (d===depth && !floorBoss())).length;
 }
 function campaignGoal() {
-  if (depth===MAXD) return floorBoss() ? 'Defeat the Eclipse King.' : 'Pick up the Dawn Ember.';
-  if (depth===10) return player.amulet ? 'Take the stairs beneath the throne.' : sealHint();
-  if (floorBoss()) return sealHint();
-  if (depth<10) return 'Claim the Amulet on depth 10. Bring home the Dawn Ember from depth 25.';
-  return 'Find the stairs. Recover the Dawn Ember on depth 25.';
+  if (depth===MAXD) return floorBoss() ? 'Defeat the Eclipse King.' : 'Pick up the Dawn Ember and take it home.';
+  if (depth===10) return player.amulet ? 'Take the stairs. The King’s door is open.' : floorBoss() ? 'Defeat the Lich and take his amulet.' : sealHint();
+  if (depth<10) return floorBoss() ? sealHint() : 'Take the Emerald Amulet from the Lich on depth 10.';
+  const next=LIGHTS.find(d=>d>depth || (d===depth && floorBoss()));
+  if (!next) return 'All the light is free. Defeat the Eclipse King on depth 25.';
+  const boss=MON[BEYOND_GUARDIANS[LIGHTS.indexOf(next)]].name;
+  return `Free the light from the ${boss} on depth ${next}. ${lightsFreed()} of 4 done.`;
+}
+const BEYOND_GUARDIANS=['leviathan','colossus','stag','oracle'];
+// What has happened so far, one paragraph per scene already reached.
+function storySoFar() {
+  return Object.entries(CHAPTERS).filter(([d])=>d<=depth && chapterFor(+d,player) && (+d<25 || state==='win'))
+    .map(([,scene])=>[scene.title,scene.recap]);
 }
 function beginChapter() {
   if (!chapterFor(depth,player)) return;
-  if (depth===4) sfx('twoBells');
   if (depth===25) playHomecoming();
-  if (revisedChapter(depth,player)) player.storyRevision=2;
+  player.storyRevision=STORY_REVISION;
   player.storyPage=0;
   openMenu('story');
 }
@@ -182,13 +190,19 @@ function advanceChapter(skip=false) {
 function validStory(d) {
   const page=d.player.storyPage;
   const revision=d.player.storyRevision;
-  if (revision!==undefined && (revision!==2 || page===undefined || !revisedChapter(d.depth,d.player))) return false;
-  if (page===undefined) return true;
+  if (page===undefined) return revision===undefined;
+  if (revision!==undefined && ![2,STORY_REVISION].includes(revision)) return false;
   const scene=chapterFor(d.depth,d.player);
   // A damage-over-time kill may award a level on the Amulet pickup turn.
   const pending=d.depth===10 && page===0;
   return !!scene && d.depth<MAXD && (pending || !d.player.choices?.length) &&
-    validCount(page,scene.lines.length-1);
+    validCount(page,revision===STORY_REVISION ? scene.lines.length-1 : 7);
+}
+// A scene suspended in an older telling starts again in the current one.
+function resumeStory() {
+  if (player.storyPage===undefined || player.storyRevision===STORY_REVISION) return;
+  player.storyPage=0;
+  player.storyRevision=STORY_REVISION;
 }
 function hasFolio(d,p) {
   return !!FOLIOS[d] && (d>=10 || storyRun(p));

@@ -13,6 +13,18 @@ SPR.puzzle=crest([
   '...cba.EBw','...cba..EB','...cbakk.E','...bbakkkk','...bcbbaaa',
   '...EccBssB','...scbbbbb','..wssccccc','.Bcbabbbbb','.baaaaaaaa'
 ],22);
+// The story cast is drawn by tools/cast_art.py, one 64px cell each. The small
+// sprites below stand in until it loads.
+const cast=new Image();
+cast.onload=()=>{
+  if(cast.naturalWidth!==320 || cast.naturalHeight!==64)return;
+  ['mara','bram','copper','merchant','rescue'].forEach((name,i)=>{
+    const img=cnv(64);
+    img.getContext('2d').drawImage(cast,64*i,0,64,64,0,0,64,64);
+    SPR[name]={...SPR[name],img};
+  });
+};
+cast.src='assets/cast.png';
 // Mara keeps the lantern and sea-green hood seen at the village window.
 SPR.mara=sprite([
   '...............ww...','......Eee......w....','....EeTttt..www.ww..',
@@ -22,9 +34,8 @@ SPR.mara=sprite([
   '..hhtttbcaghh.......','..nnnnggttbbaann....','...nbbbaaa.bbbmmn...',
   '..ttggggda..mmmmm...','.....mmmm...........'
 ],{},22);
-// Mara's father before the watch. He wears the same hood, faded, with the
-// council's brass clasp and the bell rope tied at his waist.
-SPR.keeper=sprite([
+// Bram, Mara's father, in the green hood he left home in.
+SPR.bram=sprite([
   '......EEttt.........','....EeTtttttg.......','...EeTtggggttg......','...ETtgkkkkkgtg.....',
   '...ettkhhihhkgg.....','...gtkhikhikhkg.....','...gtkhhiihhhkg.....','...ggksccsccskg.....',
   '....gkcsssssckg.....','...ettgcssscgttg....','..eTttggcscggtttg...','..eTtgttYyYttgttg...',

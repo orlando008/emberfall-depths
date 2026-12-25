@@ -35,10 +35,10 @@ const CHRONICLES={
   descent:['The old road','Before the keep fell, the smiths sent ore up the old road. The last cart came back full of ash.'],
   scout:['The copper bell','Scouts sew bells into their cloaks. Three notes mean the way is clear. Two mean someone is still down there.'],
   puzzle:['The three seals','A gardener, a watchman and a sun priest cut the first passages. Each trusted the others with one part of the key.'],
-  warden:['The last watch','The Warden lowered the iron gates to save the town. By dawn the heat had sealed him inside his armor.'],
+  warden:['The last guard','The Warden shut the iron gates to keep the darkness away from Emberfall. He was on the wrong side when they closed.'],
   briar:['The orchard','Emberfall once grew apples under glass. When the river sank into the earth, the roots followed it down.'],
   drake:['A mirror of winter','The dragon sees through every crystal in the vault. Only the stones set into the library windows have gone dark.'],
-  lich:['The empty chair','An old guild ledger lists eight seats on the council. The last bears the same emerald seal as the Amulet.']
+  lich:['The man at the door','The Lich was Bram, Mara’s father. He held the King’s door shut for ten years so that nobody in Emberfall would ever have to.']
 };
 const townPrice=rank=>[3,5][rank];
 const vaultLimit=rank=>[0,2,5][rank];

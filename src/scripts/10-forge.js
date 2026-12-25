@@ -4,6 +4,7 @@ function gearTabs() {
   const tabs=el('nav','gear-tabs');
   const entries=[['pack','Equipment','pack'],['forge','Blacksmith','anvil']];
   if (atShop) entries.push(['trade','Shop','merchant']);
+  if (storyRun(player)) entries.push(['journal','Story','folio']);
   entries.push(['skills','Skills'+(skillPoints(player)?' +'+skillPoints(player):''),'star']);
   for (const [key,label,image] of entries) {
     const button=control('',key==='skills'?'study':'',()=>{menu=key; syncMenu()});
@@ -94,14 +95,6 @@ function drawLoadout(body) {
       powers.append(el('p','',ally.name+' · '+ally.effect));
     }
     panel.append(powers);
-    if (storyRun(player)) panel.append(el('p','',campaignGoal()));
-    const pages=Object.entries(FOLIOS).filter(([d])=>profile.town.lore.includes('page'+d));
-    if (pages.length) {
-      const journal=el('details','powers');
-      journal.append(el('summary','','Lost pages · '+pages.length+' / '+Object.keys(FOLIOS).length));
-      for (const [, [title,text]] of pages) journal.append(el('h3','',title),el('p','',text));
-      panel.append(journal);
-    }
     const quest=profile.town.contract;
     if (quest) {
       const q=CONTRACTS[quest.id];
@@ -110,6 +103,31 @@ function drawLoadout(body) {
     }
   }
   body.append(panel);
+}
+
+// One place to catch up: the goal, the story so far and the pages found.
+function drawJournal(body) {
+  const goal=el('div','goal');
+  goal.append(el('small','','Your goal'),el('strong','',campaignGoal()));
+  if (depth>10) {
+    const lights=el('div','lights');
+    LIGHTS.forEach((d,i)=>{
+      const cell=el('div',i<lightsFreed()?'free':'');
+      cell.append(art(BEYOND_GUARDIANS[i]),el('span','',i<lightsFreed()?'Free':'Depth '+d));
+      lights.append(cell);
+    });
+    goal.append(lights);
+  }
+  const story=el('section');
+  story.append(el('h3','','Story so far'));
+  for (const [title,text] of storySoFar()) story.append(el('h4','',title),el('p','',text));
+  body.append(goal,story);
+  const pages=Object.entries(FOLIOS).filter(([d])=>profile.town.lore.includes('page'+d));
+  const found=el('section');
+  found.append(el('h3','','Lost pages · '+pages.length+' / '+Object.keys(FOLIOS).length));
+  if (!pages.length) found.append(el('p','','Look for pages of Bram’s journal, starting on depth 2.'));
+  for (const [, [title,text]] of pages) found.append(el('h4','',title),el('p','',text));
+  body.append(found);
 }
 
 function drawSelection(body) {

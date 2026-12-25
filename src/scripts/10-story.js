@@ -222,72 +222,7 @@ function paintChapter(d,prop) {
     box(x,122,17,9,near);box(x,122,17,1,light);box(x+random(12),125,6,2,far);
     box(x-8,132,17,6,near);
   }
-  if(prop==='ledger'){
-    // A brass-bound ledger on a reading stand. Seven ink signatures and
-    // an empty eighth rule remain in the same place across the page turn.
-    box(115,114,130,9,ink);box(118,115,124,2,'#ba7550');
-    box(122,10,116,104,ink);box(124,12,112,100,'#784032');
-    box(127,15,106,95,'#bd7846');box(135,14,96,94,'#fff0bb');
-    box(135,17,94,90,'#e8bd77');box(140,18,87,88,'#f9da94');
-    for(let i=0;i<240;i++)box(141+random(82),19+random(84),2,1,'#b55c3030');
-    for(const x of [125,227])for(const y of [12,103]){
-      box(x,y,9,9,'#965332');box(x,y,8,7,'#ffca66');disk(x+4,y+3,2,'#734338');
-    }
-    for(const y of [28,49,70,91]){
-      box(126,y,13,5,'#532636');box(127,y,11,2,'#ffd673');
-    }
-    box(145,22,76,1,'#ad673c');
-    disk(183,22,5,'#a66337');disk(183,22,3,'#ffe491');
-    for(let i=0;i<8;i++){
-      const y=33+i*9;
-      disk(148,y-2,2,'#b57a47');
-      box(154,y,67,1,'#bf8952');
-      if(i===7)break;
-      const width=34+random(26);
-      for(let x=0;x<width;x++){
-        const h=x<6?5:1+random(3);
-        const dy=Math.round(Math.sin(x*.67+i)*h);
-        box(155+x,y-3+dy,2,1,'#503651');
-        if(x%11===1)box(156+x,y-6,1,6,'#503651');
-      }
-      box(159,y-1,width-8,1,'#503651');
-    }
-    box(255,1,1,46,'#ffd97c');box(274,1,1,46,'#ffd97c');
-  } else if(prop==='chain'){
-    // Link the original punch to the rope and the bell above Mara.
-    bell(302,52);
-    box(287,73,31,2,'#f3ad60');box(301,77,3,38,'#592424');box(302,77,1,38,'#ffc25d');
-    for(let i=-9;i<=9;i++){
-      const x=182+16*i,y=65-Math.floor(i*i*.46);
-      if(i%2){
-        box(x-12,y-4,25,9,ink);box(x-11,y-2,23,5,'#a34e2e');
-        box(x-10,y-2,21,2,'#ffd277');
-      }else{
-        disk(x,y,13,ink);disk(x,y,11,'#c86537');disk(x,y,8,'#ffbf58');
-        disk(x,y,6,ink);box(x-6,y-10,12,2,'#ffe597');
-      }
-    }
-    box(178,64,9,54,ink);box(180,64,5,53,'#e99049');
-    box(166,96,34,10,ink);box(168,98,30,5,'#bd693c');
-    box(170,98,26,2,'#ffdd83');
-    familyStamp();
-  } else if(prop==='peel'){
-    shine(182,59,44,'#ff9948');
-    for(let i=0;i<88;i++){
-      const x=176+Math.round(16*Math.sin(i*.16)),y=65+Math.floor(i*.54);
-      box(x,y,5,3,'#ad1d40');box(x,y,4,1,'#ffa845');
-    }
-    disk(176,56,13,ink);disk(189,56,13,ink);
-    disk(176,56,11,'#ffb947');disk(189,56,11,'#ffb947');
-    disk(182,61,10,'#ffb947');disk(182,55,10,'#fff0b4');
-    box(181,37,3,10,'#6b342a');box(184,38,11,4,'#80d759');box(188,35,9,3,'#b8ef61');
-  } else if(prop==='window'){
-    box(142,15,80,100,ink);box(145,18,74,94,'#c07842');
-    box(148,21,68,88,'#221f46');box(138,110,88,6,ink);
-    box(139,110,86,2,'#ffca6b');
-    for(let i=0;i<46;i++)box(149+random(65),22+random(78),1,1,'#8176ba');
-  }
-  else if(prop==='sill'){
+  if(prop==='sill'){
     // Look out at the sunrise from inside, past the lamp nobody needs now.
     const wall='#4b2742',shade='#35193a',wood='#8c4a2d',edge='#ffc56f';
     box(0,0,360,12,shade);box(0,12,92,132,wall);box(268,12,92,132,wall);box(92,108,176,36,wall);
@@ -315,122 +250,245 @@ function paintChapter(d,prop) {
   }
   return {base,light};
 }
-// The caption and the final pose are available immediately. Animation only
-// reveals the ink and moves the pin, independently of turns and game RNG.
-function ledgerLight(g,progress) {
-  if(!progress)return;
-  g.save();
-  const glow=g.createRadialGradient(185,95,5,185,95,58);
-  glow.addColorStop(0,'#28ffc9');glow.addColorStop(1,'#18e4b500');
-  g.globalAlpha=Math.min(1,progress*4);
-  g.fillStyle=glow;g.fillRect(126,38,118,100);
-  g.fillStyle='#83ffcf99';
-  g.beginPath();g.moveTo(264,59);g.lineTo(215,100);g.lineTo(147,98);g.closePath();g.fill();
-  g.fillStyle='#efffff';g.fillRect(145,99,78,1);
-  g.beginPath();g.rect(144,86,81*progress,15);g.clip();
-  g.fillStyle='#00554b';
-  for(let i=0;i<11;i++){
-    const r=Math.round(5*Math.sqrt(1-((i-5)/5)**2));
-    g.fillRect(152-r,88+i,1+2*r,1);
-  }
-  g.fillStyle='#9affd8';
-  for(let i=0;i<3;i++)g.fillRect(150+i*2,90+i%2,1,6);
-  for(let x=0;x<57;x++){
-    const y=94+Math.round((x<11?4:2)*Math.sin(x*.72)-Math.sin(x*.3));
-    g.fillStyle='#086458';g.fillRect(162+x,y,2,2);
-    g.fillStyle='#f1ffdc';g.fillRect(162+x,y-1,2,1);
-  }
-  g.restore();
+// Emberfall itself. Light runs from 0, the darkest day, to 1, full morning.
+const mixColor=(a,b,t)=>'#'+[1,3,5].map(i=>{
+  const u=parseInt(a.slice(i,i+2),16),v=parseInt(b.slice(i,i+2),16);
+  return Math.round(u+(v-u)*t).toString(16).padStart(2,'0');
+}).join('');
+function shadeOf(stops,t) {
+  const k=clamp(t,0,1)*(stops.length-1),i=Math.min(stops.length-2,Math.floor(k));
+  return mixColor(stops[i],stops[i+1],k-i);
 }
+function paintVillage(light,ember=false,near=true) {
+  const back=cnv(360,144),front=cnv(360,144),random=rng(77);
+  const sky=back.getContext('2d'),g=front.getContext('2d');
+  const top=shadeOf(['#060818','#2b2a66','#3f78c8'],light),low=shadeOf(['#141a3c','#b8587a','#ffe0a0'],light);
+  const hill=shadeOf(['#0d1230','#4a3a78','#7aa0c8'],light),hill2=shadeOf(['#090d24','#37295c','#4f8a78'],light);
+  const ground=shadeOf(['#1a2148','#8d7fb4','#82bf5c'],light),ground2=shadeOf(['#121836','#6a5c98','#5a9a48'],light);
+  const cap=shadeOf(['#39447c','#cfc4ee','#c8543c'],light*1.02),wall=shadeOf(['#1c1834','#6b4a5c','#d8a878'],light),beam=shadeOf(['#0e0c20','#3b2338','#7a4a34'],light);
+  const box=(c,x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.floor(x),Math.floor(y),w,h);};
+  const disk=(c,x,y,r,f)=>{for(let j=-r;j<=r;j++){const a=Math.floor(Math.sqrt(r*r-j*j));box(c,x-a,y+j,2*a+1,1,f);}};
+  const fade=sky.createLinearGradient(0,0,0,112);
+  fade.addColorStop(0,top);fade.addColorStop(1,low);box(sky,0,0,360,144,fade);
+  for(let i=0;i<150;i++)if(random(100)>light*110)box(sky,random(360),random(70),1,1,i%4?'#c8d2ff88':'#ffffff');
+  const sy=Math.round(104-light*66),sun=sky.createRadialGradient(262,sy,2,262,sy,70);
+  if(light<.12){
+    // The eclipse: a black sun with a thin burning edge.
+    disk(sky,262,36,16,'#c8502c');disk(sky,262,36,15,'#ff9a4a');disk(sky,263,36,14,'#05060f');
+  }else{
+    sun.addColorStop(0,'#fff2b8');sun.addColorStop(.3,'#ffc864aa');sun.addColorStop(1,'#ffb04a00');
+    box(sky,182,0,178,144,sun);disk(sky,262,sy,13,'#ffe690');disk(sky,262,sy,11,'#fffbe0');
+  }
+  for(const [base,size,c] of [[84,26,hill],[100,13,hill2]])for(let x=0;x<360;x++){
+    const y=Math.floor(base-size*Math.abs(Math.sin(x/47+size))-6*Math.sin(x/13+size)-random(2));
+    box(g,x,y,1,144-y,c);
+    if(size>20 && light<.95 && y<72)box(g,x,y,1,Math.min(7,76-y),cap+'cc');
+  }
+  for(let x=0;x<360;x++){const y=112+Math.round(3*Math.sin(x/40));box(g,x,y,1,144-y,ground);if(random(3))box(g,x,y+random(28),2+random(6),1,ground2);}
+  const lamp=light<.75;
+  function house(x,y,w,h,lit=lamp) {
+    box(g,x-w,y-h,w*2,h,'#0a0a18');box(g,x-w+1,y-h,w*2-2,h-1,wall);
+    for(let i=0;i<w*2;i+=7)box(g,x-w+i,y-h,1,h,beam);
+    box(g,x-w+1,y-h+Math.floor(h/2),w*2-2,1,beam);
+    for(let i=0;i<=w*.8;i++)box(g,x-w-3+i*1.25,y-h-i,(w+3)*2-Math.floor(i*2.5),1,i<2?'#0a0a18':cap);
+    const glow=lit?'#ffc65a':shadeOf(['#0c0f26','#40365c','#8fb8d8'],light);
+    for(const u of w>12?[-w*.55,w*.35]:[-2]){box(g,x+u-1,y-h+4,7,8,'#0a0a18');box(g,x+u,y-h+5,5,6,glow);box(g,x+u+2,y-h+5,1,6,beam);}
+    box(g,x-2,y-9,6,9,beam);
+  }
+  for(const [x,y,w,h] of [[118,112,9,13],[146,110,10,14],[214,110,10,14],[240,112,9,13],[318,114,11,15],[90,114,10,14]])house(x,y,w,h);
+  // The bell tower, with a hook where the Dawn Ember belongs.
+  box(g,168,42,26,72,'#0a0a18');box(g,169,43,24,71,wall);
+  for(let y=50;y<112;y+=9)box(g,169,y,24,1,beam);
+  box(g,172,50,18,20,'#0a0a18');box(g,173,51,16,18,ember?'#fff0b0':shadeOf(['#080a1a','#2c2144','#6a86a8'],light));
+  for(let i=0;i<18;i++)box(g,163+i,42-i,36-2*i,1,i<2?'#0a0a18':cap);
+  if(ember){
+    const shine=g.createRadialGradient(181,60,2,181,60,64);
+    shine.addColorStop(0,'#ffe890dd');shine.addColorStop(.4,'#ffbe5055');shine.addColorStop(1,'#ffbe5000');
+    box(g,117,0,128,124,shine);disk(g,181,60,6,'#ffb03c');disk(g,181,60,4,'#fff6c8');
+  }else{box(g,180,51,2,8,beam);}
+  if(near){
+    // Mara's house stands closest, with one window that is never dark.
+    house(40,132,24,30,false);
+    box(g,20,107,14,14,'#0a0a18');box(g,21,108,12,12,'#ffb84a');box(g,24,111,6,7,'#fff2b4');box(g,26,108,1,12,beam);
+  }
+  return {back,base:front,light:light<.12?'#8fa4ff':'#ffd27a',snow:light<.6};
+}
+function paintJournal() {
+  const base=cnv(360,144),g=base.getContext('2d'),random=rng(12);
+  const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h);};
+  box(0,0,360,144,'#1c1220');
+  for(let y=0;y<144;y+=18)for(let x=0;x<360;x+=4)box(x,y+random(2),4,17,(y/18)%2?'#3a2230':'#43283440');
+  const glow=g.createRadialGradient(300,30,4,300,30,190);
+  glow.addColorStop(0,'#ffb85099');glow.addColorStop(1,'#ffb85000');box(0,0,360,144,glow);
+  box(74,12,212,124,'#0c0814');box(76,12,208,121,'#6a3a28');
+  for(const [x,flip] of [[80,0],[181,1]]){
+    box(x,16,99,113,'#e8cf9a');box(x+1,16,97,111,'#f8e8bc');
+    box(flip?x:x+92,16,7,113,'#d8b878');
+    for(let i=0;i<90;i++)box(x+4+random(88),18+random(106),1+random(3),1,'#d9bd8455');
+  }
+  // Handwriting on the left. On the right, two figures under one sun.
+  for(let r=0;r<11;r++)for(let x=0;x<62+random(20);x+=2){
+    if(random(7)===0)continue;
+    box(88+x,26+r*9-random(3),2,1+random(2),'#4a3040');
+  }
+  const ink='#4a3040';
+  for(let i=0;i<24;i++){const a=i*Math.PI/12;box(246+13*Math.cos(a),38+13*Math.sin(a),2,2,'#c8742c');if(i%2)for(let q=17;q<22;q++)box(246+q*Math.cos(a),38+q*Math.sin(a),1,1,'#c8742c');}
+  for(const [x,y,h,c] of [[214,62,46,'#2f7a50'],[240,84,24,'#b0502c']]){
+    for(let i=0;i<h*.36;i++)box(x-h*.12-i*.22,y+h*.3+i*1.5,h*.24+i*.44,2,c+'aa');
+    for(let i=0;i<20;i++){const a=i*Math.PI/10;box(x+h*.16*Math.cos(a),y+h*.12+h*.16*Math.sin(a),2,2,ink);}
+    box(x-h*.09,y+h*.86,2,h*.18,ink);box(x+h*.07,y+h*.86,2,h*.18,ink);
+  }
+  for(let i=0;i<14;i++)box(223+i,92+Math.round(2*Math.sin(i/4)),2,1,ink);
+  for(let x=0;x<76;x++)box(192+x,110+random(2),1,1,ink);
+  return {base,light:'#ffd694'};
+}
+// Where the hero stands, what is next, and what is already done.
+function paintRoute(stops) {
+  const base=cnv(360,144),g=base.getContext('2d'),random=rng(31);
+  const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),w,h);};
+  box(0,0,360,144,'#0d1126');
+  for(let i=0;i<500;i++)box(random(360),random(144),2+random(8),1,i%3?'#151b38':'#1b2347');
+  for(let x=stops[0].x;x<stops.at(-1).x;x+=6)box(x,86+Math.round(5*Math.sin(x/22)),4,2,'#8a7a5c');
+  return {base,light:'#ffd27a',stops};
+}
+const ROUTE=()=>[{x:42,label:'You',key:'hero'},{x:178,label:'Lich · 10',key:'lich',gem:'amulet'},{x:314,label:'King · 25',key:'eclipse',gem:'dawn'}];
+const LIGHT_ROUTE=()=>[...LIGHTS.map((d,i)=>({x:38+i*66,label:String(d),key:BEYOND_GUARDIANS[i],sun:true})),{x:314,label:'King · 25',key:'eclipse',gem:'dawn'}];
+function paintPanel(d,cue) {
+  switch(cue){
+    case 'village':return paintVillage(1,true);
+    case 'theft':return paintVillage(.42,false,false);
+    case 'father':return paintVillage(.3);
+    case 'dark':return paintVillage(0);
+    case 'village1':return paintVillage(.34);
+    case 'village2':return paintVillage(.5);
+    case 'village3':return paintVillage(.66);
+    case 'village4':return paintVillage(.82);
+    case 'dawn':case 'farewell':return paintVillage(1,true,cue==='dawn');
+    case 'journal':return paintJournal();
+    case 'route':return paintRoute(ROUTE());
+    case 'lights':return paintRoute(LIGHT_ROUTE());
+    case 'memory':return paintChapter(21);
+    default:return paintChapter(d,cue==='sill'?'sill':undefined);
+  }
+}
+// The caption and the final pose are available immediately. Animation never
+// touches turns or the game's random numbers.
 function drawChapter(now) {
   const stage=chapterStage;
   if(menu!=='story' || !stage || !stage.canvas.isConnected)return;
-  const {base,canvas,light}=stage,g=canvas.getContext('2d');
-  const t=soundOptions.reduced?0:now/1000;
-  g.imageSmoothingEnabled=false;g.drawImage(base,0,0);
-  for(let i=0;i<48;i++){
-    const x=Math.floor((i*73+t*9)%360),y=Math.floor((i*37+125-(t*11)%125)%125);
-    g.fillStyle=i%3?light:'#fff';g.fillRect(x,depth===17?125-y:y,i%4?1:2,1);
-  }
-  if(depth===1 && player.storyPage>0){
-    const glow=g.createRadialGradient(235,65,1,235,65,48+Math.sin(t*6)*2);
-    glow.addColorStop(0,'#ff963cdd');glow.addColorStop(1,'#ff963c00');
-    g.fillStyle=glow;g.fillRect(185,15,100,100);
-    g.fillStyle=light;g.fillRect(229,56,13,17);
-    g.fillStyle='#a64518';g.fillRect(234,55,2,19);
-    g.fillStyle='#fffbd9';g.fillRect(232,63,7,7);g.fillRect(234,60,3,11);
-  }
-  const draw=(key,x,y,size,flip=false)=>{
-    g.save();g.translate(x,Math.round(y));if(flip)g.scale(-1,1);
+  const {back,base,canvas,light,snow,speaker,cue,start,stops}=stage,g=canvas.getContext('2d');
+  const still=soundOptions.reduced,t=still?0:now/1000;
+  const progress=still?1:clamp((now-start)/1400,0,1),bob=Math.round(Math.sin(t*2)*2);
+  g.imageSmoothingEnabled=false;
+  // Cast art is 64px and guardians 96px, so both keep the scene's own pixels.
+  const draw=(key,x,y,size=64,flip=false,alpha=1)=>{
+    g.save();g.globalAlpha=alpha;g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);
     g.drawImage(SPR[key].img,-size/2,-size,size,size);g.restore();
   };
-  const bob=Math.round(Math.sin(t*2)*3);
-  const {speaker,cue,prop,start}=stage;
-  const progress=soundOptions.reduced ? 1 : clamp((now-start)/650,0,1);
-  if(prop==='ledger'){
-    ledgerLight(g,cue==='signed'?progress:0);
-    draw('amulet',265,77+bob,44);
+  const glow=(x,y,r,color)=>{
+    const shine=g.createRadialGradient(x,y,1,x,y,r);
+    shine.addColorStop(0,color+'cc');shine.addColorStop(1,color+'00');
+    g.fillStyle=shine;g.fillRect(x-r,y-r,r*2,r*2);
+  };
+  const hero=(x,y=140)=>draw(outfitArt(player),x,y);
+  const spirit=(x,y=140,flip=true)=>{
+    glow(x,y-34,46,'#2fe0a0');
+    draw('bram',x,y+bob,64,flip,.82);
+    for(let i=0;i<9;i++){g.fillStyle=i%3?'#83ffcf':'#fff';g.fillRect(Math.round(x-26+i*6),Math.round(y-8-(i*17+t*14)%58),1,2);}
+  };
+  if(back)g.drawImage(back,0,0);
+  if(cue==='theft'){
+    // He rises behind the rooftops with the village's sun in his grip.
+    const y=212-68*(1-(1-progress)**3);
+    glow(276,y-76,92,'#ff6a2c');
+    draw('eclipse',276,y,144);
   }
-  if(prop==='chain'){
-    const shift=cue==='pin'?Math.round(23*(1-(1-progress)**3)):0;
-    g.fillStyle='#190f25';g.fillRect(151+shift,86,62,10);
-    g.fillStyle='#ae592f';g.fillRect(153+shift,88,58,6);
-    g.fillStyle='#ffdd87';g.fillRect(154+shift,88,56,2);
-    g.fillStyle='#fff0ac';g.fillRect(153+shift,91,4,2);
-    draw('copper',139,125,46);
-    draw('mara',298,125,44,true);
+  g.drawImage(base,0,0);
+  if(cue==='theft'){
+    const x=181+66*progress,y=60-22*Math.sin(progress*Math.PI)-6*progress;
+    glow(x,y,30,'#ffd060');draw('dawn',x,y+13,26);
   }
-  if(prop==='window'){
-    g.globalAlpha=.7;draw('mara',184,109,70);g.globalAlpha=1;
-    g.fillStyle='#accbff39';
-    for(let i=0;i<57;i++){
-      g.fillRect(149+i,82-i,4,9);g.fillRect(149+i,96-i,4,3);
+  if(stops){
+    const done=cue==='lights'?lightsFreed():0;
+    stops.forEach(({x,label,key,gem,sun},i)=>{
+      const boss=key!=='hero',won=sun && i<done;
+      if(boss)glow(x,72,40,gem==='dawn'?'#ff7a30':sun?'#ffc040':'#30e0a0');
+      if(key==='hero')hero(x,112);else draw(key,x,110,sun?62:92,false,won?.35:1);
+      if(gem)draw(gem,x,32+bob,26);
+      if(sun){glow(x,24,18,'#ffd050');draw('dawn',x,34+bob,20);}
+      g.font='15px "Ember Numbers",monospace';g.textAlign='center';g.fillStyle='#070918';g.fillRect(x-34,116,68,17);
+      g.fillStyle=gem==='dawn'?'#ffb27a':'#ffe6b0';g.fillText(label,x,129);
+    });
+    return;
+  }
+  if(snow && !still)for(let i=0;i<46;i++){
+    g.fillStyle=i%4?'#dfe6ffaa':'#fff';
+    g.fillRect(Math.floor((i*73+t*7+8*Math.sin(t+i))%360),Math.floor((i*37+t*(9+i%6))%144),1,i%5?1:2);
+  }
+  if(cue==='father'){
+    // The road into the mountain, and the little girl he leaves behind.
+    const x=212+34*progress;
+    for(let i=0;i<86;i++){
+      const w=Math.round(72*Math.sqrt(1-((85-i)/86)**2)+3*Math.sin(i*.7));
+      g.fillStyle=i%7?'#2a2144':'#3b2f5c';g.fillRect(356-w,46+i,w+8,1);
     }
-    g.fillStyle='#eec191';g.fillRect(148,52,68,2);
-  }
-  const echo=speaker===LICH_ECHO, reunion=cue==='father';
-  if(!prop && !reunion && [11,14,17,20,23].includes(depth) && !echo){
-    g.globalAlpha=depth===23?1:.68;
-    draw(realm().guardian,189,depth===23?99+bob:103+bob,depth===23?86:60);
-    g.globalAlpha=1;
-  }
-  if(prop==='sill')return;
-  draw(outfitArt(player),prop==='chain'?79:95,125,44);
-  if(echo || reunion){
-    g.globalAlpha=.7;
-    if(reunion)draw('keeper',190,96+bob,50);
-    else draw('lich',184,88+bob,55,true);
-    g.globalAlpha=1;
-    for(let i=0;i<8;i++){
-      g.fillStyle='#83ffcf';
-      g.fillRect(134+6*i,97-i*2+bob,2,2);
+    for(let i=0;i<48;i++){
+      const w=Math.round(24*Math.sqrt(1-(Math.max(0,24-i)/24)**2));
+      g.fillStyle='#05040c';g.fillRect(332-w,84+i,w*2,1);
     }
-    if(reunion)draw('mara',267,125,42,true);
-  } else if(speaker===KEEPER_MEMORY) {
-    draw('keeper',185,107,46);
-  } else if(speaker!=='Eclipse King' && prop!=='chain'){
-    draw(speaker==='Copper' || prop==='ledger'?'copper':'mara',267,125,42,true);
+    glow(x+18,112,26,'#ffb850');draw('bram',x,140);draw('mara',84,138,32);
+    return;
   }
-  if(depth===25) draw('dawn',133,96+bob,20);
-  else if(depth>=10 && prop!=='ledger') draw('amulet',prop==='chain'?105:133,96+bob,20);
-  if(player.companion)draw(player.companion,prop==='chain'?44:65,player.companion==='fox'?124:92+bob,22);
+  if(cue==='dark'){glow(26,114,34+Math.sin(t*5)*2,'#ffb040');draw('mara',84,138,64);return;}
+  if(cue==='village' || cue==='theft' || cue==='journal' || cue==='sill')return;
+  if(cue==='dawn'){hero(262);return;}
+  if(cue==='farewell'){hero(322);draw('mara',112,140);spirit(190);return;}
+  if(/^village/.test(cue)){
+    // Sunlight from the last guardian lands on the old well.
+    const reach=still?1:clamp(progress*2,0,1);
+    g.fillStyle='#ffe9a033';g.fillRect(288,0,30,140*reach);g.fillStyle='#fff4c877';g.fillRect(297,0,12,140*reach);
+    glow(303,138,34,'#ffd870');draw('mara',112,140);
+    return;
+  }
+  for(let i=0;i<40;i++){
+    const x=Math.floor((i*73+t*9)%360),y=Math.floor((i*37+125-(t*11)%125)%125);
+    g.fillStyle=i%3?light:'#fff';g.fillRect(x,depth===17?125-y:y,1,1);
+  }
+  if(cue==='memory'){draw('bram',186,132);return;}
+  hero(cue==='reunion'?48:78);
+  if(player.companion)draw(player.companion,cue==='reunion'?88:120,player.companion==='fox'?140:104+bob,22);
+  if(cue==='reveal'){
+    // The Lich comes apart, and the man inside is left standing.
+    glow(236,92,64,'#2fe0a0');
+    draw('bram',236,140,64,true,progress);draw('lich',236,136-10*progress,96,true,1-progress);
+    if(!still)for(let i=0;i<34;i++){g.fillStyle=i%2?'#1a0a1c':'#5a1a30';g.globalAlpha=1-progress;g.fillRect(196+(i*29)%84,120-(i*13)%80-46*progress,3,3);}
+    g.globalAlpha=1;
+  }else if(cue==='bram')spirit(256);
+  else if(cue==='reunion'){spirit(176,140,false);draw('mara',282,140,64,true);}
+  else if(cue==='king'){glow(238,84,86,'#ff6a2c');draw('eclipse',238,142+bob,128);}
+  else{
+    if(depth>10 && speaker!==MARA)spirit(speaker===COPPER?200:270);
+    if(speaker===COPPER)draw('copper',290,140,64,true);
+    else if(speaker!==BRAM)draw('mara',282,140,64,true);
+  }
 }
 function showChapter(body) {
   const scene=chapterFor(depth,player),i=player.storyPage,[who,words,cue]=scene.lines[i];
   const last=i===scene.lines.length-1,won=state==='win';
-  const prop=cue==='signed'?'ledger':cue==='father'?undefined:cue==='pin'?'chain':cue;
-  if(chapterStage?.depth!==depth || chapterStage.prop!==prop){
-    chapterStage={...paintChapter(depth,prop),canvas:cnv(360,144),depth,prop};
+  if(chapterStage?.depth!==depth || chapterStage.cue!==cue){
+    chapterStage={...paintPanel(depth,cue),canvas:cnv(360,144),depth,cue,start:performance.now()};
   }
-  Object.assign(chapterStage,{speaker:who,cue,start:performance.now()});
+  chapterStage.speaker=who;
   const {canvas,light}=chapterStage;
   dialog.style.setProperty('--chapter',light);
   canvas.setAttribute('aria-hidden','true');
   const caption=el('div','caption');
   caption.setAttribute('aria-live','polite');
   const title=el('h2','',scene.title);title.id='menuTitle';
-  caption.append(el('small','',(won?'Epilogue':realm().name+' · '+depth)+'   /   '+(i+1)+' of '+scene.lines.length),
+  caption.append(el('small','',(won?'Epilogue':depth===1?'Prologue':realm().name+' · '+depth)+'   /   '+(i+1)+' of '+scene.lines.length),
     title,el('h3','',who),el('p','',words));
+  // End every scene on what to do next.
+  if(last && !won)caption.append(el('p','goal','Your goal: '+campaignGoal()));
   const foot=el('footer');
   const next=control(last?(won?'Run summary':'Explore'):'Continue','primary',()=>advanceChapter());
   foot.append(control('Skip scene','',()=>advanceChapter(true)),next);

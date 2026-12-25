@@ -124,6 +124,7 @@ function drawConditions(view){
 let help=false;
 function action(code){
  if(code==='help'){help=!help;return}
+ if(code==='journal'){openMenu('journal');return}
  window.dispatchEvent(new KeyboardEvent('keydown',{code}))
 }
 // Corner labels are tight, so PlayStation face buttons use their symbols.
@@ -193,6 +194,16 @@ function messages(x,y,w,rows,small){
  ctx.globalAlpha=1;
  return {x,y:y-h,w,h};
 }
+// The current goal stays on screen, just above the messages.
+function goalTab(box){
+ if(!storyRun(player) || VH<460 || log.at(-1)?.text===campaignGoal())return box;
+ const h=22,y=box.y-h-3;
+ panel(box.x,y,box.w,h);
+ type('Goal',box.x+10,y+h/2+1,gold,12,'left',sans,true);
+ type(campaignGoal(),box.x+42,y+h/2+1,milk,12,'left',sans,false,box.w-52);
+ buttons.push({x:box.x,y,w:box.w,h,code:'journal'});
+ return {x:box.x,y,w:box.w,h:box.y+box.h-y};
+}
 function drawHUD(now,view){
  buttons=[];
  const {small,pad,ms,mx,s,sy,heroW,side}=view;
@@ -208,7 +219,7 @@ function drawHUD(now,view){
   packButton(sx-48,sy+(s-42)/2,true);
   sound(sx+n*(s+gap),sy+(s-42)/2,42);
   const rows=side?(VH>=360?3:2):VH<460?1:2;
-  view.blocked.push(messages(pad,sy-8,side?heroW:Math.min(480,VW-pad*2),rows,true));
+  view.blocked.push(goalTab(messages(pad,sy-8,side?heroW:Math.min(480,VW-pad*2),rows,true)));
   if(VH>=510){
    const w=heroW;
    rect(pad+10,pad+79,w-20,1,'#445067');let a=pad+8;
@@ -220,7 +231,7 @@ function drawHUD(now,view){
    }
   }
  }else{
-  view.blocked.push(messages(pad,VH-pad,Math.min(452,sx-pad*2),5,false));
+  view.blocked.push(goalTab(messages(pad,VH-pad,Math.min(452,sx-pad*2),5,false)));
   const x=VW-pad-165,y=VH-pad-42;
   packButton(x-115,y,false);
   buttons.push({x,y,w:114,h:42,code:'help'});

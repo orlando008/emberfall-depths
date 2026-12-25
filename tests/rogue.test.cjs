@@ -122,3 +122,14 @@ test('the Rogue waits for both atlases, dyes only cloth and strikes with the sha
     assert.equal(draws.find(a=>a[1]===player)[0].column,5);
   `);
 });
+
+test('the story cast fills its atlas and replaces the small stand-ins',()=>{
+  const {run,draws}=renderer();
+  const png=readFileSync(join(root,'assets/cast.png'));
+  assert.equal(png.readUInt32BE(16),320);assert.equal(png.readUInt32BE(20),64);
+  run('globalThis.crest=sprite');
+  run(readFileSync(join(root,'src/scripts/09-encounter-art.js'),'utf8').replace(/^function [\s\S]*$/m,''));
+  for(const name of ['mara','bram','copper','merchant','rescue'])assert.ok(run('SPR.'+name));
+  run('cast.onload()');
+  assert.deepEqual(draws.slice(-5).map(a=>a[1]),[0,64,128,192,256]);
+});
