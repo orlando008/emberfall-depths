@@ -40,7 +40,7 @@ function renderer() {
   run(`const soundOptions={reduced:false},profile={trials:{skin:'classic'}};
     const heroArt=p=>p.path||p.hero,REGALIA={classic:{},daily:{colors:'Eet'}};
     const player={hero:'rogue',arm:1,wpn:2},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-    let DPR=1,T=48,state='play',heroStep=null,meleeEffect=null,facing=1;
+    let powerEffect=null,DPR=1,T=48,state='play',heroStep=null,meleeEffect=null,facing=1;
     function scalePixelPose(s,size){return {...s,size}}
     function drawSprite(...args){draws.push(args)}`);
   for(const name of ['01-pixel-art','01-hero-art','01-path-art','09-knight-art','09-rogue-art','09-equipment-art'])
@@ -49,14 +49,20 @@ function renderer() {
 }
 
 test('every Rogue pose is whole, clear of its cell edge and wearing the right parts',()=>{
-  const {run}=renderer(),rows=run('ROGUE_ROWS');
-  for(const [kind,n,columns] of [['normal',64,6],['attack',96,7]]){
-    const {width,height,data}=decode(kind);
-    assert.equal(width,n*columns);assert.equal(height,n*rows.length);
+  const {run}=renderer();
+  for(const [kind,n,columns] of [['normal',64,6],['attack',96,12]]){
+    const sheets=Object.fromEntries(['','assassin','ranger'].map(id=>{
+      const sheet=decode((id?id+'-':'')+kind);
+      sheet.rows=run(`rogueRows('${id}')`);
+      assert.equal(sheet.width,n*columns);assert.equal(sheet.height,n*sheet.rows.length);
+      return [id,sheet];
+    }));
+    for(const id of ['rogue','assassin','ranger'])for(const loose of id==='ranger'&&n===96?[false,true]:[false])
     for(let column=0;column<columns;column++)for(let arm=0;arm<5;arm++)for(let wpn=0;wpn<=5;wpn++){
-      const label=[kind,column,arm,wpn].join('/'),body=new Set();
-      for(const name of run(`rogueLayers(${arm},${wpn},${kind==='attack'?column:null})`)){
-        const row=rows.indexOf(name);
+      if(column>6 && id!=='ranger')continue;
+      const label=[id,kind,column,arm,wpn].join('/'),body=new Set();
+      for(const name of run(`rogueLayers('${id}',${arm},${wpn},${kind==='attack'?column:null},${loose})`)){
+        const [part,path='']=name.split('/').reverse(),{rows,width,data}=sheets[path],row=rows.indexOf(part);
         assert.ok(row>=0,name);
         let count=0;
         for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -67,7 +73,7 @@ test('every Rogue pose is whole, clear of its cell edge and wearing the right pa
           body.add(y*n+x);count++;
         }
         // A cloth may leave its brightest or darkest tones unused.
-        assert.ok(count || /^(cape|skirt|hood)-\d$/.test(name),label+' '+name+' is empty');
+        assert.ok(count || /^(cape|skirt|hood)-\d$/.test(part),label+' '+name+' is empty');
       }
       const seen=[body.values().next().value];
       body.delete(seen[0]);
@@ -79,11 +85,14 @@ test('every Rogue pose is whole, clear of its cell edge and wearing the right pa
 
 test('the Rogue waits for both atlases, dyes only cloth and strikes with the shared timer',()=>{
   const {run,images,draws}=renderer();
-  assert.equal(images.length,2);
+  assert.equal(images.length,6);
   assert.ok(run('SPR[outfitArt(player)].rows'));
   images[0].onload();
   assert.ok(run('SPR[outfitArt(player)].rows'));
   images[1].onload();
+  run("globalThis.plain=outfitArt({...player,path:'ranger'})");
+  images.slice(2).forEach(i=>i.onload());
+  run("assert.notEqual(outfitArt({...player,path:'ranger'}),plain)");
   run(`
     const key=outfitArt(player);
     assert.ok(SPR[key].rogue && SPR[key].knight);
@@ -98,7 +107,17 @@ test('the Rogue waits for both atlases, dyes only cloth and strikes with the sha
         assert.equal(pose.column,want);assert.equal(flip,x<0);
       }
     }
-    meleeEffect=null;player.flash=.5;draws.length=0;
+    // Powers lunge, and the Ranger aims at the target before loosing.
+    meleeEffect=null;
+    for(const [path,tx,ty,early,late] of [[undefined,1,0,0,1],['assassin',0,-1,0,2],['ranger',4,0,7,7],['ranger',-3,-3,8,8],['ranger',0,4,11,11]]){
+      player.path=path;powerEffect={start:3000,hero:'rogue',path,x:0,y:0,tx,ty};
+      for(const [ms,want] of [[20,early],[330,late]]){
+        draws.length=0;drawEquippedHero(3000+ms);
+        const [pose,,,,flip]=draws.find(a=>a[1]===player);
+        assert.equal(pose.column,want);assert.equal(flip,tx<0);
+      }
+    }
+    powerEffect=null;player.path=undefined;player.flash=.5;draws.length=0;
     drawEquippedHero(2000);
     assert.equal(draws.find(a=>a[1]===player)[0].column,5);
   `);

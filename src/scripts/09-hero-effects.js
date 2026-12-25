@@ -75,6 +75,31 @@ function drawSkillFX(id,dx,dy,t) {
     }
     return;
   }
+  if (id==='ranger') {
+    // The arrow leaves the bow when the string snaps back, then splinters.
+    if (t<.3) return;
+    const length=Math.hypot(dx,dy),fly=clamp((t-.3)/.32,0,1);
+    const at=Math.min(.5,length)+(length-Math.min(.5,length))*fly;
+    ctx.translate(0,-.08);
+    ctx.rotate(Math.atan2(dy,dx));
+    const box=(x,y,w,h,color)=>{ ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
+    if (fly<1) {
+      const tail=Math.min(1.1,at-.3);
+      box(at-tail,-.05,tail-.3,.1,'#54ffe644');
+      box(at-tail*.6,-.02,tail*.6-.2,.04,'#c8fff6aa');
+      box(at-.5,-.03,.44,.06,'#f2fff9');
+      for (const side of [-1,1]) box(at-.52,side*.06-.025,.14,.05,'#54ffe6');
+      for (let i=0;i<4;i++) box(at-.1+i*.045,-.1+i*.026,.045,.2-i*.052,'#54ffe6');
+    } else {
+      const spread=(t-.62)/.38;
+      ctx.translate(length,0);
+      for (let i=0;i<8;i++) {
+        ctx.rotate(Math.PI/4);
+        box(.12+spread*.45,-.03,.2*(1-spread)+.04,.06,i%2?'#54ffe6':hue);
+      }
+    }
+    return;
+  }
   const fly=Math.min(1,t*2.5);
   if (id==='paladin') {
     ctx.translate(dx,dy);

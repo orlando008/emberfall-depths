@@ -301,9 +301,15 @@ ATTACK=[
  pose((3,3),(2,1),LUNGE,(FS,(49.6,42),(52,49),(2.4,17)),GUARD,4,4),
  pose((3,3),(2,0),LUNGE,(FS,(48.6,39),(54,38.4),(18,.4)),GUARD,6,5),
 ]
+def aim(ux,uy,h,by=0):
+    # Pinning Shot: bow arm toward the target, string hand under the chin.
+    g=(43.4+13*ux,37+by+13*uy)
+    return dict(pose((0,2),h,STAND,(FS,(43.4+6.5*ux,38+6.5*uy),g,(ux,uy)),(BS,(24.6,33.6) if uy>-.5 else (27,41),(g[0]-13*ux,g[1]-13*uy),(ux,uy)),1.5,1),aim=(ux,uy))
+Q=math.sqrt(.5)
+ATTACK+=[aim(1,0,(2,0)),aim(Q,-Q,(1,-1)),aim(Q,Q,(2,1)),aim(.12,-.99,(1,-1),-2),aim(.12,.99,(1,1),2)]
 POSES=[('normal',i,p) for i,p in enumerate(NORMAL)]+[('attack',i,p) for i,p in enumerate(ATTACK)]
 def shifted(im,dx,dy):return im.transform((C,C),Image.AFFINE,(1,0,-dx,0,1,-dy))
-def planes(im,fixed=True):
+def planes(im):
     """Split cloth into six tone masks, darkest first, and everything else."""
     out=[Image.new('RGBA',(C,C)) for _ in range(7)]
     q=[o.load() for o in out];p=im.load()
@@ -330,23 +336,174 @@ def job(a):
         return a[:2]+(what,t,o)
     sh,el,h,_=p[what.split('-')[0]]
     return a[:2]+(what,t,lay(arm(s(sh),s(el),s(h),what[0]=='f')))
+# ---- Paths. Each adds a small pair of atlases over the shared body. ----
+RED_=P('240610 4d0c1c 841528 c02638 ee4a48 ff9270 ffd9b8')
+VC=P('0e0820 23123f 3f2170 6236a0 8a57d0 b98df2 e6d2ff')
+GC=P('06200f 113c20 1f5c2c 3a8237 67ad43 a5d65c e2f7a0')
+CYE=P('0a4a55 18b7b0 54ffe6 c8fff6 ffffff')
+ROUND_HOOD=HOOD
+def ribbon(pts,w0,w1,r):
+    L=smooth(pts,False,10);n=len(L)
+    def f(x,y):
+        b=(9e9,0,0)
+        for i in range(n-1):
+            d,t=sd(x,y,L[i],L[i+1])
+            if d<b[0]:b=(d,(i+t)/(n-1),side(x,y,L[i],L[i+1]))
+        w=w0+(w1-w0)*b[1]
+        if b[1]>.93:w*=(1-b[1])/.07*.9+.1
+        if b[0]<w:
+            v=b[0]/w*(1 if b[2]<0 else -1)
+            return r[1] if abs(v+.15)<.16 and b[1]>.25 else ramp(r[1:6],.5+v*.34-b[1]*.1)
+    return f
+AH=smooth([(-26,12),(-20.5,18),(-12,24.5),(-2.5,27.6),(5,23),(12.6,17.4),(18.6,8.6),(19.4,0),(18,-9),(14.6,-15),(-15,-15),(-18.6,-8),(-19.8,0),(-18.6,6),(-19.6,9.4)])
+def assassin_hood(x,y):
+    X,Y=(x-HX)/Z,(HY-y)/Z
+    if Y<-2 and ball(X,Y,1.6,-2,18.6,14.6)>1:return None
+    if inside(X,Y,FACE):
+        if edge(X,Y,FACE)<1.5 and X<8:return RED_[3] if Y>2 else RED_[2]
+        top=-3.4+2.2*math.exp(-((X-7)/3.2)**2)
+        if Y<top:return ramp(ST[:4],.62-(X-2)*.035+(Y+8)*.03)
+        return H('0d0a17') if Y<6 else H('1a0f2c')
+    c=head(X,Y,False)
+    if c and inside(X,Y,HOOD) and edge(X,Y,FACE)<2.6:return ramp(RED_[2:6],.62-X*.03+Y*.01)
+    return c
+def features(im):
+    p=im.load();E={'R':H('c01f30'),'O':H('ff5a3c'),'Y':H('ffe9a0'),'k':H('0d0a17'),'w':H('f4f0ff'),'g':H('a3adca'),'s':H('34385a')}
+    rows=['RR.......R','OYOk..kOYR','.kkk..kkk.','..........','ggggggsss.','wkwkwkwkw.','kwkwkwkw..']
+    for j,row in enumerate(rows):
+        for i,c in enumerate(row):
+            x,y=47+i,37+j
+            if c in E and p[x,y][3] and p[x,y] not in RED_[1:]+VC:p[x,y]=E[c]
+    return im
+def spikes(x,y):
+    for a,b,w in(((25,35),(17.6,28.6),2.5),((23,37),(14.8,34.4),2.1)):
+        d,t=sd(x,y,a,b)
+        if d<w*(1-t)+.1:return ST[4] if side(x,y,a,b)*(1 if b[0]<30 else -1)>0 else ST[1]
+def leafs(x,y):
+    # leaf plumes swept back from the hood
+    for a,b,w,r in(((29,17.5),(11.5,11.4),2.7,GC),((30.5,14.5),(16,3.6),2.9,GC)):
+        d,t=sd(x,y,a,b);k=w*math.sin(math.pi*min(1,.18+.82*t)) if t<1 else 0
+        if d<k:
+            v=side(x,y,a,b)
+            return r[6] if d<.42 else r[4] if v<0 else r[2]
+def ranger_hood(x,y):
+    X,Y=(x-HX)/Z,(HY-y)/Z
+    if Y<-2 and ball(X,Y,1.6,-2,18.6,14.6)>1:return None
+    if Y>22.3-.03*(X+4)**2 and X>-14:return None
+    # a leaf badge on the brow
+    p=[(5.2,18.6),(9.4,13),(5.2,7),(1,13)]
+    if inside(X,Y,p):return GLD[5] if abs(X-5.2)<.8 else GLD[4] if X<5.2 else GLD[2]
+    return head(X,Y,False)
+def bow(g,aim,nock=0):
+    """The string sits still at nock 0, or is pulled back that far with an arrow."""
+    ax,ay=aim
+    def f(x,y):
+        a=(x-g[0])*ax+(y-g[1])*ay;b=(y-g[1])*ax-(x-g[0])*ay;q=abs(b+3*abs(ax))/19.5
+        if nock and abs(b)<.55 and -nock<a<9:return CYE[3] if a<5 else CYE[4]
+        if nock and 7<a<11.5 and abs(b)<(11.5-a)*.5:return CYE[2]
+        if q<1.02:
+            c=2.4-9.5*q*q+(4.6*((q-.74)/.26)**1.6 if q>.74 else 0)
+            if abs(a-c)<(1.75-.75*q):
+                if q<.17:return ARMOR[1][0][2 if int(b*1.3+20)%2 else 4]
+                if .2<q<.27 or q>.93:return ARMOR[1][1][4 if a<c else 2]
+                return GC[5] if a>c+.35 else GC[3] if q<.6 else GC[4]
+        if nock:
+            for e in(-19.5-3*abs(ax),19.5-3*abs(ax)):
+                if sd(a,b,(-nock,0),(-2.8,e))[0]<.5:return CYE[2]
+        elif abs(b+3*abs(ax))<18.4 and abs(a+3.1)<.5:return CYE[2] if abs(b)>5 else CYE[3]
+    return f
+def quiver(x,y):
+    a,b=(28,42),(18.6,28.4)
+    d,t=sd(x,y,a,b)
+    if d<3.1 and 0<t<1:return ramp(ARMOR[1][1],.7) if t>.86 or .3<t<.4 else ramp(ARMOR[1][0],.6-(x-(a[0]+(b[0]-a[0])*t))*.1)
+    for k,(cx,cy) in enumerate(((16,30.2),(20.8,26.4))):
+        e=(cx-6.6,cy-9);d,t=sd(x,y,(cx,cy),e)
+        if d<.5:return H('e8d6b0')
+        if .3<t<=1 and d<1.7*(1.2-t*.5):return H('54ffe6') if side(x,y,(cx,cy),e)<0 else H('1c9c98')
+def mantle(x,y):
+    # leaves layered along the collar's edge
+    for cx,cy,a in((25,34.6,.5),(30,36.6,.2),(40.6,36.4,-.2),(45,34.2,-.5)):
+        X=(x-cx)*math.cos(a)+(y-cy)*math.sin(a);Y=-(x-cx)*math.sin(a)+(y-cy)*math.cos(a)
+        w=2.9*math.sin(math.pi*max(0,min(1,(Y+3)/8.4)))
+        if abs(X)<w:return GC[6] if abs(X)<.4 else GC[4] if X<0 else GC[2]
+
+PATH_ROWS={'assassin':['tails','spikes'],'ranger':['quiver','bow','loose']}
+for k in PATH_ROWS:PATH_ROWS[k]+=['hood-%d'%n for n in range(1,7)]+['face']
+TOPS={}
+def path_top(id):
+    """Collar and hood for a path, drawn with its own cloth and face colors."""
+    global HOOD
+    if id in TOPS:return TOPS[id]
+    keep=[list(c) for c in(TEAL,EYE,SK,MSK)];wear(1)
+    if id=='assassin':
+        TEAL[:]=VC;HOOD=AH;top=features(lay(assassin_hood))
+        global GRN
+        TEAL[:]=RED_;GRN=RED_[1:];low=[lay(cowl)]
+    else:
+        TEAL[:]=GC;EYE[:]=CYE;SK[:]=P('1d1a2c 2c2438 4a3a48 6d5560 8a7078');MSK[:]=P('08160f 10281a 1c4028 2d5c36 47804a 7fb86a')
+        global TIER
+        TIER=0;top=lay(ranger_hood);TIER=1
+        low=[lay(mantle),lay(cowl),lay(leafs)]
+    HOOD=ROUND_HOOD;wear(1)
+    for c,k in zip((TEAL,EYE,SK,MSK),keep):c[:]=k
+    TOPS[id]=(low,top);return TOPS[id]
+def path_job(a):
+    id,kind,i,p=a;u=p['u'];h=p['h'];out={}
+    low,top=path_top(id)
+    o=Image.new('RGBA',(C,C))
+    for q in low:o.alpha_composite(shifted(q,*u))
+    o.alpha_composite(shifted(top,u[0]+h[0],u[1]+h[1]))
+    cloth=VC if id=='assassin' else GC;keep=list(TEAL);TEAL[:]=cloth;q=planes(o);TEAL[:]=keep
+    out['face']=q[0]
+    for n in range(1,7):out['hood-%d'%n]=q[n]
+    s=lambda q:(q[0]+u[0],q[1]+u[1])
+    if id=='assassin':
+        # Two tails ripple at rest and stream out behind a lunge.
+        k=p['sway'];w=math.sin(i*1.9+(kind=='attack'))*1.7;far=k*1.5 if kind=='attack' and k>0 else 0;up=min(3,max(-2,k))*.9
+        end=lambda x,y,f:(x-far*f,y-up*f+w*f)
+        top_=ribbon([s((29,33)),end(20+u[0],31+u[1],.3),end(12,35.5,.7),end(3.4,31.5,1)],2.7,.7,RED_)
+        bot=ribbon([s((28,35)),end(18.5+u[0],36.6+u[1],.3),end(11,42,.7),end(3.4,41.5,1)],2.5,.6,RED_)
+        o=lay(bot);o.alpha_composite(lay(top_));out['tails']=o
+        out['spikes']=shifted(lay(spikes),*u)
+    else:
+        out['quiver']=shifted(lay(quiver),*u)
+        if 'aim' in p:
+            g=s(p['front'][2]);out['bow']=lay(bow(g,p['aim'],13));out['loose']=lay(bow(g,p['aim']))
+        else:
+            # Strikes use the blade in front, so the bow moves to the other hand.
+            hand,d=(p['back'][2],(-.94,-.34)) if kind=='attack' else (p['front'][2],unit((1,.03*p['sway'] if p['sway']>=0 else .3)))
+            out['bow']=lay(bow(s(hand),d))
+    return id,kind,i,out
+def path_atlases(pool,put_check):
+    for id,rows in PATH_ROWS.items():
+        sheets={'normal':Image.new('RGBA',(384,64*len(rows))),'attack':Image.new('RGBA',(96*len(ATTACK),96*len(rows)))}
+        for _,kind,i,parts in pool.imap(path_job,[(id,k,i,p) for k,i,p in POSES]):
+            n=64 if kind=='normal' else 96
+            for row,im in parts.items():
+                put_check(kind,i,id+' '+row,im.getbbox())
+                sheets[kind].paste(im.crop((16,16,80,80)) if n==64 else im,(i*n,rows.index(row)*n))
+        for k,im in sheets.items():im.save(os.path.join(OUT_DIR,id+'-'+k+'.png'))
 # Row order is shared with ROGUE_ROWS in src/scripts/09-rogue-art.js.
 ROWS=['cape-0','cape-1','cape-2','cape-3','cape-4','cape-5','cape-6']
 ROWS+=['skirt-%d'%n for n in range(1,7)]+['hood-%d'%n for n in range(1,7)]
 ROWS+=['face-%d'%t for t in range(5)]
 ROWS+=[w+'-%d'%t for t in range(5) for w in('back-arm','legs','torso','pads','front-arm')]
-ROWS+=['front-weapon-%d'%w for w in range(1,6)]+['back-weapon-%d'%w for w in range(2,6)]
+ROWS+=['front-weapon-%d'%w for w in range(1,6)]+['back-weapon-%d'%w for w in range(1,6)]
+OUT_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','heroes','rogue')
+def check(kind,i,row,box):
+    lo,hi=(16,80) if kind=='normal' else (0,96)
+    if box and not(lo<box[0] and lo<box[1] and box[2]<hi and box[3]<hi):print('clipped',kind,i,row,box)
 def main():
+    os.makedirs(OUT_DIR,exist_ok=True)
     jobs=[]
     for k,i,p in POSES:
         jobs.append((k,i,p,'cape',0))
         jobs+=[(k,i,p,w,t) for t in range(5) for w in('back-arm','legs','front-arm')]
-        jobs+=[(k,i,p,'front-weapon',w) for w in range(1,6)]+[(k,i,p,'back-weapon',w) for w in range(2,6)]
-    sheets={'normal':Image.new('RGBA',(384,64*len(ROWS))),'attack':Image.new('RGBA',(672,96*len(ROWS)))}
+        jobs+=[(k,i,p,'front-weapon',w) for w in range(1,6)]+[(k,i,p,'back-weapon',w) for w in range(1,6)]
+    sheets={'normal':Image.new('RGBA',(384,64*len(ROWS))),'attack':Image.new('RGBA',(96*len(ATTACK),96*len(ROWS)))}
     def put(kind,i,row,im):
         n=64 if kind=='normal' else 96
-        box=im.getbbox()
-        if box and n==64 and not(16<box[0] and 16<box[1] and box[2]<80 and box[3]<80) or box and n==96 and not(0<box[0] and 0<box[1] and box[2]<96 and box[3]<96):print('clipped',kind,i,row,box)
+        check(kind,i,row,im.getbbox())
         sheets[kind].paste(im.crop((16,16,80,80)) if n==64 else im,(i*n,ROWS.index(row)*n))
     with Pool() as pool:
         for t,tor,pads in pool.map(static,range(5)):
@@ -365,9 +522,8 @@ def main():
             if w=='cape':
                 for n,q in enumerate(planes(im)):put(k,i,'cape-%d'%n,q)
             else:put(k,i,w+'-%d'%t,im)
-    out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','heroes','rogue')
-    os.makedirs(out,exist_ok=True)
-    for k,im in sheets.items():im.save(os.path.join(out,k+'.png'))
+        path_atlases(pool,check)
+    for k,im in sheets.items():im.save(os.path.join(OUT_DIR,k+'.png'))
 HEADS={}
 def topped(t,k,i,u,h):
     if t not in HEADS:

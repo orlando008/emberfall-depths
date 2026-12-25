@@ -116,14 +116,14 @@ function heroFrame(now,progress) {
   if(progress==null)return now%2800<900 ? 3 : 0;
   return [1,2,1,-1,-2,-1][clamp(Math.floor(progress*6),0,5)];
 }
-function outfitArt(p,swing=false,skin=profile.trials.skin,frame=0,attackColumn=0) {
+function outfitArt(p,swing=false,skin=profile.trials.skin,frame=0,attackColumn=0,loose=false) {
   const id=heroArt(p), tier=p.arm;
   if(p.hero==='knight' && typeof knightOutfit==='function'){
     const equipped=knightOutfit(p,skin,frame,swing?attackColumn:null);
     if(equipped)return equipped;
   }
   if(p.hero==='rogue' && typeof rogueOutfit==='function'){
-    const hooded=rogueOutfit(p,skin,frame,swing?attackColumn:null);
+    const hooded=rogueOutfit(p,skin,frame,swing?attackColumn:null,loose);
     if(hooded)return hooded;
   }
   const key=['outfit',id,tier,p.wpn,Number(swing),skin,frame].join('-');
@@ -201,9 +201,18 @@ function drawEquippedHero(now) {
   const t=meleeEffect ? clamp((now-meleeEffect.start)/245,0,1) : 1;
   if (t===1 || soundOptions.reduced || state!=='play') meleeEffect=null;
   const progress=heroStep && (now-heroStep.start)/heroStep.duration;
+  const power=!meleeEffect && state==='play' && typeof roguePower==='function' && roguePower(now);
+  if(power && rogueSheets.attack){
+    const pose=SPR[outfitArt(player,true,profile.trials.skin,0,power.column,power.loose)];
+    if(pose.rogue){
+      drawSprite(scaleKnight(pose,Math.round(T*1.44)),player,1.44,0,power.flip,power.t);
+      return;
+    }
+  }
   const swinging=!!meleeEffect;
   const frame=swinging ? 0 : heroFrame(now,progress);
-  const column=swinging && typeof knightStrike==='function'?knightStrike(meleeEffect,t):0;
+  let column=swinging && typeof knightStrike==='function'?knightStrike(meleeEffect,t):0;
+  if(column===1 && player.path==='ranger')column=6;
   const pose=SPR[outfitArt(player,swinging,profile.trials.skin,frame,column)];
   if(pose.knight){
     const hit=!swinging && player.flash>0 && !soundOptions.reduced;
