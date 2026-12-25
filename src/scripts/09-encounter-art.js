@@ -153,7 +153,7 @@ function markSpecial(m,x,y) {
     type(elite.name[0],px,py+1,'#ffffff',Math.max(9,T*.19),'center');
   }
   if (m.type==='treasure') {
-    icon('coin',x-T*.18,y-T*.72,T*.36);
-    type(String(m.escape??6),x+T*.12,y-T*.72,gold,14,'center');
+    icon('coin',x-T*.18,y-T*1.04,T*.36);
+    type(String(m.escape??6),x+T*.12,y-T*1.02,gold,14,'center');
   }
 }
