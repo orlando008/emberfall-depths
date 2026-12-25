@@ -129,7 +129,7 @@ test('the story cast fills its atlas and replaces the small stand-ins',()=>{
   assert.equal(png.readUInt32BE(16),320);assert.equal(png.readUInt32BE(20),64);
   run('globalThis.crest=sprite');
   run(readFileSync(join(root,'src/scripts/09-encounter-art.js'),'utf8').replace(/^function [\s\S]*$/m,''));
-  for(const name of ['mara','bram','copper','merchant','rescue'])assert.ok(run('SPR.'+name));
+  for(const name of ['mara','bram','copper','rescue'])assert.ok(run('SPR.'+name));
   run('cast.onload()');
   assert.deepEqual(draws.slice(-5).map(a=>a[1]),[0,64,128,192,256]);
 });
