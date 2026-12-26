@@ -133,3 +133,33 @@ test('the story cast fills its atlas and replaces the small stand-ins',()=>{
   run('cast.onload()');
   assert.deepEqual(draws.slice(-5).map(a=>a[1]),[0,64,128,192,256]);
 });
+
+test('the enemy atlas has a full row for every common enemy',()=>{
+  const {run,draws}=renderer();
+  const png=readFileSync(join(root,'assets/enemies.png'));
+  run('globalThis.crest=sprite;globalThis.scalePixelPose=(pose,size)=>({...pose,size})');
+  run(readFileSync(join(root,'src/scripts/09-enemy-art.js'),'utf8'));
+  assert.equal(png.readUInt32BE(16),288);
+  assert.equal(png.readUInt32BE(20),96*run('ENEMY_ROWS.length'));
+  run(`
+    assert.equal(enemyPose({type:'orc'},40,0),null);
+    enemySheet.naturalWidth=288;enemySheet.naturalHeight=96*ENEMY_ROWS.length;enemySheet.onload();
+    for(const type of ENEMY_ROWS){
+      assert.ok(MON_SPR[type].img && ENEMY_SIZE[type],type);
+      assert.equal(enemyFrames[type].length,FLAPS[type]?3:2);
+    }
+    soundOptions.reduced=false;player.x=3;
+    const orc={type:'orc',x:player.x+1,ph:0,bt:0},frames=enemyFrames.orc;
+    assert.equal(enemyPose(orc,64/DPR,0),frames[0]);
+    assert.equal(enemyPose({...orc,bt:.5},64/DPR,0),frames[1]);
+    assert.equal(enemyPose({...orc,cast:{}},64/DPR,0),frames[1]);
+    assert.equal(enemyPose({...orc,type:'bat',ph:4},64/DPR,0),enemyFrames.bat[2]);
+    assert.equal(enemyPose(orc,50/DPR,0).size,75);
+    // Turned toward the hero, and unchanged while directly above or below.
+    assert.equal(facesLeft(orc),true);
+    orc.x=player.x;assert.equal(facesLeft(orc),true);
+    orc.x=player.x-1;assert.equal(facesLeft(orc),false);
+    soundOptions.reduced=true;
+    assert.equal(enemyPose({...orc,type:'bat',ph:4,bt:1},64/DPR,0),enemyFrames.bat[0]);
+  `);
+});

@@ -69,7 +69,7 @@ function drawSprite(spr,e,sc,bob,flip=false,attackTime=0){
  if(flip)ctx.scale(-1,1);
  const top=Math.round(-.5*s-bob-Math.max(0,s-T)*.27),left=Math.round(-s*.5);
  // Keep the same body origin and ground shadow for the padded attack art.
- const pad=spr.attack?s/4:0,span=s+2*pad;
+ const pad=spr.attack || spr.wide?s/4:0,span=s+2*pad;
  if(spr.attack)knightAttackEffect(spr,attackTime,s,top);
  ctx.drawImage(spr.img,left-pad,top-pad,span,span);
  if(e.flash>0&&!soundOptions.reduced){ctx.globalAlpha=e.flash;ctx.drawImage(spr.flash,left-pad,top-pad,span,span)}
@@ -113,20 +113,21 @@ function drawProp(k,sx,sy,now){
  if(t===FOUNTAIN || t===DRY_FOUNTAIN)drawFountain(sx,sy,k,now);
 }
 function drawMonster(m,now,view){
- const flying=['bat','wraith','lich','watcher','drake','rivet','siren','moth','scribe','oracle','flare','eclipse'].includes(m.type),s=m.boss?1.53:m.type==='sentinel'?1.37:m.type==='rat'?.94:1.11;
+ const flying=['bat','wraith','lich','watcher','drake','rivet','siren','moth','scribe','oracle','flare','eclipse'].includes(m.type),s=m.boss?1.53:ENEMY_SIZE[m.type] || 1.11;
  const u=(m.rx+.5)*T-camX,v=(m.ry+.5)*T-camY;
  const bob=soundOptions.reduced?0:flying?Math.sin(now/158+m.ph)*T*.08:Math.sin(now/290+m.ph)*T*.024;
  if(m.elite)glow(u,v,T*.77,ELITES[m.elite].color,.54);
  if(m.boss||m.type==='wraith')glow(u,v,T,theme.light,.52);
  if(m.boss && !soundOptions.reduced && introducingBoss())drawArrival(m,u,v,now);
- const sprite=m.type==='skeleton'?skeletonPose(m,Math.round(T*s)):m.boss?guardianPose(m,now):m.type==='bat'&&Math.sin(now/79+m.ph)<0?SPR.batDown:MON_SPR[m.type];
- const flip=m.type==='skeleton' ? skeletonFrames && !soundOptions.reduced && m.bt>0 && m.bx<0 : m.type==='rat' && player.x>m.x;
+ const sprite=m.type==='skeleton'?skeletonPose(m,Math.round(T*s)):m.boss?guardianPose(m,now):enemyPose(m,Math.round(T*s),now) || MON_SPR[m.type];
+ const flip=m.type==='skeleton' ? skeletonFrames && !soundOptions.reduced && m.bt>0 && m.bx<0 : !m.boss && sprite.wide && facesLeft(m);
  drawSprite(sprite,m,s,m.cast?0:bob,flip);
  if(m.effects) drawAilments(m,u,v,Math.max(14,Math.round(T*.32)),view);
  const box={x:u-s*T/2,y:v-T*(m.boss?1.08:.88),w:s*T,h:T*(m.boss?1.8:1.5)};
+ if(sprite.wide){const rise=T*Math.max(0,s*.77-.27-.88);box.y-=rise;box.h+=rise;}
  (m.boss?view.critical:view.sprites).push(box);
  if(!m.boss && m.hp<m.maxhp){
-   const width=T*.75,y=v-T*(m.type==='treasure'?1:.73);
+   const width=T*.75,y=v-T*(m.type==='treasure'?1.38:Math.max(.73,s*(.77+(ENEMY_CREST[m.type]||0)/64)-.17));
    rect(u-width/2-2,y-2,width+4,8,'#0e0817');rect(u-width/2,y,width,4,'#452236');
    rect(u-width/2,y,width*m.hp/m.maxhp,4,'#ff5653')
  }
